@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "coppervein"
+kind = "bloodline"
+display_name = "Coppervein"
+description = "Touch metal and it carries your sound: pulse a noise from any metal prop without a noisemaker."
+points = 0
+effects = PackedStringArray("verb:pulse", "metal_sensed")
+gear = PackedStringArray()
+skills = PackedStringArray()
+price = "Metal-sensing predators feel you: rail hounds hit you 1 harder."
+awakenings = PackedStringArray("false_pulse|False Pulse|lured_strike|lingering_lure|Your lures hold for one more swing.", "earthed|Earthed|intercepted|earthed|Blows you take for others lose 1 damage.")

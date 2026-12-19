@@ -41,13 +41,22 @@ static func _hero(hero_body: Body) -> Combatant:
 static func _apply(enc: Encounter, options: Dictionary) -> void:
 	enc.ambush = bool(options.get("ambush", false))
 	enc.damage_bonus = int(options.get("damage_bonus", 0))
+	enc.hero_effects = PackedStringArray(options.get("hero_effects", []))
+	enc.can_moult = bool(options.get("can_moult", false))
+	enc.bandages = int(options.get("bandages", 0))
+
+
+static func _hero_in(enc: Encounter, hero_body: Body, options: Dictionary) -> void:
+	var hero := _hero(hero_body)
+	hero.speed = maxi(1, HERO_SPEED + int(options.get("speed_mod", 0)))
+	enc.add_combatant(hero, HERO_SLOT)
 
 
 static func bell_orchard(encounter_id: String, seed_value: int, practice: bool = false, hero_body: Body = null, options: Dictionary = {}) -> Encounter:
 	var enc := Encounter.new(encounter_id, RngStreams.new(seed_value))
 	enc.practice = practice
 	_apply(enc, options)
-	enc.add_combatant(_hero(hero_body), HERO_SLOT)
+	_hero_in(enc, hero_body, options)
 
 	var moths := Combatant.new("moths", "moth_procession", Combatant.TEAM_ALLY, Body.single("swarm", 3))
 	moths.tags = PackedStringArray(["warm_light"])
@@ -69,7 +78,7 @@ static func bell_orchard(encounter_id: String, seed_value: int, practice: bool =
 static func patrol_hall(encounter_id: String, seed_value: int, hero_body: Body = null, options: Dictionary = {}) -> Encounter:
 	var enc := Encounter.new(encounter_id, RngStreams.new(seed_value))
 	_apply(enc, options)
-	enc.add_combatant(_hero(hero_body), HERO_SLOT)
+	_hero_in(enc, hero_body, options)
 	for spec in [["hound_a", 4], ["hound_b", 5]]:
 		var hound := Combatant.new(spec[0], "rail_hound", Combatant.TEAM_ENEMY, Body.humanoid(4, 3, 3))
 		hound.tags = PackedStringArray(["tracks_hero", "causes_bleed"])

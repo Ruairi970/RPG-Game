@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "moultkin"
+kind = "bloodline"
+display_name = "Moultkin"
+description = "Once an expedition, a blow that would put you at Death's Door makes you moult instead: every part heals."
+points = 0
+effects = PackedStringArray("moult")
+gear = PackedStringArray()
+skills = PackedStringArray()
+price = "After a moult you are soft for 3 rounds (+1 damage taken), and lose your best skill's last rank."
+awakenings = PackedStringArray("carapace|Carapace|moulted|carapace|Each moult grows a carapace: +2 torso for good.", "husk|Husk|retreated|husk|Your shed skin takes the blows aimed at you that round.")

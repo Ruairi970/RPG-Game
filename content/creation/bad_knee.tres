@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bad_knee"
+kind = "trait"
+display_name = "Bad knee"
+description = "You cannot step back, away from the enemy."
+points = -1
+effects = PackedStringArray("bad_knee")
+gear = PackedStringArray()
+skills = PackedStringArray()
+price = ""
+awakenings = PackedStringArray()

@@ -17,6 +17,7 @@ const NAMES := {
 }
 
 var slots: Array = []  # [{"item": String, "n": int}], in pack order
+var capacity := SLOTS
 
 
 static func stack_of(item: String) -> int:
@@ -34,7 +35,7 @@ func add(item: String, amount: int) -> int:
 			var put := mini(space, left)
 			slot["n"] = int(slot["n"]) + put
 			left -= put
-	while left > 0 and slots.size() < SLOTS:
+	while left > 0 and slots.size() < capacity:
 		var put := mini(stack_of(item), left)
 		slots.append({"item": item, "n": put})
 		left -= put
@@ -43,7 +44,7 @@ func add(item: String, amount: int) -> int:
 
 ## How many more of this item would fit right now.
 func room_for(item: String) -> int:
-	var space := (SLOTS - slots.size()) * stack_of(item)
+	var space := (capacity - slots.size()) * stack_of(item)
 	for slot: Dictionary in slots:
 		if slot["item"] == item:
 			space += stack_of(item) - int(slot["n"])
@@ -87,7 +88,7 @@ func drop_slot(index: int) -> Dictionary:
 
 
 func is_full() -> bool:
-	return slots.size() >= SLOTS
+	return slots.size() >= capacity
 
 
 func to_dict() -> Dictionary:

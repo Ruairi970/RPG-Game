@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ordinary"
+kind = "body"
+display_name = "Ordinary"
+description = "No special rule. One extra trait point."
+points = 1
+effects = PackedStringArray()
+gear = PackedStringArray()
+skills = PackedStringArray()
+price = ""
+awakenings = PackedStringArray()

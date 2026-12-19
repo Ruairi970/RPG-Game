@@ -11,6 +11,8 @@ Status: **M3 the loop** (playable placeholder, no art). See `docs/STATE.md`.
 ## Play the graybox
 Open the project folder in Godot 4.7.1 and press **F5** (or run `godot --path .`).
 
+0. **Creator.** Pick an origin, a body, a bloodline and up to 3 points of traits (bad traits give
+   points back). Hover a button to read what it does, then **Begin**.
 1. **Depot.** You have 4 salvage. Spend it on provisions (torch, bandage, noisemaker, crowbar, static
    tonic) or save it for a building. Unused provisions are lost when you come home. Then **Depart**.
 2. **District.** Click exits to move. Each room costs light; at 0 light every fight is an ambush.
@@ -24,7 +26,9 @@ Open the project folder in Godot 4.7.1 and press **F5** (or run `godot --path .`
    - **Throw noise [T]** lures sound hunters. **Guard ally [G]**, **Brace [B]**, **Move [M]**, **Pass [Space]**.
    - **Break away** returns you to the last room, costs Resonance and drops an item.
    - At **Death's Door** the next blow to your head or torso kills. Bandages and rest pull you back.
-4. **Levels.** Deeds, wins and discoveries give experience. Each level adds a little toughness. At
+4. **Growth.** Skills grow by use and unlock techniques at rank 2. Using your bloodline and coming
+   home at high Resonance push it to awaken, one of two ways depending on how you fight.
+   Deeds, wins and discoveries also give experience. Each level adds a little toughness. At
    levels 3 and 6 the System opens a **Skill Selection** built from what you did.
 5. **Build.** 3 salvage buys the **Signal Loft** or the **Rain Garden**. Only plot 1 has power.
 6. **Save/Load** at the depot.

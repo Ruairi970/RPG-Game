@@ -1,7 +1,7 @@
 # STATE
 
-**Milestone:** M3 rework (Darkest Dungeon inventory, play and combat; Path of Dragons level milestones). Built and passing; M4 next.
-**Last verified:** 2026-12-19, `scripts/test.sh` with Godot 4.7.1: 72 tests, 0 failures. Screenshots in docs/evidence/m3b/.
+**Milestone:** M4 growth (creator, bloodlines, skills by use), on top of the M3 rework. Built and passing.
+**Last verified:** 2026-12-19, `scripts/test.sh` with Godot 4.7.1: 89 tests, 0 failures. Screenshots in docs/evidence/m3b/ and m4/.
 
 ## What exists
 - Combat (`rules/combat/encounter.gd`): two sides of 4 ranks, speed order, one action a round, rank-limited strikes, bleed, Death's Door, ranks close up, ambush. Telegraphed, no rolls.
@@ -10,10 +10,13 @@
 - Growth: experience from deeds, wins and discoveries; levels add 1 torso hp; Skill Selections only at levels 3 and 6.
 - `game/campaign.gd` runs the loop; `game/graybox_view.gd` draws depot, map with pack grid, fight with ranks and turn order, Skill Selection.
 
+- Creator (`content/creation/`, `Hero.create`): origins with verbs, bodies, point-buy traits, Coppervein/Afterimage/Moultkin with prices and conduct-chosen awakenings; skills by use with techniques. See docs/design/bloodlines.md.
+
 ## Gates
 - [x] Loft, Garden and fight-through routes (test/game/campaign_test.gd)
 - [x] No duplicate payouts on reload; no saving mid-expedition
 - [x] No Skill Selection before a milestone level; one opens where the milestone is reached
+- [x] M4: every origin x body x bloodline (36) wins the first fight; three builds reach the sluice three different ways (test/game/growth_m4_test.gd)
 - [ ] Ruairi plays it and says whether combat and inventory feel like Darkest Dungeon
 
 ## Known gaps
@@ -23,4 +26,4 @@
 - Heir UI postponed; plugin consults not run (plugins not loaded in this session).
 
 ## Next action
-M4 growth: character creator, three bloodlines with forks and mutation thresholds, skills by use, level 10 evolution.
+Ruairi plays the creator and a few expeditions. Then M5 (look and sound) once Ruairi approves; still open in growth: level 10 evolution, vows, mutation lines.

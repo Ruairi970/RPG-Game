@@ -13,6 +13,12 @@ const STATE_FIGHT := "fight"
 const STATE_OFFER := "offer"
 
 const XP_PER_EVIDENCE := 1
+const TECHNIQUE_NOTES := {
+	"melee:2": " Technique: strike from your rank 3.",
+	"throwing:2": " Technique: skip a stone (noise without a noisemaker, once a fight).",
+	"first_aid:2": " Technique: field dressing (bandage mid-fight).",
+	"mechanics:2": " Technique: your crowbars no longer break.",
+}
 const XP_VICTORY := 4
 
 var state := STATE_DEPOT
@@ -35,6 +41,8 @@ var deed_archive: Dictionary = {}
 var journal: PackedStringArray = []
 
 var _resume_state := STATE_DEPOT
+## True until this survivor first leaves the depot: the creator can still remake them.
+var hero_fresh := true
 
 
 func _init(seed_number: int = 42) -> void:
@@ -47,6 +55,37 @@ func _init(seed_number: int = 42) -> void:
 	hero = Hero.new("hero_1", "Survivor 1")
 	_say("SYSTEM ONLINE. Every person on Earth was given the same System. What you do with it is yours.")
 	_say("Sound attracts the flooded. Open the sluice at the far end of the line.")
+
+
+# --- creation ----------------------------------------------------------------------
+
+## Makes this survivor from creator choices. Only at the depot, before they first leave.
+## Their origin's starting kit is added to the provisions for free.
+func create_hero(hero_name: String, origin: String, body_kind: String, trait_ids: PackedStringArray, bloodline: String) -> String:
+	if state != STATE_DEPOT or not hero_fresh:
+		return "too_late"
+	var made := Hero.create(db, hero.id, hero_name, origin, body_kind, trait_ids, bloodline)
+	if not made["ok"]:
+		return made["error"]
+	hero = made["hero"]
+	for entry in (db.options[origin] as CreationOption).gear:
+		var bits := entry.split(":")
+		provisions[bits[0]] = int(provisions.get(bits[0], 0)) + int(bits[1])
+	_say("%s: %s, %s, of the %s line." % [hero.display_name, db.options[origin].display_name,
+		db.options[body_kind].display_name, db.options[bloodline].display_name])
+	return ""
+
+
+## Refunds only what was bought, never the free starting kit.
+func _free_kit(item: String) -> int:
+	if not hero_fresh or hero.origin_id == "":
+		return 0
+	var n := 0
+	for entry in (db.options[hero.origin_id] as CreationOption).gear:
+		var bits := entry.split(":")
+		if bits[0] == item:
+			n += int(bits[1])
+	return n
 
 
 # --- depot -------------------------------------------------------------------------
@@ -81,6 +120,7 @@ func buy(item: String) -> String:
 	if settlement.salvage < price:
 		return "not_enough_salvage"
 	var trial := prep_pack()
+	trial.capacity = Inventory.SLOTS + hero.mod(db, "pack")
 	if trial.add(item, 1) > 0:
 		return "pack_full"
 	settlement.salvage -= price
@@ -92,7 +132,7 @@ func buy(item: String) -> String:
 func unbuy(item: String) -> String:
 	if state != STATE_DEPOT:
 		return "not_at_depot"
-	if int(provisions.get(item, 0)) <= 0:
+	if int(provisions.get(item, 0)) <= _free_kit(item):
 		return "not_bought"
 	provisions[item] = int(provisions[item]) - 1
 	if provisions[item] == 0:
@@ -119,7 +159,9 @@ func depart() -> String:
 		if provisions.has(item):
 			ordered[item] = provisions[item]
 	expedition = Expedition.new("exp_%d" % settlement.expeditions_started, district, settlement.powered_effects(), ordered)
+	expedition.apply_hero(hero.effects(db))
 	provisions = {}
+	hero_fresh = false
 	state = STATE_DISTRICT
 	_say("You set out (expedition %d)." % settlement.expeditions_started)
 	return ""
@@ -189,6 +231,12 @@ func go_home() -> String:
 	var leftovers := expedition.pack.slots.size() - (1 if carried > 0 else 0)
 	if leftovers > 0:
 		_say("Unused provisions go to the depot's survivors.")
+	if expedition.resonance >= Expedition.RESONANCE_DANGER and hero.bloodline_id != "":
+		hero.line_points += 1
+		_say("The System's attention has changed you. (%s line %d/%d)" % [db.options[hero.bloodline_id].display_name, hero.line_points, Hero.LINE_THRESHOLD])
+	var awakened := hero.check_awakening(db)
+	if awakened != "":
+		_say("SYSTEM: Your blood answers how you fight. %s awakens: %s." % [db.options[hero.bloodline_id].display_name, hero.awakening_name(db)])
 	state = STATE_DEPOT
 	return ""
 
@@ -269,7 +317,7 @@ func save(path: String) -> Error:
 		"campaign": {
 			"seed": seed_value, "offer": offer.duplicate(true),
 			"provisions": provisions.duplicate(), "survivors_arrived": survivors_arrived,
-			"deeds": deed_archive.duplicate(true),
+			"deeds": deed_archive.duplicate(true), "hero_fresh": hero_fresh,
 		},
 	})
 
@@ -293,6 +341,7 @@ static func load_from(path: String) -> Dictionary:
 			campaign.provisions[item] = int(meta["provisions"][item])
 		campaign.survivors_arrived = int(meta.get("survivors_arrived", 1))
 		campaign.deed_archive = (meta.get("deeds", {}) as Dictionary).duplicate(true)
+		campaign.hero_fresh = bool(meta.get("hero_fresh", false))
 	campaign.state = STATE_DEPOT
 	campaign.journal = PackedStringArray(["Save loaded."])
 	return {"ok": true, "campaign": campaign}
@@ -302,6 +351,11 @@ static func load_from(path: String) -> Dictionary:
 
 func _start_fight(scenario_id: String) -> void:
 	var options := expedition.fight_options()
+	var effects := hero.effects(db)
+	options["hero_effects"] = effects
+	options["speed_mod"] = hero.mod(db, "speed")
+	options["can_moult"] = effects.has("moult") and not expedition.moulted
+	options["bandages"] = expedition.count(Inventory.BANDAGE)
 	encounter = Scenarios.build(scenario_id, "%s:%s" % [expedition.id, expedition.room_id], seed_value, hero.body, options)
 	encounter.noisemakers = expedition.count(Inventory.NOISEMAKER)
 	encounter.resonance = expedition.resonance
@@ -326,6 +380,10 @@ func _check_fight() -> void:
 	var used := expedition.count(Inventory.NOISEMAKER) - encounter.noisemakers
 	if used > 0:
 		expedition.pack.remove(Inventory.NOISEMAKER, used)
+	var dressings := expedition.count(Inventory.BANDAGE) - encounter.bandages
+	if dressings > 0:
+		expedition.pack.remove(Inventory.BANDAGE, dressings)
+	_grow_from_fight()
 	for deed: Dictionary in encounter.deeds.entries:
 		deed_archive[str(deed["id"])] = deed.duplicate()
 	var before := _evidence_total()
@@ -339,6 +397,27 @@ func _check_fight() -> void:
 		return
 	state = STATE_DISTRICT
 	_award(xp)
+
+
+## Skills by use, Moultkin's price and bloodline use, from one finished fight.
+func _grow_from_fight() -> void:
+	if encounter.practice:
+		return
+	_add_skills(encounter.skill_uses)
+	if encounter.moulted:
+		expedition.moulted = true
+		var lost := hero.lose_best_rank()
+		_say("You moult. The old skin splits and you step out whole%s." % (", but some %s slips away with it" % lost.replace("_", " ") if lost != "" else ""))
+	for deed_type in ["pulsed", "recalled", "moulted"]:
+		if not encounter.deeds.of_type(deed_type).is_empty():
+			hero.line_points += 1
+			_say("Your blood stirs. (%s line %d/%d)" % [db.options[hero.bloodline_id].display_name if db.options.has(hero.bloodline_id) else "bloodline", hero.line_points, Hero.LINE_THRESHOLD])
+			break
+
+
+func _add_skills(uses: Dictionary) -> void:
+	for skill in hero.add_skill_uses(uses):
+		_say("Skill %s rank %d.%s" % [skill.replace("_", " "), hero.skill_rank(skill), TECHNIQUE_NOTES.get("%s:%d" % [skill, hero.skill_rank(skill)], "")])
 
 
 func _evidence_total() -> int:
@@ -374,7 +453,10 @@ func _on_death() -> void:
 	settlement.memorial.append({"name": hero.display_name, "level": hero.level, "evolutions": Array(hero.evolutions), "expedition": expedition.id})
 	settlement.resolve_return(expedition.id, 0)
 	survivors_arrived += 1
+	var line := hero.bloodline_id
 	hero = Hero.new("hero_%d" % survivors_arrived, "Survivor %d" % survivors_arrived)
+	hero.bloodline_id = line  # reserved for heirs (M4+): the line outlives the hero
+	hero_fresh = true
 	offer = {}
 	state = STATE_DEPOT
 	_say("%s's name goes on the memorial wall. A new survivor arrives at the depot." % settlement.memorial[-1]["name"])
@@ -397,6 +479,9 @@ func _district_only(step: Callable) -> String:
 		return "not_exploring"
 	var problem: String = step.call()
 	_flush_expedition_journal()
+	if problem == "" and not expedition.skill_pending.is_empty():
+		_add_skills(expedition.skill_pending)
+		expedition.skill_pending = {}
 	if problem == "" and expedition.xp_pending > 0:
 		var xp := expedition.xp_pending
 		expedition.xp_pending = 0

@@ -26,3 +26,7 @@
 | 2026-12-19 | Offers no longer open each homecoming; levels from experience, Skill Selections only at milestone levels 3 and 6, level 10 evolution reserved | Ruairi: Path of Dragons-style milestones | docs/design/growth.md |
 | 2026-12-19 | One main character stays; party rosters stay a non-goal | Ruairi's answer on the decision card | Thread message |
 | 2026-12-19 | Tone: the hero is not a chosen saviour; everyone got the same System and potential | Ruairi's direction | CLAUDE.md |
+| 2026-12-19 | M4 creator: 4 origins, 3 bodies, 10 traits (not 12), 3 bloodlines; vows, appearance and the practice dummy deferred | Smallest creator that changes play; each option is a rule, not a stat | test/game/growth_m4_test.gd |
+| 2026-12-19 | Bloodline awakening is chosen by conduct at 3 line points, not picked from a menu | Fork by deeds; line points from innate use and high-Resonance homecomings | docs/design/bloodlines.md |
+| 2026-12-19 | Skills by use: 4 skills, ranks at 3/8/15 uses, max 3 uses per fight, rank 2 unlocks a technique | Learn-by-use without farming | test/game/growth_m4_test.gd |
+| 2026-12-19 | On death, the next survivor keeps the bloodline id (heir UI still postponed) | Reserve the lineage data now | game/campaign.gd |

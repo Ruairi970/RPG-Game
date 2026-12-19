@@ -31,8 +31,12 @@ var bridge_ready := false
 var bridged := false
 var patrol_diverted := false
 var speaker_used := false
-## Experience earned outside fights, collected by the campaign.
+## Experience and skill uses earned outside fights, collected by the campaign.
 var xp_pending := 0
+var skill_pending: Dictionary = {}
+## The hero's effect tags (creator choices, awakening, techniques).
+var hero_effects: PackedStringArray = []
+var moulted := false
 var journal: PackedStringArray = []
 
 
@@ -43,6 +47,22 @@ func _init(expedition_id: String = "exp", district_state: District = null, depot
 	bridge_ready = effects.has("reed_bridge")
 	for item: String in provisions:
 		pack.add(item, int(provisions[item]))
+
+
+## Applies the hero's creator effects. Call once, right after creating the expedition.
+func apply_hero(effects_in: PackedStringArray) -> void:
+	hero_effects = effects_in
+	pack.capacity = Inventory.SLOTS + _mod("pack")
+	light = clampi(LIGHT_MAX + _mod("light"), 0, LIGHT_MAX + 1)
+
+
+func _mod(name: String) -> int:
+	var total := 0
+	for tag in hero_effects:
+		var bits := tag.split(":")
+		if bits.size() == 2 and bits[0] == name and bits[1].is_valid_int():
+			total += int(bits[1])
+	return total
 
 
 func room() -> Dictionary:
@@ -59,7 +79,10 @@ func is_dark() -> bool:
 
 ## What the next fight is like, from light and Resonance.
 func fight_options() -> Dictionary:
-	return {"ambush": is_dark(), "damage_bonus": 1 if resonance >= RESONANCE_DANGER else 0}
+	return {
+		"ambush": is_dark() and not hero_effects.has("no_ambush"),
+		"damage_bonus": 1 if resonance >= RESONANCE_DANGER else 0,
+	}
 
 
 ## Exits from the current room with whether each is passable now and why not.
@@ -77,6 +100,8 @@ func _blocked_reason(exit: Dictionary) -> String:
 			if not bridged and not bridge_ready:
 				return "too deep to cross without a reed bridge"
 		"shortcut":
+			if hero_effects.has("shortcut_both_ways"):
+				return ""
 			if not district.shortcut_open and room_id != "overpass":
 				return "chained from the other side"
 			if not district.shortcut_open and room_id == "overpass":
@@ -166,15 +191,17 @@ func use_curio(item: String, body: Body) -> String:
 	journal.append("%s: %s" % [curio["name"], outcome["text"]])
 	if outcome.get("blocked", false):
 		return ""
-	if with_item and not curio.get("keeps", false):
+	if with_item and not curio.get("keeps", false) and not (item == Inventory.CROWBAR and hero_effects.has("unbreaking_crowbar")):
 		pack.remove(item)
+	if with_item:
+		skill_pending["mechanics"] = int(skill_pending.get("mechanics", 0)) + 1
 	district.searched[room_id] = true
 	var salvage := int(outcome.get("salvage", 0))
 	if salvage > 0 and is_dark():
 		salvage += 1  # Darkest Dungeon: the dark hides more
 	if salvage > 0:
 		_gain_salvage(salvage)
-	if outcome.has("wound"):
+	if outcome.has("wound") and not (room_id == "tunnel" and hero_effects.has("safe_cables")):
 		body.take_damage(str(outcome["wound"][0]), int(outcome["wound"][1]))
 	resonance += int(outcome.get("resonance", 0))
 	xp_pending += int(outcome.get("xp", 0))
@@ -251,7 +278,8 @@ func use_bandage(body: Body) -> String:
 	if worst == null:
 		return "not_hurt"
 	pack.remove(Inventory.BANDAGE)
-	worst.hp = mini(worst.max_hp, worst.hp + 2)
+	worst.hp = mini(worst.max_hp, worst.hp + 2 + _mod("bandage"))
+	skill_pending["first_aid"] = int(skill_pending.get("first_aid", 0)) + 1
 	for part_id: String in body.parts:
 		var part: BodyPart = body.parts[part_id]
 		if part.wounds.has(Encounter.WOUND_DEATHS_DOOR):
@@ -270,7 +298,7 @@ func resolve_fight(encounter: Encounter) -> String:
 			_gain_salvage(VICTORY_LOOT)
 			return "You won in %s. (+%d salvage)" % [room_name, VICTORY_LOOT]
 		Encounter.OUTCOME_RETREAT:
-			resonance += BREAK_AWAY_RESONANCE
+			resonance += BREAK_AWAY_RESONANCE + _mod("breakaway")
 			var dropped := ""
 			if not pack.slots.is_empty():
 				dropped = str(pack.slots[-1]["item"])

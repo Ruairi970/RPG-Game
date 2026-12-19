@@ -19,13 +19,15 @@ const COLOR_PROP := Color(0.6, 0.6, 0.6)
 
 const ACTION_KEYS := {
 	"move": KEY_M, "strike": KEY_S, "throw_noise": KEY_T, "guard": KEY_G,
-	"cast_sound": KEY_C, "shelter_swarm": KEY_L,
+	"cast_sound": KEY_C, "shelter_swarm": KEY_L, "arc": KEY_A, "hamstring": KEY_H,
 }
-const TARGETED := ["move", "strike", "throw_noise", "guard", "cast_sound", "shelter_swarm"]
+const TARGETED := ["move", "strike", "throw_noise", "guard", "cast_sound", "shelter_swarm", "arc", "stabilise", "hamstring", "pulse", "skip_stone"]
 const LABELS := {
 	"move": "Move [M]", "strike": "Strike [S]", "throw_noise": "Throw noise [T]",
 	"guard": "Guard ally [G]", "brace": "Brace [B]", "cast_sound": "Cast sound [C]",
 	"shelter_swarm": "Shelter swarm [L]", "plant_silence": "Plant silence [P]",
+	"arc": "Arc [A]", "stabilise": "Stabilise", "shove": "Shove", "hamstring": "Hamstring [H]",
+	"pulse": "Pulse metal", "recall": "Recall", "field_dressing": "Field dressing", "skip_stone": "Skip stone",
 }
 
 const SAVE_PATH := "user://campaign.json"
@@ -55,6 +57,7 @@ var _offer_panel: PanelContainer
 var _offer_box: VBoxContainer
 var _side: VBoxContainer
 var _shot_path := ""
+var _pick := {"origin": "electrician", "body": "ordinary", "bloodline": "coppervein", "traits": PackedStringArray()}
 
 
 func _ready() -> void:
@@ -209,9 +212,80 @@ func _rebuild_side() -> void:
 		child.queue_free()
 	match campaign.state:
 		Campaign.STATE_DEPOT:
-			_depot_controls()
+			if _creating():
+				_creator_controls()
+			else:
+				_depot_controls()
 		Campaign.STATE_DISTRICT:
 			_district_controls()
+
+
+func _creating() -> bool:
+	return campaign.hero_fresh and campaign.hero.origin_id == ""
+
+
+func _creator_controls() -> void:
+	var db := campaign.db
+	_side.add_child(_label("A new survivor. Everyone got the same System; what you were before still counts.", 13))
+	for kind in [CreationOption.KIND_ORIGIN, CreationOption.KIND_BODY, CreationOption.KIND_BLOODLINE]:
+		var row := HBoxContainer.new()
+		var title := Label.new()
+		title.text = kind.capitalize() + ":"
+		title.custom_minimum_size = Vector2(80, 0)
+		row.add_child(title)
+		for opt_id in db.options_of(kind):
+			var opt: CreationOption = db.options[opt_id]
+			var button := Button.new()
+			button.text = opt.display_name
+			button.toggle_mode = true
+			button.button_pressed = _pick[kind] == opt_id
+			button.tooltip_text = opt.description + ("\nPrice: " + opt.price if opt.price != "" else "")
+			button.pressed.connect(_pick_option.bind(kind, opt_id))
+			row.add_child(button)
+		_side.add_child(row)
+	var budget := Hero.TRAIT_BUDGET + (db.options[_pick["body"]] as CreationOption).points
+	var spent := 0
+	for t in _pick["traits"]:
+		spent += (db.options[t] as CreationOption).points
+	_side.add_child(_label("Traits: %d of %d points (bad traits give points back)" % [spent, budget], 13))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	for opt_id in db.options_of(CreationOption.KIND_TRAIT):
+		var opt: CreationOption = db.options[opt_id]
+		var button := Button.new()
+		button.text = "%s (%+d)" % [opt.display_name, -opt.points]
+		button.toggle_mode = true
+		button.button_pressed = _pick["traits"].has(opt_id)
+		button.tooltip_text = opt.description
+		button.pressed.connect(_toggle_trait.bind(opt_id))
+		grid.add_child(button)
+	_side.add_child(grid)
+	for kind in [CreationOption.KIND_ORIGIN, CreationOption.KIND_BODY, CreationOption.KIND_BLOODLINE]:
+		var opt: CreationOption = db.options[_pick[kind]]
+		_side.add_child(_label("%s: %s%s" % [opt.display_name, opt.description, ("  Price: " + opt.price) if opt.price != "" else ""], 12))
+	var problem := Hero.validate_build(db, _pick["origin"], _pick["body"], _pick["traits"], _pick["bloodline"])
+	_side_button(">> Begin as this survivor" if problem == "" else "Can't begin: %s" % problem, _begin, problem == "", "")
+
+
+func _pick_option(kind: String, opt_id: String) -> void:
+	_pick[kind] = opt_id
+	_refresh()
+
+
+func _toggle_trait(opt_id: String) -> void:
+	var traits: PackedStringArray = _pick["traits"]
+	if traits.has(opt_id):
+		traits.remove_at(traits.find(opt_id))
+	else:
+		traits.append(opt_id)
+	_pick["traits"] = traits
+	_refresh()
+
+
+func _begin() -> void:
+	var problem := campaign.create_hero(campaign.hero.display_name, _pick["origin"], _pick["body"], _pick["traits"], _pick["bloodline"])
+	message = "Can't: %s" % problem if problem != "" else ""
+	_refresh()
 
 
 func _depot_controls() -> void:
@@ -364,7 +438,22 @@ func _load() -> void:
 
 
 func _debug_text() -> String:
-	var lines: PackedStringArray = ["[b]%s[/b]  level %d, %d xp" % [campaign.hero.display_name, campaign.hero.level, campaign.hero.xp]]
+	var hero := campaign.hero
+	var db := campaign.db
+	var lines: PackedStringArray = ["[b]%s[/b]  level %d, %d xp" % [hero.display_name, hero.level, hero.xp]]
+	if hero.origin_id != "":
+		lines.append("%s, %s. %s line %d/%d%s" % [db.options[hero.origin_id].display_name, db.options[hero.body_id].display_name,
+			db.options[hero.bloodline_id].display_name, hero.line_points, Hero.LINE_THRESHOLD,
+			(": " + hero.awakening_name(db)) if hero.awakening != "" else ""])
+		var skills: PackedStringArray = []
+		for skill in ContentDB.SKILLS:
+			skills.append("%s %d" % [skill.replace("_", " "), hero.skill_rank(skill)])
+		lines.append("Skills: " + ", ".join(skills))
+		if not hero.traits.is_empty():
+			var names: PackedStringArray = []
+			for t in hero.traits:
+				names.append(db.options[t].display_name)
+			lines.append("Traits: " + ", ".join(names))
 	for part_id: String in campaign.hero.body.parts:
 		var part: BodyPart = campaign.hero.body.parts[part_id]
 		lines.append("  %s %d/%d %s" % [part_id, part.hp, part.max_hp, " ".join(part.wounds)])
@@ -393,7 +482,8 @@ func _draw() -> void:
 		_draw_map()
 		return
 	if campaign.state == Campaign.STATE_DEPOT:
-		_draw_depot()
+		if not _creating():
+			_draw_depot()
 		return
 	if campaign.state != Campaign.STATE_FIGHT:
 		return
@@ -493,7 +583,7 @@ func _draw_map() -> void:
 
 func _draw_pack(pack: Inventory, at: Vector2) -> void:
 	draw_string(_font, at + Vector2(0, -8), "Pack", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-	for i in Inventory.SLOTS:
+	for i in pack.capacity:
 		var rect := Rect2(at + Vector2(i * 72, 0), Vector2(66, 50))
 		draw_rect(rect, Color(0.18, 0.19, 0.22))
 		draw_rect(rect, Color(0.4, 0.4, 0.45), false, 1.0)

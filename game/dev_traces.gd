@@ -36,6 +36,10 @@ static func by_name(trace_name: String) -> Array:
 				"search:crowbar", "go:signal_box", "speaker"]
 		"map_garden":
 			return ["build:rain_garden:0", "depart", "go:concourse", "go:flooded_track", "go:tunnel"]
+		"creator":
+			return []
+		"lineman_orchard":
+			return ["create:electrician:reed_bodied:coppervein", "buy:noisemaker", "depart", "go:concourse", "go:platform", {"type": "pulse", "slot": 4}]
 		"orchard_fight":
 			return TO_ORCHARD + [{"type": "throw_noise", "slot": 4}]
 		"patrol_fight":
@@ -87,6 +91,8 @@ static func _command(campaign: Campaign, command: String) -> String:
 			campaign.break_away()
 		"choose":
 			return "" if campaign.choose(parts[1]) else "choice_refused"
+		"create":
+			return campaign.create_hero(campaign.hero.display_name, parts[1], parts[2], PackedStringArray(), parts[3])
 		_:
 			return "unknown_command"
 	return ""

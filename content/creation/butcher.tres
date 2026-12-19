@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "butcher"
+kind = "origin"
+display_name = "Butcher"
+description = "You know where joints are. Strikes on limbs do 1 more damage, and you can hamstring an enemy so it acts last."
+points = 0
+effects = PackedStringArray("verb:hamstring", "limb_strike:1")
+gear = PackedStringArray()
+skills = PackedStringArray("melee:3")
+price = ""
+awakenings = PackedStringArray()
