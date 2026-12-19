@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://rules/settlement/structure_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rain_garden"
+display_name = "Rain Garden"
+cost = 3
+field_effect = "reed_bridge"
+description = "Turn the collapsed roof into a cistern and grow reeds. Carry one reed bridge per expedition to cross the Flooded Track: a quieter way to the sluice."

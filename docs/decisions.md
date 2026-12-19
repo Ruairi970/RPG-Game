@@ -12,3 +12,10 @@
 | 2026-12-19 | Moving and guarding are quiet; strikes and thrown noise are loud | Otherwise every step re-aims sound hunters at the hero and protection becomes impossible | test/rules/combat_rules_test.gd |
 | 2026-12-19 | Evolution powers implemented as rules actions gated by granted_actions | A power must be a new verb, testable headless | test/rules/earned_powers_test.gd |
 | 2026-12-19 | The graybox UI is built in code, not hand-edited .tscn | Scene files are fragile for agents to edit | game/graybox_view.gd |
+| 2026-12-19 | Reaching slot 8 ends a fight as "passed" (slip through) | M2 fights could only end by retreat; the M3 third route needs a non-violent way past | test/game/campaign_test.gd |
+| 2026-12-19 | Breaking away costs +3 Resonance and the last pack item, and returns you to the previous room | Retreat must cost something but never kill | rules/expedition/expedition.gd |
+| 2026-12-19 | Only the powered plot's structure affects the field; others are built but idle | "Home is a decision": power is the scarce choice, moving is free | rules/settlement/settlement.gd |
+| 2026-12-19 | Signal Loft's speaker is triggered from the Signal Box room | Makes the Loft route a real detour, not a free button | test/game/campaign_test.gd |
+| 2026-12-19 | Saves only at home; each expedition pays out once, tracked by id | Blocks reload farming and duplicate payouts | test/game/campaign_test.gd |
+| 2026-12-19 | Trackers re-aim when the hero moves, and switch to the torso once the aimed limb is crippled, at planning time | Telegraph must show exactly what will happen; limb-only damage could never kill | test/game/campaign_test.gd |
+| 2026-12-19 | Save format v2 (hero, settlement, district, campaign); v1 hero saves migrate to a fresh depot | Keep M2 saves loadable | test/game/campaign_test.gd |

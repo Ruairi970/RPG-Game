@@ -14,6 +14,8 @@ var slot: int = 0
 var depth: int = CombatLine.FRONT
 var tags: PackedStringArray = []
 var attack_damage: int = 1
+## Parts this attacker aims at, cycling by turn. Empty means the torso.
+var aim_parts: PackedStringArray = []
 
 
 func _init(combatant_id: String = "", combatant_kind: String = "", combatant_team: String = TEAM_ENEMY, combatant_body: Body = null) -> void:

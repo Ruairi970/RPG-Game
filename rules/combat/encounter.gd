@@ -16,6 +16,8 @@ const OUTCOME_ONGOING := ""
 const OUTCOME_VICTORY := "victory"
 const OUTCOME_DEFEAT := "defeat"
 const OUTCOME_RETREAT := "retreat"
+## The hero reached the far end of the line and slipped through.
+const OUTCOME_PASSED := "passed"
 
 var id: String
 var line := CombatLine.new()
@@ -30,6 +32,8 @@ var actions_left := ACTIONS_PER_TURN
 var practice := false
 var resonance := 0
 var noisemakers := 2
+## If true, reaching the last slot ends the fight as OUTCOME_PASSED.
+var allow_pass := true
 var outcome := OUTCOME_ONGOING
 
 ## Extra actions this hero has earned, such as "cast_sound".
@@ -165,6 +169,10 @@ func _act_move(slot: int, depth: int) -> Dictionary:
 		deeds.record("reclaimed_echo", turn, {"actor": h.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	if _silence_slot == from_slot and slot != from_slot:
 		_release_silence()
+	_retarget_trackers()
+	if allow_pass and slot == CombatLine.SLOT_COUNT - 1 and outcome == OUTCOME_ONGOING:
+		outcome = OUTCOME_PASSED
+		deeds.record("slipped_past", turn, {"actor": h.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	return {"ok": true, "reason": ""}
 
 
@@ -216,6 +224,7 @@ func _act_guard(slot: int) -> Dictionary:
 	line.place(h.id, slot, CombatLine.FRONT)
 	h.slot = slot
 	h.depth = CombatLine.FRONT
+	_retarget_trackers()
 	return {"ok": true, "reason": ""}
 
 
@@ -376,6 +385,11 @@ func _plan_intents() -> void:
 		intent.damage = actor.attack_damage
 		intent.target_slot = _preferred_target_slot(actor)
 		intent.cause = Intent.CAUSE_PREFERENCE
+		if not actor.aim_parts.is_empty():
+			intent.target_part = actor.aim_parts[(turn - 1) % actor.aim_parts.size()]
+			var aimed := hero().body.part(intent.target_part)
+			if aimed != null and aimed.is_crippled():
+				intent.target_part = "torso"  # a crippled limb is no longer a target: they go for the body
 		if actor.has_tag("hunts_sound") and _last_noise_slot >= 0:
 			intent.target_slot = _last_noise_slot
 			if _last_noise_by_player:
@@ -394,8 +408,21 @@ func _preferred_target_slot(actor: Combatant) -> int:
 	return hero().slot
 
 
+## Trackers re-aim at the hero's new slot as soon as the hero moves, so the
+## telegraph on screen is always what will happen.
+func _retarget_trackers() -> void:
+	for actor_id: String in intents:
+		var actor: Combatant = combatants.get(actor_id)
+		var intent: Intent = intents[actor_id]
+		if actor != null and actor.has_tag("tracks_hero") and intent.kind == Intent.ATTACK:
+			intent.target_slot = hero().slot
+			intent.intended_victim_id = hero_id
+
+
 func _resolve_attack(actor: Combatant, intent: Intent) -> void:
 	var credit := DeedLog.CREDIT_PLAYER if intent.cause == Intent.CAUSE_PLAYER_NOISE else DeedLog.CREDIT_NONE
+	if actor.has_tag("tracks_hero") and hero().is_alive():
+		intent.target_slot = hero().slot  # trackers follow the hero; you cannot sidestep them
 	if intent.target_slot == _silence_slot:
 		_silence_store += intent.damage
 		deeds.record("impact_stored", turn, {"actor": actor.id, "damage": intent.damage, "credit": DeedLog.CREDIT_NONE})

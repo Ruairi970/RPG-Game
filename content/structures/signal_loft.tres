@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StructureDef" format=3]
+
+[ext_resource type="Script" path="res://rules/settlement/structure_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "signal_loft"
+display_name = "Signal Loft"
+cost = 3
+field_effect = "divert_patrol"
+description = "Restore the tram radio. Once per expedition, from the Signal Box, drive the station speaker to draw the Maintenance Hall patrol away."
