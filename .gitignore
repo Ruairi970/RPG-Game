@@ -1,0 +1,5 @@
+.godot/
+*.tmp
+/reports/
+/export/
+.DS_Store

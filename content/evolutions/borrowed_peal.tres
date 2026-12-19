@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EvolutionDef" format=3]
+
+[ext_resource type="Script" path="res://rules/content/evolution_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "borrowed_peal"
+display_name = "Borrowed Peal"
+explanation = "You taught bronze to answer itself."
+tier = 1
+requires_all = PackedStringArray("lured_strike:bell")
+excludes = PackedStringArray("hush_orchard")
+weight = 10
+grants_actions = PackedStringArray("cast_sound")
+cost = "Before using it again you must reclaim the echo from the slot you cast it to."
