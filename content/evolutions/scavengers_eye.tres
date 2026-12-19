@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EvolutionDef" format=3]
+
+[ext_resource type="Script" path="res://rules/content/evolution_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "scavengers_eye"
+display_name = "Scavenger's Eye"
+explanation = "You looked closely at a broken world."
+tier = 0
+weight = 4
+grants_actions = PackedStringArray("appraise")
+cost = "Appraising takes an action in combat."

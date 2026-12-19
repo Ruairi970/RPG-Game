@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EvolutionDef" format=3]
+
+[ext_resource type="Script" path="res://rules/content/evolution_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "second_wind"
+display_name = "Second Wind"
+explanation = "The System offers what it gives anyone who keeps going."
+tier = 0
+weight = 5
+grants_actions = PackedStringArray("rally")
+cost = "Once per expedition. Using it raises Resonance."
