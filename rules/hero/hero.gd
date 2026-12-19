@@ -16,6 +16,8 @@ var milestone := 0
 ## The exact offer the player is looking at; saved so reloading cannot re-roll it.
 var pending_offer: Dictionary = {}
 var history: Array = []
+## The hero's body persists between fights and expeditions, wounds included.
+var body := Body.humanoid(8, 4, 4)
 
 
 func _init(hero_id: String = "hero", hero_name: String = "") -> void:
@@ -55,6 +57,18 @@ func defer() -> void:
 		history.append({"event": "deferred", "offer": pending_offer["id"]})
 
 
+## A free night at the depot: every part heals. A crippled part heals with a scar,
+## which later growth can draw on.
+func rest() -> void:
+	for part_id: String in body.parts:
+		var part: BodyPart = body.parts[part_id]
+		if part.is_crippled() and not part.wounds.has("scar"):
+			part.wounds.append("scar")
+		if part.wounds.has("crippled"):
+			part.wounds.remove_at(part.wounds.find("crippled"))
+		part.hp = part.max_hp
+
+
 func available_actions(db: ContentDB) -> PackedStringArray:
 	var out := BASE_ACTIONS.duplicate()
 	for evo_id in evolutions:
@@ -73,6 +87,7 @@ func to_dict() -> Dictionary:
 		"bloodline_id": bloodline_id, "traits": Array(traits), "evolutions": Array(evolutions),
 		"evidence": evidence.to_dict(), "milestone": milestone,
 		"pending_offer": pending_offer.duplicate(true), "history": history.duplicate(true),
+		"body": body.to_dict(),
 	}
 
 
@@ -87,4 +102,6 @@ static func from_dict(data: Dictionary) -> Hero:
 	hero.milestone = int(data.get("milestone", 0))
 	hero.pending_offer = (data.get("pending_offer", {}) as Dictionary).duplicate(true)
 	hero.history = (data.get("history", []) as Array).duplicate(true)
+	if data.has("body"):
+		hero.body = Body.from_dict(data["body"])
 	return hero

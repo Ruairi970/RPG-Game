@@ -1,9 +1,9 @@
 extends Node2D
-## Graybox view of the bell orchard. Draws the line, occupants and telegraphed
-## intents, and forwards input to GameSession. It never changes rules or randomness.
+## Graybox view of the whole loop: depot, district map and side-view fights.
+## Reads Campaign and forwards input to it. It never changes rules or randomness.
 ##
-## Controls: pick an action button (or its key), then click a slot. Space ends the
-## turn, B braces, R resets. Dev flags after "--": --trace=lure|protect|both and
+## Fight controls: pick an action button (or its key), then click a slot. Space ends
+## the turn, B braces. Dev flags after "--": --trace=<name> (see DevTraces) and
 ## --shot=path.png save a screenshot and quit.
 
 const SLOT_W := 112.0
@@ -28,9 +28,17 @@ const LABELS := {
 	"shelter_swarm": "Shelter swarm [L]", "plant_silence": "Plant silence [P]",
 }
 
-var session := GameSession.new(42)
+const SAVE_PATH := "user://campaign.json"
+const ROOM_POS := {
+	"gate": Vector2(0, 420), "concourse": Vector2(140, 420), "ticket_hall": Vector2(140, 560),
+	"signal_box": Vector2(280, 560), "platform": Vector2(280, 280), "patrol_hall": Vector2(420, 280),
+	"flooded_track": Vector2(280, 420), "tunnel": Vector2(420, 420), "conservatory": Vector2(560, 360),
+	"overpass": Vector2(560, 560),
+}
+
+var campaign := Campaign.new(42)
 var selected_action := "move"
-var message := "Pick an action, then click a slot."
+var message := ""
 
 var _font: Font
 var _status: Label
@@ -38,6 +46,7 @@ var _actions_box: HBoxContainer
 var _debug: RichTextLabel
 var _offer_panel: PanelContainer
 var _offer_box: VBoxContainer
+var _side: VBoxContainer
 var _shot_path := ""
 
 
@@ -70,6 +79,11 @@ func _build_ui() -> void:
 	_debug.add_theme_font_size_override("normal_font_size", 12)
 	layer.add_child(_debug)
 
+	_side = VBoxContainer.new()
+	_side.position = Vector2(16, 64)
+	_side.add_theme_constant_override("separation", 4)
+	layer.add_child(_side)
+
 	_offer_panel = PanelContainer.new()
 	_offer_panel.position = Vector2(120, 90)
 	_offer_panel.size = Vector2(720, 460)
@@ -89,8 +103,8 @@ func _build_ui() -> void:
 func _rebuild_actions() -> void:
 	for child in _actions_box.get_children():
 		child.queue_free()
-	if session.state == GameSession.STATE_FIGHT or session.state == GameSession.STATE_TRIAL:
-		for action in session.available_actions():
+	if campaign.state == Campaign.STATE_FIGHT:
+		for action in campaign.hero.available_actions(campaign.db):
 			var button := Button.new()
 			button.text = LABELS.get(action, action)
 			button.toggle_mode = TARGETED.has(action)
@@ -98,8 +112,7 @@ func _rebuild_actions() -> void:
 			button.pressed.connect(_on_action_button.bind(action))
 			_actions_box.add_child(button)
 		_add_button("End turn [Space]", _end_turn)
-		_add_button("Retreat", _retreat)
-	_add_button("Reset [R]", _reset)
+		_add_button("Break away", _retreat)
 
 
 func _add_button(text: String, callback: Callable) -> void:
@@ -112,11 +125,11 @@ func _add_button(text: String, callback: Callable) -> void:
 func _rebuild_offer() -> void:
 	for child in _offer_box.get_children():
 		child.queue_free()
-	_offer_panel.visible = session.state == GameSession.STATE_OFFER
+	_offer_panel.visible = campaign.state == Campaign.STATE_OFFER
 	if not _offer_panel.visible:
 		return
 	_offer_box.add_child(_label("SYSTEM: Your conduct has been noted. Choose what you become.", 18))
-	for choice: Dictionary in session.offer["choices"]:
+	for choice: Dictionary in campaign.offer["choices"]:
 		var button := Button.new()
 		button.text = "%s\n\"%s\"\nCost: %s\nBecause: %s" % [
 			choice["display_name"], choice["explanation"], choice["cost"], _describe_reasons(choice["reasons"]),
@@ -141,8 +154,7 @@ func _describe_reasons(deed_ids: Array) -> String:
 	if deed_ids.is_empty():
 		return "anyone who keeps going"
 	var by_id := {}
-	for deed: Dictionary in session.last_report.get("credited_deeds", []):
-		by_id[deed["id"]] = deed
+	by_id = campaign.deed_archive
 	var parts: PackedStringArray = []
 	for deed_id: String in deed_ids:
 		parts.append(_describe_deed(by_id.get(deed_id, {"id": deed_id, "type": "?"})))
@@ -160,45 +172,160 @@ func _describe_deed(deed: Dictionary) -> String:
 
 
 func _refresh() -> void:
-	var enc := session.encounter
 	var title: String = {
-		GameSession.STATE_FIGHT: "Fight 1: the drowned bell orchard",
-		GameSession.STATE_OFFER: "Evolution offer",
-		GameSession.STATE_TRIAL: "Fight 2: try what you became",
-		GameSession.STATE_DONE: "Run over (%s). Press R to play again." % session.last_report.get("outcome", ""),
-	}[session.state]
-	_status.text = "%s    Turn %d    Actions left %d    Noisemakers %d    Selected: %s\n%s" % [
-		title, enc.turn, enc.actions_left, enc.noisemakers, LABELS.get(selected_action, selected_action), message,
-	]
+		Campaign.STATE_DEPOT: "The tram depot",
+		Campaign.STATE_DISTRICT: "District: %s" % (campaign.expedition.room()["name"] if campaign.expedition else ""),
+		Campaign.STATE_FIGHT: "Fight",
+		Campaign.STATE_OFFER: "Evolution offer",
+	}[campaign.state]
+	var line2 := message
+	if campaign.state == Campaign.STATE_FIGHT:
+		var enc := campaign.encounter
+		line2 = "Turn %d   Actions left %d   Noisemakers %d   Selected: %s (pick an action, then click a slot)   %s" % [
+			enc.turn, enc.actions_left, enc.noisemakers, LABELS.get(selected_action, selected_action), message]
+	elif campaign.expedition != null and campaign.state == Campaign.STATE_DISTRICT:
+		line2 = "Resonance %d   Pack: %s   %s" % [campaign.expedition.resonance, ", ".join(campaign.expedition.pack), message]
+	_status.text = "%s    %s\n%s" % [title, campaign.hero.display_name, line2]
 	_rebuild_actions()
+	_rebuild_side()
 	_rebuild_offer()
 	_debug.text = _debug_text()
 	queue_redraw()
 
 
+func _rebuild_side() -> void:
+	for child in _side.get_children():
+		child.queue_free()
+	match campaign.state:
+		Campaign.STATE_DEPOT:
+			_depot_controls()
+		Campaign.STATE_DISTRICT:
+			_district_controls()
+
+
+func _depot_controls() -> void:
+	var st := campaign.settlement
+	_side.add_child(_label("Salvage %d. Plot 1 has the only live power feed." % st.salvage, 14))
+	for plot in Settlement.PLOT_COUNT:
+		var name := st.def(st.plots[plot]).display_name if st.plots.has(plot) else "empty"
+		_side.add_child(_label("Plot %d%s: %s" % [plot + 1, " (powered)" if plot == Settlement.POWERED_PLOT else "", name], 13))
+	for structure_id in st.structure_ids():
+		var def_ := st.def(structure_id)
+		for plot in [0, 1]:
+			var ok := st.can_build(structure_id, plot) == ""
+			_side_button("Build %s on plot %d (%d salvage)" % [def_.display_name, plot + 1, def_.cost], _depot_call.bind("build", structure_id, plot), ok, st.preview(structure_id, plot))
+	for plot: int in st.plots:
+		if plot != Settlement.POWERED_PLOT:
+			_side_button("Move %s onto power" % st.def(st.plots[plot]).display_name, _depot_call.bind("move", "", plot), true, "")
+		_side_button("Reclaim %s (+%d)" % [st.def(st.plots[plot]).display_name, st.def(st.plots[plot]).cost - 1], _depot_call.bind("reclaim", "", plot), true, "")
+	_side.add_child(_label("Pack: %s" % ", ".join(campaign.prep_pack), 13))
+	_side_button("Pack: 2 noisemakers + bandage", _set_pack.bind(PackedStringArray(["bandage", "noisemaker", "noisemaker"])), true, "3 free slots for salvage")
+	_side_button("Pack: 2 bandages", _set_pack.bind(PackedStringArray(["bandage", "bandage"])), true, "4 free slots for salvage")
+	_side_button("Pack light: nothing", _set_pack.bind(PackedStringArray()), true, "6 free slots for salvage")
+	_side_button("Rest (heal all wounds, free)", _depot_call.bind("rest", "", 0), true, "")
+	_side_button("Save", _save, true, "")
+	_side_button("Load", _load, FileAccess.file_exists(SAVE_PATH), "")
+	_side_button(">> Depart for the district", _depot_call.bind("depart", "", 0), true, "")
+
+
+func _district_controls() -> void:
+	var exp := campaign.expedition
+	var room := exp.room()
+	_side.add_child(_label(str(room["text"]), 13))
+	for exit: Dictionary in exp.exits():
+		var target_name: String = campaign.district.room(exit["room"])["name"]
+		var note := "" if exit["blocked"] == "" else "  (%s)" % exit["blocked"]
+		_side_button("Go to %s%s" % [target_name, note], _district_call.bind("go", str(exit["room"])), exit["blocked"] == "", "")
+	if campaign.district.salvage_left(exp.room_id) > 0:
+		_side_button("Take salvage (%d here)" % campaign.district.salvage_left(exp.room_id), _district_call.bind("salvage", ""), true, "")
+	if room.get("objective", false) and not campaign.district.sluice_open:
+		_side_button("Open the sluice", _district_call.bind("sluice", ""), true, "")
+	if exp.room_id == "overpass" and not campaign.district.shortcut_open:
+		_side_button("Unchain the gate to the concourse", _district_call.bind("unchain", ""), true, "")
+	if exp.room_id == "signal_box" and exp.effects.has("divert_patrol") and not exp.speaker_used:
+		_side_button("Signal Loft: trigger the distant speaker", _district_call.bind("speaker", ""), true, "Draws the Maintenance Hall patrol away")
+	if exp.count(Expedition.ITEM_BANDAGE) > 0:
+		_side_button("Use a bandage", _district_call.bind("bandage", ""), true, "")
+	if exp.room_id == District.ENTRY:
+		_side_button("<< Go home", _district_call.bind("home", ""), true, "")
+
+
+func _side_button(text: String, callback: Callable, enabled: bool, tooltip: String) -> void:
+	var button := Button.new()
+	button.text = text
+	button.disabled = not enabled
+	button.tooltip_text = tooltip
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.pressed.connect(callback)
+	_side.add_child(button)
+
+
+func _depot_call(what: String, structure_id: String, plot: int) -> void:
+	var problem := ""
+	match what:
+		"build": problem = campaign.build(structure_id, plot)
+		"move": problem = campaign.move_structure(plot, Settlement.POWERED_PLOT)
+		"reclaim": problem = campaign.reclaim(plot)
+		"rest": problem = campaign.rest()
+		"depart": problem = campaign.depart()
+	message = "Can't: %s" % problem if problem != "" else ""
+	_refresh()
+
+
+func _district_call(what: String, room_id: String) -> void:
+	var problem := ""
+	match what:
+		"go": problem = campaign.go(room_id)
+		"salvage": problem = campaign.take_salvage()
+		"sluice": problem = campaign.open_sluice()
+		"unchain": problem = campaign.unchain_shortcut()
+		"speaker": problem = campaign.trigger_speaker()
+		"bandage": problem = campaign.bandage()
+		"home": problem = campaign.go_home()
+	message = "Can't: %s" % problem if problem != "" else ""
+	selected_action = "move"
+	_refresh()
+
+
+func _set_pack(items: PackedStringArray) -> void:
+	campaign.set_pack(items)
+	_refresh()
+
+
+func _save() -> void:
+	message = "Saved." if campaign.save(SAVE_PATH) == OK else "Save failed."
+	_refresh()
+
+
+func _load() -> void:
+	var loaded := Campaign.load_from(SAVE_PATH)
+	if loaded["ok"]:
+		campaign = loaded["campaign"]
+		message = "Loaded."
+	else:
+		message = "Load failed: %s" % loaded["error"]
+	_refresh()
+
+
 func _debug_text() -> String:
-	var enc := session.encounter
-	var lines: PackedStringArray = ["[b]Hero[/b]"]
-	var h := enc.hero()
-	for part_id: String in h.body.parts:
-		var part: BodyPart = h.body.parts[part_id]
+	var lines: PackedStringArray = ["[b]%s[/b]" % campaign.hero.display_name]
+	for part_id: String in campaign.hero.body.parts:
+		var part: BodyPart = campaign.hero.body.parts[part_id]
 		lines.append("  %s %d/%d %s" % [part_id, part.hp, part.max_hp, " ".join(part.wounds)])
-	lines.append("[b]Intents[/b]")
-	for actor_id: String in enc.intents:
-		var intent: Intent = enc.intents[actor_id]
-		lines.append("  %s: %s slot %d (%d dmg, %s)" % [actor_id, intent.kind, intent.target_slot + 1, intent.damage, intent.cause])
+	if not campaign.hero.evolutions.is_empty():
+		lines.append("Evolutions: %s" % ", ".join(campaign.hero.evolutions))
+	if campaign.state == Campaign.STATE_FIGHT:
+		lines.append("[b]Intents[/b]")
+		for actor_id: String in campaign.encounter.intents:
+			var intent: Intent = campaign.encounter.intents[actor_id]
+			lines.append("  %s: %s slot %d, %s (%d dmg)" % [actor_id, intent.kind, intent.target_slot + 1, intent.target_part, intent.damage])
 	lines.append("[b]Evidence[/b]")
-	for key: String in session.hero.evidence.snapshot():
-		lines.append("  %s = %d" % [key, session.hero.evidence.total(key)])
-	if not session.offer.is_empty():
-		lines.append("[b]Offer debug[/b]")
-		for evo_id: String in session.offer["debug"]:
-			lines.append("  %s: %s" % [evo_id, session.offer["debug"][evo_id]])
-	lines.append("[b]Deeds this fight[/b]")
-	var entries := enc.deeds.entries
-	for i in range(maxi(0, entries.size() - 10), entries.size()):
-		var deed: Dictionary = entries[i]
-		lines.append("  t%d %s %s>%s [%s]" % [deed["turn"], deed["type"], deed["actor"], deed["target"], deed["credit"]])
+	for key: String in campaign.hero.evidence.snapshot():
+		lines.append("  %s = %d" % [key, campaign.hero.evidence.total(key)])
+	lines.append("[b]Journal[/b]")
+	var journal := campaign.journal
+	for i in range(maxi(0, journal.size() - 8), journal.size()):
+		lines.append("  " + journal[i])
 	return "\n".join(lines)
 
 
@@ -206,7 +333,15 @@ func _debug_text() -> String:
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color(0.09, 0.1, 0.12))
-	var enc := session.encounter
+	if campaign.state == Campaign.STATE_DISTRICT:
+		_draw_map()
+		return
+	if campaign.state == Campaign.STATE_DEPOT:
+		_draw_depot()
+		return
+	if campaign.state != Campaign.STATE_FIGHT:
+		return
+	var enc := campaign.encounter
 	for slot in CombatLine.SLOT_COUNT:
 		for depth in [CombatLine.BACK, CombatLine.FRONT]:
 			var rect := _cell_rect(slot, depth)
@@ -232,6 +367,57 @@ func _draw() -> void:
 		_draw_occupant(c.slot, c.depth, color, c.kind, detail)
 	for actor_id: String in enc.intents:
 		_draw_intent(enc, enc.intents[actor_id])
+
+
+func _draw_depot() -> void:
+	var st := campaign.settlement
+	draw_string(_font, Vector2(400, 150), "Tram depot plots", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	draw_line(Vector2(400, 200), Vector2(475, 200), Color(0.95, 0.85, 0.3), 4.0)
+	draw_string(_font, Vector2(400, 190), "power feed", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.95, 0.85, 0.3))
+	for plot in Settlement.PLOT_COUNT:
+		var rect := Rect2(Vector2(480 + plot * 115, 170), Vector2(105, 90))
+		var powered := plot == Settlement.POWERED_PLOT
+		draw_rect(rect, Color(0.3, 0.28, 0.18) if powered else Color(0.2, 0.21, 0.24))
+		draw_rect(rect, Color(0.95, 0.85, 0.3) if powered else Color(0.4, 0.4, 0.45), false, 2.0)
+		draw_string(_font, rect.position + Vector2(6, 18), "Plot %d" % (plot + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+		if st.plots.has(plot):
+			draw_string(_font, rect.position + Vector2(6, 48), st.def(st.plots[plot]).display_name, HORIZONTAL_ALIGNMENT_LEFT, 96, 12, Color(0.6, 0.9, 0.6))
+	var effects := st.powered_effects()
+	var next := "Next expedition: %s" % ("no field effect" if effects.is_empty() else st.def(st.plots[Settlement.POWERED_PLOT]).description)
+	draw_multiline_string(_font, Vector2(400, 300), next, HORIZONTAL_ALIGNMENT_LEFT, 540, 13, -1, Color(0.85, 0.85, 0.85))
+	if not st.memorial.is_empty():
+		var names: PackedStringArray = []
+		for entry: Dictionary in st.memorial:
+			names.append(str(entry["name"]))
+		draw_string(_font, Vector2(400, 400), "Memorial wall: %s" % ", ".join(names), HORIZONTAL_ALIGNMENT_LEFT, 540, 13, Color(0.8, 0.6, 0.6))
+
+
+func _draw_map() -> void:
+	var exp := campaign.expedition
+	var origin := Vector2(330, 0)
+	for passage: Array in District.PASSAGES:
+		var color := Color(0.4, 0.4, 0.45)
+		if passage[2] == "reed_bridge":
+			color = Color(0.3, 0.5, 0.8)
+		elif passage[2] == "shortcut":
+			color = Color(0.4, 0.8, 0.4) if campaign.district.shortcut_open else Color(0.5, 0.3, 0.3)
+		draw_line(origin + ROOM_POS[passage[0]], origin + ROOM_POS[passage[1]], color, 3.0)
+	for room_id: String in ROOM_POS:
+		var pos: Vector2 = origin + ROOM_POS[room_id]
+		var fill := Color(0.25, 0.27, 0.3)
+		if campaign.district.encounter_of(room_id) != "":
+			fill = Color(0.5, 0.2, 0.2)
+			if room_id == "patrol_hall" and exp.patrol_diverted:
+				fill = Color(0.3, 0.3, 0.35)
+		if campaign.district.room(room_id).get("objective", false):
+			fill = Color(0.3, 0.45, 0.6) if not campaign.district.sluice_open else Color(0.25, 0.5, 0.3)
+		if room_id == exp.room_id:
+			fill = COLOR_HERO
+		draw_rect(Rect2(pos - Vector2(55, 22), Vector2(110, 44)), fill)
+		draw_string(_font, pos + Vector2(-52, -4), str(campaign.district.room(room_id)["name"]).left(16), HORIZONTAL_ALIGNMENT_LEFT, 106, 11, Color.WHITE)
+		var loot := campaign.district.salvage_left(room_id)
+		if loot > 0:
+			draw_string(_font, pos + Vector2(-52, 14), "salvage %d" % loot, HORIZONTAL_ALIGNMENT_LEFT, 106, 11, Color(0.9, 0.8, 0.5))
 
 
 func _draw_occupant(slot: int, depth: int, color: Color, title: String, detail: String) -> void:
@@ -271,7 +457,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var slot := int(floor((event.position.x - LINE_X) / SLOT_W))
 		var depth := CombatLine.BACK if event.position.y < FRONT_Y else CombatLine.FRONT
-		if CombatLine.in_bounds(slot, depth) and event.position.y > BACK_Y - 40:
+		if campaign.state == Campaign.STATE_FIGHT and CombatLine.in_bounds(slot, depth) and event.position.y > BACK_Y - 40 and event.position.x < 960:
 			_target(slot, depth)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -281,11 +467,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_do({"type": "brace"})
 			KEY_P:
 				_do({"type": "plant_silence"})
-			KEY_R:
-				_reset()
 			_:
 				for action: String in ACTION_KEYS:
-					if event.keycode == ACTION_KEYS[action] and session.available_actions().has(action):
+					if event.keycode == ACTION_KEYS[action] and campaign.hero.available_actions(campaign.db).has(action):
 						selected_action = action
 						message = "Now click a slot."
 						_refresh()
@@ -308,38 +492,31 @@ func _target(slot: int, depth: int) -> void:
 
 
 func _do(action: Dictionary) -> void:
-	var result := session.act(action)
+	var result := campaign.act(action)
 	message = "Done: %s" % action["type"] if result["ok"] else "Can't: %s" % result["reason"]
 	_refresh()
 
 
 func _end_turn() -> void:
-	session.end_turn()
+	campaign.end_turn()
 	message = "Enemies acted."
 	_refresh()
 
 
 func _retreat() -> void:
-	session.retreat()
-	message = "You fell back."
-	_refresh()
-
-
-func _reset() -> void:
-	session.reset()
-	selected_action = "move"
-	message = "Reset."
+	campaign.break_away()
+	message = ""
 	_refresh()
 
 
 func _choose(evolution_id: String) -> void:
-	session.choose(evolution_id)
-	message = "You became something new. Try it."
+	campaign.choose(evolution_id)
+	message = ""
 	_refresh()
 
 
 func _defer() -> void:
-	session.defer()
+	campaign.defer_offer()
 	message = "Offer kept for later."
 	_refresh()
 
@@ -357,16 +534,10 @@ func _parse_dev_args() -> void:
 
 
 func _apply_trace(trace_name: String) -> void:
-	var trace: Array = {"lure": DevTraces.LURE, "protect": DevTraces.PROTECT, "both": DevTraces.BOTH, "trial_ribs": DevTraces.TRIAL_RIBS, "trial_hush": DevTraces.TRIAL_HUSH}.get(trace_name, [])
-	for step: Variant in trace:
-		if step is String and step == "end":
-			session.end_turn()
-		elif step is String and step == "retreat":
-			session.retreat()
-		elif step is String and step.begins_with("choose:"):
-			session.choose(step.trim_prefix("choose:"))
-		else:
-			session.act(step)
+	var problem := DevTraces.play(campaign, DevTraces.by_name(trace_name))
+	if problem != "":
+		push_warning("trace %s stopped at %s" % [trace_name, problem])
+		message = "Trace stopped at %s" % problem
 
 
 func _capture_after_frames() -> void:
