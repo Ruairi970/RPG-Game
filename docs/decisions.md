@@ -19,3 +19,10 @@
 | 2026-12-19 | Saves only at home; each expedition pays out once, tracked by id | Blocks reload farming and duplicate payouts | test/game/campaign_test.gd |
 | 2026-12-19 | Trackers re-aim when the hero moves, and switch to the torso once the aimed limb is crippled, at planning time | Telegraph must show exactly what will happen; limb-only damage could never kill | test/game/campaign_test.gd |
 | 2026-12-19 | Save format v2 (hero, settlement, district, campaign); v1 hero saves migrate to a fresh depot | Keep M2 saves loadable | test/game/campaign_test.gd |
+| 2026-12-19 | Combat reworked Darkest Dungeon style: two sides of 4 ranks, speed order, 1 action a round, rank-limited strikes, bleed, Death's Door, ranks close up; still no hit rolls and every attack telegraphed | Ruairi: "gameplay and combat should also be like Darkest Dungeon" | test/rules/combat_rules_test.gd |
+| 2026-12-19 | Slip-through removed; the third route fights through | Darkest Dungeon has no passing; fights are now winnable | test/game/campaign_test.gd |
+| 2026-12-19 | Darkest Dungeon inventory: 8 stacked slots, provisions bought with salvage, unused provisions lost on return, loot left on the floor when full | Ruairi: inventory more like Darkest Dungeon | test/game/campaign_test.gd |
+| 2026-12-19 | Light meter, curios that react to provisions, Resonance 8+ adds enemy damage, static tonic | Darkest Dungeon gameplay, single hero | docs/design/loop.md |
+| 2026-12-19 | Offers no longer open each homecoming; levels from experience, Skill Selections only at milestone levels 3 and 6, level 10 evolution reserved | Ruairi: Path of Dragons-style milestones | docs/design/growth.md |
+| 2026-12-19 | One main character stays; party rosters stay a non-goal | Ruairi's answer on the decision card | Thread message |
+| 2026-12-19 | Tone: the hero is not a chosen saviour; everyone got the same System and potential | Ruairi's direction | CLAUDE.md |

@@ -39,10 +39,41 @@ const PASSAGES := [
 	["overpass", "concourse", "shortcut"],
 ]
 
+## Curios: things to search, once each, for good. Some react to a provision.
+## "with": the item that helps (used up unless "keeps"). Outcomes are fixed, never rolled.
+const CURIOS := {
+	"concourse": {
+		"name": "Smashed vending machine", "with": "crowbar", "keeps": true,
+		"item": {"salvage": 2, "text": "You lever the panel off cleanly."},
+		"bare": {"salvage": 1, "wound": ["arm_r", 1], "text": "You reach through broken glass."},
+	},
+	"ticket_hall": {
+		"name": "Locked cash office", "with": "crowbar",
+		"item": {"salvage": 3, "text": "The crowbar snaps the lock, and itself."},
+		"bare": {"blocked": true, "text": "Locked tight. You need a crowbar."},
+	},
+	"signal_box": {
+		"name": "Humming relay", "with": "tonic",
+		"item": {"xp": 3, "text": "The tonic steadies you. You read the relay's pattern and the System takes note."},
+		"bare": {"xp": 3, "resonance": 2, "text": "The relay's hum gets into your teeth. The System takes note."},
+	},
+	"tunnel": {
+		"name": "Nest of live cables", "with": "torch",
+		"item": {"salvage": 2, "text": "You burn the insulation away and strip the copper."},
+		"bare": {"salvage": 1, "wound": ["arm_l", 2], "text": "A cable bites. You come away with some copper."},
+	},
+	"overpass": {
+		"name": "Pigeon roost of wire", "with": "",
+		"bare": {"salvage": 1, "text": "Tangled wire, worth something."},
+	},
+}
+
 const ENTRY := "gate"
 const OBJECTIVE_REWARD := 3
 
 var looted: Dictionary = {}  # room id -> salvage already taken
+var dropped: Dictionary = {}  # room id -> salvage left on the floor when a pack was full
+var searched: Dictionary = {}  # room id -> true once its curio was used
 var cleared: Dictionary = {}  # room id -> true once its fight was won
 var shortcut_open := false
 var sluice_open := false
@@ -53,7 +84,13 @@ func room(room_id: String) -> Dictionary:
 
 
 func salvage_left(room_id: String) -> int:
-	return int(ROOMS[room_id]["salvage"]) - int(looted.get(room_id, 0))
+	return int(ROOMS[room_id]["salvage"]) - int(looted.get(room_id, 0)) + int(dropped.get(room_id, 0))
+
+
+func curio_of(room_id: String) -> Dictionary:
+	if searched.has(room_id):
+		return {}
+	return CURIOS.get(room_id, {})
 
 
 func encounter_of(room_id: String) -> String:
@@ -74,13 +111,20 @@ func exits(room_id: String) -> Array:
 
 
 func to_dict() -> Dictionary:
-	return {"looted": looted.duplicate(), "cleared": cleared.duplicate(), "shortcut_open": shortcut_open, "sluice_open": sluice_open}
+	return {
+		"looted": looted.duplicate(), "dropped": dropped.duplicate(), "searched": searched.duplicate(),
+		"cleared": cleared.duplicate(), "shortcut_open": shortcut_open, "sluice_open": sluice_open,
+	}
 
 
 static func from_dict(data: Dictionary) -> District:
 	var d := District.new()
 	for key: String in data.get("looted", {}):
 		d.looted[key] = int(data["looted"][key])
+	for key: String in data.get("dropped", {}):
+		d.dropped[key] = int(data["dropped"][key])
+	for key: String in data.get("searched", {}):
+		d.searched[key] = true
 	for key: String in data.get("cleared", {}):
 		d.cleared[key] = true
 	d.shortcut_open = bool(data.get("shortcut_open", false))

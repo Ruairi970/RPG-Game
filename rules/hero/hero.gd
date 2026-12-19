@@ -19,6 +19,16 @@ var history: Array = []
 ## The hero's body persists between fights and expeditions, wounds included.
 var body := Body.humanoid(8, 4, 4)
 
+## Levels, Path of Dragons style: experience comes from what you do (deeds, fights,
+## discoveries). Each level strengthens the body a little. Big upgrades (new skills)
+## come only at milestone levels, when the System offers a Skill Selection shaped by
+## your recorded deeds. Level 10 is reserved for the first evolution (M4).
+const LEVEL_XP: PackedInt32Array = [0, 6, 14, 24, 36, 50, 66, 84, 104, 126]
+const SKILL_MILESTONES: PackedInt32Array = [3, 6]
+const EVOLUTION_LEVEL := 10
+var xp := 0
+var level := 1
+
 
 func _init(hero_id: String = "hero", hero_name: String = "") -> void:
 	id = hero_id
@@ -57,6 +67,38 @@ func defer() -> void:
 		history.append({"event": "deferred", "offer": pending_offer["id"]})
 
 
+## Adds experience. Returns the levels reached, lowest first. Each level adds 1 max hp
+## to the torso and heals that point.
+func gain_xp(amount: int) -> PackedInt32Array:
+	var reached := PackedInt32Array()
+	if amount <= 0:
+		return reached
+	xp += amount
+	while level < LEVEL_XP.size() and xp >= LEVEL_XP[level]:
+		level += 1
+		reached.append(level)
+		var torso := body.part("torso")
+		if torso != null:
+			torso.max_hp += 1
+			torso.hp += 1
+	return reached
+
+
+func xp_to_next() -> int:
+	if level >= LEVEL_XP.size():
+		return 0
+	return LEVEL_XP[level] - xp
+
+
+## Milestone levels reached that have not had their Skill Selection opened yet.
+func selections_due() -> int:
+	var reached := 0
+	for m in SKILL_MILESTONES:
+		if level >= m:
+			reached += 1
+	return reached - milestone
+
+
 ## A free night at the depot: every part heals. A crippled part heals with a scar,
 ## which later growth can draw on.
 func rest() -> void:
@@ -64,8 +106,9 @@ func rest() -> void:
 		var part: BodyPart = body.parts[part_id]
 		if part.is_crippled() and not part.wounds.has("scar"):
 			part.wounds.append("scar")
-		if part.wounds.has("crippled"):
-			part.wounds.remove_at(part.wounds.find("crippled"))
+		for wound in ["crippled", "deaths_door"]:
+			if part.wounds.has(wound):
+				part.wounds.remove_at(part.wounds.find(wound))
 		part.hp = part.max_hp
 
 
@@ -87,7 +130,7 @@ func to_dict() -> Dictionary:
 		"bloodline_id": bloodline_id, "traits": Array(traits), "evolutions": Array(evolutions),
 		"evidence": evidence.to_dict(), "milestone": milestone,
 		"pending_offer": pending_offer.duplicate(true), "history": history.duplicate(true),
-		"body": body.to_dict(),
+		"body": body.to_dict(), "xp": xp, "level": level,
 	}
 
 
@@ -104,4 +147,10 @@ static func from_dict(data: Dictionary) -> Hero:
 	hero.history = (data.get("history", []) as Array).duplicate(true)
 	if data.has("body"):
 		hero.body = Body.from_dict(data["body"])
+	hero.xp = int(data.get("xp", 0))
+	hero.level = int(data.get("level", 1))
+	if not data.has("level") and hero.milestone > 0:
+		# Older saves gave offers per homecoming: start them at the matching milestone level.
+		hero.level = SKILL_MILESTONES[mini(hero.milestone, SKILL_MILESTONES.size()) - 1]
+		hero.xp = LEVEL_XP[hero.level - 1]
 	return hero

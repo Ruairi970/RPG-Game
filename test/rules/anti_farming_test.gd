@@ -32,7 +32,6 @@ func test_kills_without_player_credit_give_no_evidence() -> void:
 func test_noise_into_an_empty_slot_is_not_evidence() -> void:
 	var enc := Scenarios.bell_orchard("e", 1)
 	enc.act({"type": "throw_noise", "slot": 7})
-	enc.end_turn()
 	var ledger := EvidenceLedger.new()
 	ledger.absorb(enc.deeds, false, 0)
 	assert_dict(ledger.snapshot()).is_empty()

@@ -1,28 +1,26 @@
 # STATE
 
-**Milestone:** M3 the loop. Built and passing; waiting for Ruairi to play it.
-**Last verified:** 2026-12-19, `scripts/test.sh` with Godot 4.7.1: 54 tests, 0 failures. Screenshots in docs/evidence/m3/.
+**Milestone:** M3 rework (Darkest Dungeon inventory, play and combat; Path of Dragons level milestones). Built and passing; M4 next.
+**Last verified:** 2026-12-19, `scripts/test.sh` with Godot 4.7.1: 72 tests, 0 failures. Screenshots in docs/evidence/m3b/.
 
 ## What exists
-- M1 rules core and the three M2 earned powers (cast_sound, shelter_swarm, plant_silence).
-- `rules/expedition/`: a hand-built district of 10 rooms (district.gd) and one expedition's state: pack, Resonance, wounds, break away, death (expedition.gd).
-- `rules/settlement/`: depot with 4 plots, one powered; Signal Loft and Rain Garden (content/structures/).
-- Second encounter: the Maintenance Hall rail hounds. They track the hero and go for limbs, then the torso once a limb is crippled. Reach slot 8 of any fight to slip through.
-- `game/campaign.gd`: the whole loop with no UI (depot, district, fight, offer, saves, death and a new survivor).
-- `game/graybox_view.gd`: depot screen, district map, fight line, offer screen.
+- Combat (`rules/combat/encounter.gd`): two sides of 4 ranks, speed order, one action a round, rank-limited strikes, bleed, Death's Door, ranks close up, ambush. Telegraphed, no rolls.
+- Expedition (`rules/expedition/`): 8-slot stacked pack, light meter, curios that react to provisions, Resonance danger at 8+, static tonic.
+- Depot (`rules/settlement/`): provisioner, 4 plots with one powered, Signal Loft and Rain Garden.
+- Growth: experience from deeds, wins and discoveries; levels add 1 torso hp; Skill Selections only at levels 3 and 6.
+- `game/campaign.gd` runs the loop; `game/graybox_view.gd` draws depot, map with pack grid, fight with ranks and turn order, Skill Selection.
 
-## M3 gate
-- [x] Loft and Garden each change the same district: the Loft empties the patrol hall, the Garden opens the flooded track (test/game/campaign_test.gd)
-- [x] A third route with neither: slip through the orchard and the patrol hall
+## Gates
+- [x] Loft, Garden and fight-through routes (test/game/campaign_test.gd)
 - [x] No duplicate payouts on reload; no saving mid-expedition
-- [ ] Ruairi plays a second expedition and says whether home felt like a decision
+- [x] No Skill Selection before a milestone level; one opens where the milestone is reached
+- [ ] Ruairi plays it and says whether combat and inventory feel like Darkest Dungeon
 
 ## Known gaps
-- Walking past the bell orchard is easy: the warden ignores a quiet hero. Fine for the loop test; revisit with Ruairi.
-- Only two evolution milestones; offers open on the first two homecomings.
-- Resonance rises and raises evidence value but has no threshold effects yet (M4).
-- Heir UI postponed: a new numbered survivor arrives on death; the memorial keeps the dead.
-- Plugin consults not run: the gamedev plugins are not loaded in this session.
+- Milestone levels (3, 6, 10) are scaled for the slice; confirm with Ruairi against Path of Dragons.
+- Fights are tuned by automated traces only. Agents cannot judge fun.
+- No corridors between rooms yet (Darkest Dungeon hallways); rooms connect directly.
+- Heir UI postponed; plugin consults not run (plugins not loaded in this session).
 
 ## Next action
-Ruairi plays the loop (README has the steps), then approves M4 (growth).
+M4 growth: character creator, three bloodlines with forks and mutation thresholds, skills by use, level 10 evolution.

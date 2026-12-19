@@ -5,32 +5,38 @@ An original turn-based expedition RPG in 2D side view. One customisable survivor
 after the System integrated everyone and broke the world. The hero explores a district of rooms and
 corridors, fights on a side-view line using that spot's props and hazards, decides when to retreat, and
 comes home to a tram-depot settlement they build. The hero can die; the bloodline carries on.
-Powers are earned from recorded deeds, never picked from a draft.
+Big powers arrive only at milestone levels, as in Path of Dragons; what the System offers there traces
+to recorded deeds. The hero is no chosen saviour: everyone got the same System and the same potential.
+Grit, determination and some luck make the difference.
 Pitch: "Everyone is unique, and your actions shape what you become."
 Creative director: Ruairi. Their latest message overrides anything here.
 
 ## References (take structure, never content)
-- Darkest Dungeon: expedition loop, side-view turn-based combat, ink-heavy art.
+- Darkest Dungeon: expedition loop, provisions and stacked inventory, light meter, curios, ranked
+  side-view combat with speed order and rank-limited skills, Death's Door, ink-heavy art.
 - Caves of Qud, Cataclysm: Dark Days Ahead: body parts, mutations and thresholds, point-buy traits,
   skills that grow by use, wounds on body parts.
-- Path of Dragons, Primal Hunter, Chrysalis: how the System notices and rewards individual conduct.
+- Path of Dragons (closest), Primal Hunter, Chrysalis: levels from what you do, small gains per level,
+  big upgrades (skills, evolutions) only at milestone levels; the System notices individual conduct.
 
 ## Pillars (ranked; cut from the bottom)
 1. Who you become is earned. Every power traces to a deed or exposure the player remembers and enables
    a tactic that was impossible before. A bigger number is never a branch.
 2. One survivor, real stakes. Death is possible. Pressure comes from wounds, supplies, Resonance and
    the survivors at home; the bloodline and settlement outlive the hero.
-3. Fights are puzzles with teeth. Deterministic turns, telegraphed enemy intent, positions on the
-   line, body parts and props matter more than stats. No unpredictable hit rolls; no stun-locks.
+3. Fights are puzzles with teeth. Darkest Dungeon ranks and speed order, but deterministic: telegraphed
+   enemy intent, positions, body parts and props matter more than stats. No hit rolls; no stun-locks.
 4. Home is a decision. Settlement layout and power visibly change the next expedition.
 5. A recognisable world, rewritten. Real modern places with new System rules, taught through play.
 
 ## Growth layers (keep them distinct)
-Skills by use unlock techniques. Mutations change the body. Thresholds change identity. Evolutions
-from deeds change tactics. An upgrade that fits none of these is cut.
+Levels come from experience (deeds, victories, discoveries) and add only small body gains. Skill
+Selections at milestone levels (now 3 and 6) give new verbs shaped by deeds. Skills by use unlock
+techniques. Mutations change the body. Thresholds change identity. Evolutions (level 10, M4) change
+tactics. An upgrade that fits none of these is cut.
 
 ## Non-goals (until Ruairi says otherwise)
-Deckbuilding, party rosters, node-map ladders, procedural level layouts, top-down or isometric views,
+Deckbuilding, party rosters (one main character, Ruairi 2026-12-19), node-map ladders, procedural level layouts, top-down or isometric views,
 real-time combat, hunger/thirst/temperature upkeep, multiplayer, monetisation, percentage-bonus
 progression. Heir/succession UI is postponed: reserve data fields only.
 

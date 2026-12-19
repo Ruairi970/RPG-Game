@@ -6,7 +6,10 @@ extends RefCounted
 
 const PLOT_COUNT := 4
 const POWERED_PLOT := 0
-const STARTING_SALVAGE := 0
+const STARTING_SALVAGE := 4
+## The depot provisioner, Darkest Dungeon style: buy before you leave, in salvage.
+## Provisions you bring home unused are lost (they are spent on the depot's survivors).
+const PRICES := {"torch": 1, "bandage": 1, "noisemaker": 1, "crowbar": 2, "tonic": 2}
 
 var salvage := STARTING_SALVAGE
 var plots: Dictionary = {}  # plot index -> structure id

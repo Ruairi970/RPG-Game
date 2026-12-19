@@ -1,14 +1,25 @@
-# Growth: deeds, evidence and offers (M1)
+# Growth: experience, levels and Skill Selections (reworked 2026-12-19)
 
-Implemented in `rules/growth/`, `rules/hero/` and `content/evolutions/`.
+Ruairi's direction: no offer after every expedition. Like Path of Dragons, big upgrades come only at
+milestone levels. Everyone has the same potential; what you do decides what you get.
 
-1. **Deeds.** The encounter records facts it resolved (`DeedLog`), each with a stable id `<encounter>:<n>`, actor, target, target kind, credit and intent.
-2. **Evidence.** `EvidenceLedger.absorb()` turns player-credited deeds into evidence keys like `lured_strike:bell`. Practice fights never count. Each key and target counts once per encounter. A deed id never counts twice. Resonance adds +1 evidence per 5 points.
-3. **Offers.** At a milestone, `Hero.open_offer()` freezes the evidence and builds an offer once. Reopening returns the same offer, and so does reloading a save. Eligibility is checked before ranking. Ranking is tier (hybrid > deed > universal), then weight x evidence, then a draw from the dedicated `offer` stream. Universal fallbacks fill the remaining places so there is always a pivot. The `debug` map says why each evolution was eligible, rejected or displaced.
-4. **Choice.** `Hero.accept(offer_id, evolution_id)` applies once. Repeated or stale confirms change nothing. Evolutions grant actions; a bigger number alone is never a branch.
+1. **Deeds.** The encounter records facts it resolved (`DeedLog`) with stable ids.
+2. **Evidence.** `EvidenceLedger.absorb()` turns player-credited deeds into keys like
+   `lured_strike:bell`, once per key and target per fight. Practice never counts.
+3. **Experience.** New evidence gives 1 xp per point. Winning a fight gives 4. Curios and the sluice
+   objective give more. Farming the same trick in one fight does not count twice.
+4. **Levels** (`Hero.LEVEL_XP`). Each level adds 1 max hp to the torso. Nothing else: a bigger number
+   is never a branch.
+5. **Skill Selections at milestone levels** (`Hero.SKILL_MILESTONES`, now 3 and 6). When you reach one,
+   wherever you are (after the fight if you are in one), the System opens a Skill Selection built
+   from your evidence: deed skills first, hybrids above those, universal skills fill the rest.
+   You can choose now or later. The choice applies once.
+6. **Level 10 evolution** is reserved for M4.
+
+Open question for Ruairi: the milestone levels (3, 6, 10) are scaled for a short slice. I could not
+read the books' text from here, so the exact levels should follow what Ruairi wants from the series.
 
 ## Content
-
 Evolutions are `EvolutionDef` resources in `content/evolutions/`, validated on load by `ContentDB`.
 
 | Id | Tier | Requires | Grants |
@@ -17,9 +28,3 @@ Evolutions are `EvolutionDef` resources in `content/evolutions/`, validated on l
 | lantern_ribs | deed | intercepted:moth_procession | shelter_swarm |
 | hush_orchard | hybrid | both, in the same encounter | plant_silence |
 | second_wind, scavengers_eye, rooted_stance | universal | nothing | rally, appraise, root |
-
-## Adding an evolution
-
-1. Copy a `.tres` file in `content/evolutions/` and give it a new `id`.
-2. Set `requires_all` to the evidence keys it needs (`<deed type>:<target kind>`).
-3. Add a test in `test/rules/growth_gate_test.gd` that runs a trace and asserts it appears.
