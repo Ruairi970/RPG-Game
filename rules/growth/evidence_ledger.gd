@@ -14,6 +14,8 @@ var _seen_pairs: Dictionary = {}  # "encounter|key|target" -> true
 
 
 static func key_for(deed: Dictionary) -> String:
+	if str(deed["target_kind"]) == "":
+		return str(deed["type"])
 	return "%s:%s" % [deed["type"], deed["target_kind"]]
 
 

@@ -32,9 +32,17 @@ var resonance := 0
 var noisemakers := 2
 var outcome := OUTCOME_ONGOING
 
+## Extra actions this hero has earned, such as "cast_sound".
+var granted_actions: PackedStringArray = []
+
 var _braced := false
 var _last_noise_slot := -1
 var _last_noise_by_player := false
+var _echo_slot := -1  # Borrowed Peal: must be reclaimed before casting again
+var _sheltered_id := ""  # Lantern Ribs: the ally carried inside the hero
+var _silence_slot := -1  # Hush Orchard: the silent zone
+var _silence_store := 0
+var _used_once: Dictionary = {}
 
 
 func _init(encounter_id: String = "enc", streams: RngStreams = null) -> void:
@@ -80,6 +88,7 @@ func intent_of(actor_id: String) -> Intent:
 
 ## Performs one player action. Returns {"ok": bool, "reason": String}.
 ## Actions: move{slot,depth}, strike{slot,part}, throw_noise{slot}, guard{slot}, brace.
+## Earned: cast_sound{slot}, shelter_swarm{slot}, plant_silence (need granted_actions).
 func act(action: Dictionary) -> Dictionary:
 	if outcome != OUTCOME_ONGOING:
 		return _fail("encounter_over")
@@ -98,6 +107,12 @@ func act(action: Dictionary) -> Dictionary:
 		"brace":
 			_braced = true
 			result = {"ok": true, "reason": ""}
+		"cast_sound":
+			result = _act_cast_sound(int(action["slot"]))
+		"shelter_swarm":
+			result = _act_shelter_swarm(int(action["slot"]))
+		"plant_silence":
+			result = _act_plant_silence()
 		_:
 			result = _fail("unknown_action")
 	if result["ok"]:
@@ -140,10 +155,16 @@ func _act_move(slot: int, depth: int) -> Dictionary:
 		return _fail("cannot_walk")
 	if absi(slot - h.slot) > 1:
 		return _fail("out_of_reach")
+	var from_slot := h.slot
 	if not line.move(h.id, slot, depth):
 		return _fail("cell_blocked")
 	h.slot = slot
 	h.depth = depth
+	if _echo_slot == slot:
+		_echo_slot = -1
+		deeds.record("reclaimed_echo", turn, {"actor": h.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	if _silence_slot == from_slot and slot != from_slot:
+		_release_silence()
 	return {"ok": true, "reason": ""}
 
 
@@ -198,11 +219,136 @@ func _act_guard(slot: int) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
+# --- earned actions ----------------------------------------------------------------
+
+func is_echo_pending() -> bool:
+	return _echo_slot >= 0
+
+
+func echo_slot() -> int:
+	return _echo_slot
+
+
+func silence_slot() -> int:
+	return _silence_slot
+
+
+func silence_store() -> int:
+	return _silence_store
+
+
+func sheltered_id() -> String:
+	return _sheltered_id
+
+
+func _require(action: String) -> String:
+	if not granted_actions.has(action):
+		return "not_learned"
+	return ""
+
+
+## Borrowed Peal: the sound of your next action comes from a chosen slot. You must
+## walk to that slot to reclaim the echo before casting again.
+func _act_cast_sound(slot: int) -> Dictionary:
+	var missing := _require("cast_sound")
+	if missing != "":
+		return _fail(missing)
+	if _echo_slot >= 0:
+		return _fail("echo_not_reclaimed")
+	var h := hero()
+	if not CombatLine.in_bounds(slot, CombatLine.FRONT) or absi(slot - h.slot) > NOISE_THROW_RANGE:
+		return _fail("out_of_reach")
+	_echo_slot = slot
+	deeds.record("cast_sound", turn, {"actor": h.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	_make_noise(slot, true)
+	return {"ok": true, "reason": ""}
+
+
+## Lantern Ribs: open your ribs to carry an adjacent light-bearing ally. It is safe
+## inside you, and you now shine: light hunters come for you instead.
+func _act_shelter_swarm(slot: int) -> Dictionary:
+	var missing := _require("shelter_swarm")
+	if missing != "":
+		return _fail(missing)
+	if _sheltered_id != "":
+		return _fail("already_sheltering")
+	var h := hero()
+	if absi(slot - h.slot) > 1:
+		return _fail("out_of_reach")
+	var ally: Combatant = null
+	for depth in [CombatLine.FRONT, CombatLine.BACK]:
+		var candidate: Combatant = combatants.get(line.occupant(slot, depth))
+		if candidate != null and candidate.team == Combatant.TEAM_ALLY and candidate.has_tag("warm_light"):
+			ally = candidate
+	if ally == null:
+		return _fail("no_light_there")
+	line.remove(ally.id)
+	_sheltered_id = ally.id
+	ally.slot = -1
+	if not h.tags.has("warm_light"):
+		h.tags.append("warm_light")
+	deeds.record("sheltered", turn, {
+		"actor": h.id, "target": ally.id, "target_kind": ally.kind,
+		"credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate",
+	})
+	_retarget_light_hunters()
+	return {"ok": true, "reason": ""}
+
+
+## Hush Orchard: plant a silent zone on your slot, once per fight. Hits aimed into it
+## are stored, then released on both neighbouring slots when you step out.
+## Inside it, sound cannot lure anything.
+func _act_plant_silence() -> Dictionary:
+	var missing := _require("plant_silence")
+	if missing != "":
+		return _fail(missing)
+	if _used_once.has("plant_silence"):
+		return _fail("once_per_fight")
+	_used_once["plant_silence"] = true
+	_silence_slot = hero().slot
+	_silence_store = 0
+	deeds.record("planted_silence", turn, {"actor": hero_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	return {"ok": true, "reason": ""}
+
+
+func _release_silence() -> void:
+	var zone := _silence_slot
+	var stored := _silence_store
+	_silence_slot = -1
+	_silence_store = 0
+	if stored <= 0:
+		return
+	for slot in [zone - 1, zone + 1]:
+		if not CombatLine.in_bounds(slot, CombatLine.FRONT):
+			continue
+		var target: Combatant = combatants.get(line.first_in_slot(slot))
+		if target == null or target.team != Combatant.TEAM_ENEMY:
+			continue
+		var part_hit := target.body.take_damage("torso", stored)
+		deeds.record("silence_released", turn, {
+			"actor": hero_id, "target": target.id, "target_kind": target.kind, "part": part_hit,
+			"damage": stored, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate",
+		})
+		if not target.is_alive():
+			_on_killed(target, hero_id, DeedLog.CREDIT_PLAYER)
+
+
+func _retarget_light_hunters() -> void:
+	for actor_id: String in intents:
+		var actor: Combatant = combatants[actor_id]
+		var intent: Intent = intents[actor_id]
+		if actor.has_tag("hunts_light") and intent.cause == Intent.CAUSE_PREFERENCE:
+			intent.target_slot = _preferred_target_slot(actor)
+			intent.intended_victim_id = line.first_in_slot(intent.target_slot)
+
+
 # --- enemies ---------------------------------------------------------------------
 
 ## Sound-hunting enemies re-aim at the newest sound at once, so the telegraph
 ## always shows where the hit will land.
 func _make_noise(slot: int, by_player: bool) -> void:
+	if slot == _silence_slot:
+		return  # nothing can be lured by sound inside the silent zone
 	_last_noise_slot = slot
 	_last_noise_by_player = by_player
 	for actor_id: String in intents:
@@ -243,13 +389,17 @@ func _preferred_target_slot(actor: Combatant) -> int:
 	if actor.has_tag("hunts_light"):
 		for other_id: String in combatants:
 			var other: Combatant = combatants[other_id]
-			if other.is_alive() and other.has_tag("warm_light"):
+			if other.is_alive() and other.has_tag("warm_light") and other.slot >= 0:
 				return other.slot
 	return hero().slot
 
 
 func _resolve_attack(actor: Combatant, intent: Intent) -> void:
 	var credit := DeedLog.CREDIT_PLAYER if intent.cause == Intent.CAUSE_PLAYER_NOISE else DeedLog.CREDIT_NONE
+	if intent.target_slot == _silence_slot:
+		_silence_store += intent.damage
+		deeds.record("impact_stored", turn, {"actor": actor.id, "damage": intent.damage, "credit": DeedLog.CREDIT_NONE})
+		return
 	var victim_id := line.first_in_slot(intent.target_slot)
 	if victim_id == "":
 		deeds.record("enemy_missed", turn, {"actor": actor.id, "credit": DeedLog.CREDIT_NONE})

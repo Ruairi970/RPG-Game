@@ -1,23 +1,22 @@
 # STATE
 
-**Milestone:** M1 rules core. Built and passing; waiting for Ruairi's review.
-**Last verified:** 2026-12-19, `scripts/test.sh` with Godot 4.7.1: 32 tests, 0 failures.
+**Milestone:** M2 graybox room. Built and passing; waiting for Ruairi to play it.
+**Last verified:** 2026-12-19, `scripts/test.sh` with Godot 4.7.1: 44 tests, 0 failures. Screenshots in docs/evidence/m2/.
 
 ## What exists
-- `rules/`: scene-free rules core (line, body parts, encounter, intents, deeds, evidence, offers, hero, saves, RNG streams).
-- `content/evolutions/`: 6 evolutions (3 from the worked example, 3 universal fallbacks).
-- `test/`: GdUnit4 suites for combat rules, anti-farming, the M1 growth gate, determinism and saves.
+- M1 rules core (`rules/`), plus the three earned powers: cast_sound (Borrowed Peal), shelter_swarm (Lantern Ribs), plant_silence (Hush Orchard).
+- `game/game_session.gd`: fight 1, evolution offer, fight 2 with the new power, reset. No UI inside.
+- `scenes/main.tscn` + `game/graybox_view.gd`: graybox view of the line, intents, action buttons, offer screen and a debug panel.
 
-## M1 gate
-- [x] Scripted histories produce Borrowed Peal, Lantern Ribs, Hush Orchard and none correctly
-- [x] Same trace and seed replay identically, including the next offer draw
-- [x] Save and reload mid-offer is safe; a second confirm is harmless
+## M2 gate
+- [x] One room, one threat, one terrain trick (the bell), one offer used immediately
+- [x] Two opposite approaches recorded (docs/evidence/m2/approaches.md, automated)
+- [ ] Ruairi plays both approaches
 
-## Not done yet (M2 and later)
-- No scenes, art or input; nothing is playable yet.
-- Evolution effects are recorded as granted actions; the actions themselves are not implemented.
-- Bloodlines, mutations, skills by use, traits and the creator are designed but not built.
-- Plugin consults for M1 were not run: the gamedev plugins are not loaded in this session.
+## Known gaps
+- Fights end by retreat or death; there is no win condition except killing the warden (slow). Add the sluice objective in M3.
+- Graybox only: rectangles and text, no art, sound or animation.
+- Plugin consults not run: the gamedev plugins are not loaded in this session.
 
 ## Next action
-Ruairi reviews the M1 pull request, then approves M2 (graybox room).
+Ruairi plays the graybox (README has controls), then approves M3 (the loop: depot, district, second expedition).
