@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "seal_bull"
+inherits = "base_creature"
+abstract = false
+display_name = "Seal bull"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "seal_bull", "name": "Seal bull"}}, {"type": "Description", "params": {"text": "A grey seal the System swelled to the size of a cart. Slow and heavy; it hunts by sound."}}, {"type": "Anatomy", "params": {"shape": "pinniped", "sizes": {"torso": 6, "limb": 4, "head": 4}}}, {"type": "Speed", "params": {"quickness": 50}}, {"type": "MeleeWeapon", "params": {"damage": 3, "pv": 2, "max_pv": 4, "rider": "daze"}}, {"type": "Armor", "params": {"av": {"*": 1}}}])

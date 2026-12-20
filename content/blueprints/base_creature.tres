@@ -7,4 +7,5 @@ script = ExtResource("1")
 id = "base_creature"
 inherits = "base_object"
 abstract = true
-display_name = "base_creature"
+display_name = "Creature"
+parts = Array[Dictionary]([{"type": "Physics", "params": {"solid": true, "weight": 60}}, {"type": "Anatomy", "params": {}}, {"type": "Speed", "params": {}}, {"type": "Inventory", "params": {}}])

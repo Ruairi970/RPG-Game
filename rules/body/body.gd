@@ -14,6 +14,29 @@ static func humanoid(torso_hp: int = 8, limb_hp: int = 4, head_hp: int = 4) -> B
 	return body
 
 
+## Builds a body from an anatomy shape. sizes: "torso", "limb", "head" hit points.
+static func from_shape(shape: String, sizes: Dictionary) -> Body:
+	var torso := int(sizes.get("torso", 8))
+	var limb := int(sizes.get("limb", 4))
+	var head := int(sizes.get("head", 4))
+	if shape == "humanoid":
+		return humanoid(torso, limb, head)
+	var body := Body.new()
+	body.add_part(BodyPart.new("head", head, true))
+	body.add_part(BodyPart.new("torso", torso, true))
+	var limbs: Array = []
+	match shape:
+		"quadruped":
+			limbs = ["leg_fl", "leg_fr", "leg_bl", "leg_br"]
+		"pinniped":
+			limbs = ["flipper_l", "flipper_r", "tail"]
+		_:
+			push_error("unknown body shape %s" % shape)
+	for limb_id: String in limbs:
+		body.add_part(BodyPart.new(limb_id, limb))
+	return body
+
+
 static func single(part_id: String, hp_value: int) -> Body:
 	var body := Body.new()
 	body.add_part(BodyPart.new(part_id, hp_value, true))
@@ -61,7 +84,7 @@ func can_walk() -> bool:
 	var legs := 0
 	var working := 0
 	for part_id: String in parts:
-		if part_id.begins_with("leg"):
+		if part_id.begins_with("leg") or part_id.begins_with("flipper"):
 			legs += 1
 			if not (parts[part_id] as BodyPart).is_crippled():
 				working += 1

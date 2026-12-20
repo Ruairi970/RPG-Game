@@ -6,7 +6,10 @@ static var _scripts: Dictionary = {}
 
 
 static func _builtin() -> Dictionary:
-	return {}
+	return {
+		"Render": Render, "Description": Description, "Physics": Physics, "Speed": Speed,
+		"MeleeWeapon": MeleeWeapon, "Armor": Armor, "Inventory": Inventory, "Anatomy": Anatomy,
+	}
 
 
 static func register(type_name: String, script: Script) -> void:

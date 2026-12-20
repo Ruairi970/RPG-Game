@@ -16,12 +16,31 @@ func handle(_ev: GameEvent) -> void:
 	pass
 
 
+## Saves every script variable except type and entity. Override for objects such as Body.
 func to_dict() -> Dictionary:
-	return {"type": type}
+	var out := {"type": type}
+	for name in _field_names():
+		out[name] = JsonUtil.encode(get(name))
+	return out
 
 
-func load_dict(_d: Dictionary) -> void:
-	pass
+func load_dict(d: Dictionary) -> void:
+	var values := {}
+	for key: String in d:
+		if key != "type":
+			values[key] = JsonUtil.decode(d[key])
+	apply_params(values)
+
+
+func _field_names() -> PackedStringArray:
+	var out := PackedStringArray()
+	for prop: Dictionary in get_property_list():
+		if int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
+			continue
+		var name := str(prop["name"])
+		if name != "type" and name != "entity" and not name.begins_with("_"):
+			out.append(name)
+	return out
 
 
 ## Sets each field named in params, converting JSON floats back to the field's type.
@@ -43,6 +62,6 @@ func apply_params(params: Dictionary) -> void:
 			TYPE_PACKED_STRING_ARRAY:
 				set(key, PackedStringArray(value))
 			TYPE_DICTIONARY:
-				set(key, (value as Dictionary).duplicate(true))
+				set(key, JsonUtil.decode((value as Dictionary).duplicate(true)))
 			_:
 				set(key, value)
