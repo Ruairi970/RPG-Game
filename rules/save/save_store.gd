@@ -33,6 +33,77 @@ static func load_game(path: String, db: ContentDB) -> Dictionary:
 	return {"ok": true, "hero": hero, "rng": RngStreams.from_dict(data["rng"]), "zone": zone}
 
 
+## A save folder: hero.json (the hero and the random streams) and world.json (the zone the
+## hero is in, the frozen zones and the remembered dead). Both temp files are written first;
+## if either fails, neither old file is touched.
+static func save_world(dir: String, hero: Hero, streams: RngStreams, world: World) -> Error:
+	var err := DirAccess.make_dir_recursive_absolute(dir)
+	if err != OK:
+		return err
+	var files := {
+		dir + "/hero.json": {"version": VERSION, "hero": hero.to_dict(), "rng": streams.to_dict()},
+		dir + "/world.json": {"version": VERSION, "world": world.to_dict()},
+	}
+	for path: String in files:
+		err = _write_temp(path + ".tmp", files[path])
+		if err != OK:
+			for done: String in files:
+				if FileAccess.file_exists(done + ".tmp"):
+					DirAccess.remove_absolute(done + ".tmp")
+			return err
+	for path: String in files:
+		err = _replace(path + ".tmp", path)
+		if err != OK:
+			return err
+	return OK
+
+
+## Loads a save folder, or a single-file save from Q3 (the hero and one zone) as a world
+## with that zone and nothing frozen. Returns {ok, hero, rng, world} or {ok: false, error}.
+static func load_world(path: String, db: ContentDB) -> Dictionary:
+	if not DirAccess.dir_exists_absolute(path):
+		var old := load_game(path, db)
+		if not old["ok"]:
+			return old
+		if old["zone"] == null:
+			return {"ok": false, "error": "no_world"}
+		var w := World.new()
+		w.db = db
+		w.hero_data = old["hero"]
+		w.active = old["zone"]
+		return {"ok": true, "hero": old["hero"], "rng": old["rng"], "world": w}
+	var raw := read_json(path + "/hero.json")
+	if not raw["ok"]:
+		return raw
+	var hero := Hero.from_dict(raw["data"]["hero"])
+	var world_text := FileAccess.get_file_as_string(path + "/world.json")
+	var json := JSON.new()
+	if world_text == "" or json.parse(world_text) != OK or typeof(json.data) != TYPE_DICTIONARY or not (json.data as Dictionary).has("world"):
+		return {"ok": false, "error": "corrupt_world"}
+	var version := int((json.data as Dictionary).get("version", 0))
+	if version < 1 or version > VERSION:
+		return {"ok": false, "error": "unsupported_version_%d" % version}
+	var world := World.from_dict(json.data["world"], db, hero)
+	return {"ok": true, "hero": hero, "rng": RngStreams.from_dict(raw["data"]["rng"]), "world": world}
+
+
+static func _write_temp(tmp_path: String, payload: Dictionary) -> Error:
+	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(JSON.stringify(payload, "\t", true))
+	file.close()
+	return OK
+
+
+static func _replace(tmp_path: String, path: String) -> Error:
+	if FileAccess.file_exists(path):
+		var remove_err := DirAccess.remove_absolute(path)
+		if remove_err != OK:
+			return remove_err
+	return DirAccess.rename_absolute(tmp_path, path)
+
+
 static func write_json(path: String, payload: Dictionary) -> Error:
 	var tmp_path := path + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
