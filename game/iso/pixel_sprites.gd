@@ -210,6 +210,16 @@ const MAPS := {
 		"kGGGGGGGGk",
 		"kkkkkkkkkk",
 	],
+	# A wooden trapdoor set in the floor, with an iron ring.
+	"cellar_hatch": [
+		"kkkkkkkkkk",
+		"krRrRrRrRk",
+		"krRrRrRrRk",
+		"krRrkkRrRk",
+		"krRrkkRrRk",
+		"krRrRrRrRk",
+		"kkkkkkkkkk",
+	],
 }
 
 

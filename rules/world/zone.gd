@@ -9,6 +9,7 @@ const TURNS_PER_DAY := 1440
 const ACTION_COST := 1000
 const STEP_COST_BASE := 100000
 const THROW_RANGE := 5
+const SEARCH_BONUS := 2  # searching adds this to Dexterity + Ethera
 const MAX_THROW_WEIGHT := 5
 const CARRIED := Vector2i(-1, -1)  # where a carried item is: in someone's Inventory
 const NO_LURE := Vector2i(-1, -1)
@@ -119,13 +120,62 @@ func landing(from: Vector2i, to: Vector2i) -> Vector2i:
 	return last
 
 
-## Entity ids on a tile, in insertion order.
+## Entity ids on a tile, in insertion order. Hidden things you haven't found are left out.
 func at(p: Vector2i) -> PackedStringArray:
 	var out := PackedStringArray()
 	for eid: String in entities:
-		if (entities[eid] as Entity).pos == p:
+		var e: Entity = entities[eid]
+		if e.pos == p and not is_hidden(e):
 			out.append(eid)
 	return out
+
+
+## Makes a thing hidden until found (see Hidden).
+static func hide_thing(e: Entity, difficulty: int, secret := "") -> void:
+	var hidden := PartRegistry.create("Hidden") as Hidden
+	hidden.difficulty = difficulty
+	hidden.secret = secret
+	e.add_part(hidden)
+
+
+## Whether the hero has yet to find this thing.
+func is_hidden(e: Entity) -> bool:
+	var hidden := e.get_part("Hidden") as Hidden
+	if hidden == null or hidden.found:
+		return false
+	return not (hidden.secret != "" and hero_data != null and hero_data.secrets.has(hidden.secret))
+
+
+## Whether the hero, standing next to an unfound thing on or beside `p`, senses it there.
+func senses(p: Vector2i) -> bool:
+	var h := hero()
+	if h == null:
+		return false
+	for eid: String in entities:
+		var e: Entity = entities[eid]
+		if e.pos == CARRIED or not is_hidden(e):
+			continue
+		var near_hero := e.pos == h.pos or TileGrid.is_adjacent(h.pos, e.pos)
+		if near_hero and (e.pos == p or TileGrid.is_adjacent(p, e.pos)):
+			return true
+	return false
+
+
+## Finds every hidden thing beside the hero that Dexterity + Ethera + `bonus` reaches.
+func _notice(h: Entity, bonus: int) -> void:
+	if hero_data == null:
+		return
+	var sense := int(hero_data.attrs.get("dex", 0)) + int(hero_data.attrs.get("eth", 0)) + bonus
+	for eid: String in entities.keys():
+		var e: Entity = entities[eid]
+		if e.pos == CARRIED or not is_hidden(e):
+			continue
+		if e.pos != h.pos and not TileGrid.is_adjacent(h.pos, e.pos):
+			continue
+		var hidden := e.get_part("Hidden") as Hidden
+		if sense >= hidden.difficulty:
+			hidden.found = true
+			deeds.record("found", turn(), {"actor": hero_id, "target": eid, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate" if bonus > 0 else "accident"})
 
 
 ## The first solid entity on a tile, or "".
@@ -234,7 +284,7 @@ func act(action: Dictionary) -> Dictionary:
 			cost = delay(h, ACTION_COST)
 		"pick_up":
 			var item: Entity = entities.get(str(action.get("item", "")))
-			if item == null or item.pos == CARRIED:
+			if item == null or item.pos == CARRIED or is_hidden(item):
 				return _fail("nothing_there")
 			if item.pos != h.pos and not TileGrid.is_adjacent(h.pos, item.pos):
 				return _fail("out_of_reach")
@@ -277,7 +327,7 @@ func act(action: Dictionary) -> Dictionary:
 			cost = delay(h, ACTION_COST)
 		"examine":
 			var thing: Entity = entities.get(str(action.get("target", "")))
-			if thing == null or thing.pos == CARRIED:
+			if thing == null or thing.pos == CARRIED or is_hidden(thing):
 				return _fail("nothing_there")
 			if thing.pos != h.pos and not TileGrid.is_adjacent(h.pos, thing.pos):
 				return _fail("out_of_reach")
@@ -291,6 +341,9 @@ func act(action: Dictionary) -> Dictionary:
 			cost = delay(h, ACTION_COST)
 		"wait":
 			cost = delay(h, ACTION_COST)
+		"search":
+			_notice(h, SEARCH_BONUS)
+			cost = delay(h, ACTION_COST)
 		_:
 			return _fail("unknown_action")
 	var powers := h.get_part("SystemPowers") as SystemPowers
@@ -298,6 +351,8 @@ func act(action: Dictionary) -> Dictionary:
 		powers.hold = 0
 	cost = _dazed_cost(h, cost)
 	next_at[hero_id] = int(next_at[hero_id]) + cost
+	if _alive(h) and h.pos != CARRIED:
+		_notice(h, 0)
 	_replan_harmless()
 	advance()
 	return {"ok": true, "reason": ""}

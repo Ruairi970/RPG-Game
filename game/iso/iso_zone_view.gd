@@ -9,7 +9,7 @@ extends Node3D
 ## Keys: 1-6 aim at a part of the creature under the pointer (1-9 pick a choice while talking),
 ## R throw a rock, N throw a noisemaker, A use your archetype action (Mark, Hold or Salvage),
 ## X strike someone who isn't hostile, W wield or put away your best weapon, M the world map,
-## Space wait, Esc cancel, F5 save, F9 load.
+## S search, Space wait, Esc cancel, F5 save, F9 load.
 ## Dev flags after "--": --zone=<id> (alias --site=) --minute=<0-1439> --archetype=<id>
 ## --origin=<id> --actions=<step:x,y;strike:id;wait:30;talk:id;choose:id;...> --shot=path.png
 
@@ -388,7 +388,7 @@ func _refresh() -> void:
 	for eid: String in _sprites:
 		var s: Sprite3D = _sprites[eid]
 		var e: Entity = zone.entities.get(eid)
-		s.visible = e != null and e.pos != Zone.CARRIED and zone.is_alive(e)
+		s.visible = e != null and e.pos != Zone.CARRIED and zone.is_alive(e) and not zone.is_hidden(e)
 		if s.visible:
 			s.position = _world(e.pos)
 			s.modulate = Color(1, 0.75, 0.75) if powers != null and powers.marks.has(eid) else Color.WHITE
@@ -489,7 +489,7 @@ func _actions_text() -> String:
 		"noisemaker": "Throw a noisemaker: click a tile. Sound hunters go to it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you. They will remember it."}[mode]
-	return "%s\n[1-6] aim  [R] rock  [N] noisemaker  [A] %s  [X] strike  [W] wield  [M] map  [Space] wait  [Esc] cancel" % [now, verb]
+	return "%s\n[1-6] aim  [R] rock  [N] noisemaker  [A] %s  [X] strike  [W] wield  [M] map  [S] search  [Space] wait  [Esc] cancel" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -525,6 +525,8 @@ func _hover_text() -> String:
 			if str(throw["hit"]) != "":
 				what += ", hitting %s in the head for %d (armour doesn't stop a throw)" % [_name(str(throw["hit"])), int(throw["damage"])]
 			lines.append(what + ".")
+	if zone.senses(hover):
+		lines.append("You sense something here. Search (S) to look closely.")
 	var items := PackedStringArray()
 	for eid in zone.at(hover):
 		var e: Entity = zone.entities[eid]
@@ -634,6 +636,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_do({"type": "hold"})
 				else:
 					mode = "archetype"
+			KEY_S:
+				_do({"type": "search"})
 			KEY_SPACE:
 				_do({"type": "wait"})
 			KEY_ESCAPE:
@@ -1024,6 +1028,8 @@ func _apply_dev_actions(spec: String) -> void:
 			"wait":
 				for i in (int(bits[1]) if bits.size() > 1 else 1):
 					_do({"type": "wait"})
+			"search":
+				_do({"type": "search"})
 			"hover":
 				var xy := bits[1].split(",")
 				hover = Vector2i(int(xy[0]), int(xy[1]))

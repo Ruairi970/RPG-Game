@@ -172,6 +172,14 @@ const CROSSINGS := {
 }
 ## Where a boat lies at each slip.
 const MOORINGS := {"ballycastle_harbour": Vector2i(6, 1), "church_bay": Vector2i(7, 19)}
+## Hidden things, by zone (Q5): found by walking past them with Dexterity + Ethera at least
+## their difficulty, by searching (+2), or by learning the secret that names them.
+const HIDDEN := {
+	# Siobhán's tool cache under the loose board inside the Boathouse door.
+	"church_bay": [{"blueprint": "hatchet", "id": "boathouse_cache", "at": Vector2i(29, 13), "difficulty": 11, "secret": "boathouse_cache"}],
+	# A shop cellar on the seafront that a careful walker notices.
+	"ballycastle_seafront": [{"blueprint": "cellar_hatch", "id": "cellar_hatch", "at": Vector2i(3, 8), "difficulty": 8}],
+}
 ## Entity ids for named people, by zone and marker.
 ## A list names each of several things from one marker, in reading order.
 const NAMED := {
@@ -249,6 +257,10 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 				var named: Variant = NAMED[zone_id][mark]
 				eid = str(named[n]) if named is Array else str(named)
 			z.add(db.blueprints.spawn(blueprint, eid), spots[n])
+	for thing: Dictionary in HIDDEN.get(zone_id, []):
+		var e := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
+		Zone.hide_thing(e, int(thing["difficulty"]), str(thing.get("secret", "")))
+		z.add(e, thing["at"])
 	for person: String in PEOPLE:
 		if z.entities.has(person):
 			_dress(z, z.entities[person], PEOPLE[person], db)

@@ -74,7 +74,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Light radius and darkness | Not yet | Q6. |
 | Destructible walls, digging | Not yet | Q6. |
 | Containers, weight, carry limit | Not yet | Q6. |
-| Hidden things and searching | Not yet | Unplanned; it would need a deterministic reveal. |
+| Hidden things and searching | In (Q5), different on purpose | No roll: a hidden thing is found when you stand next to it and Dexterity + Ethera reaches its difficulty, or by Search (S, one turn, +2), or by learning the secret that names it. Hover beside one says "You sense something here." Qud rolls Intelligence. Siobhán's Boathouse cache (11) and a seafront cellar hatch (8). |
 | Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
 | Tinkering: bits, disassembly, schematics, item mods | Not yet | Q6 (salvage, one recipe, mods). |
 | Cooking and meal effects | Not yet | Unplanned. |
