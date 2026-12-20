@@ -29,6 +29,7 @@ const TERRAIN_HELP := {
 ## Plain words for every refusal the rules can give.
 const REASONS := {
 	"no_hero": "you are dead",
+	"not_lit": "the torch isn't lit (T lights it)",
 	"overburdened": "you carry too much to move; drop something (D)",
 	"no_container": "there is nothing there to open",
 	"not_in_it": "that isn't in there",
@@ -448,6 +449,9 @@ func _refresh() -> void:
 		var tint: Color = POOL_COLORS.get(Liquids.main(zone, p), Color(0.5, 0.5, 0.5))
 		tint.a = clampf(0.25 + float(Liquids.drams(zone, p)) / 200.0, 0.25, 0.7)
 		_mark_tile(p, tint)
+	for p: Vector2i in zone.heat:
+		if Fire.burning(zone, p):
+			_mark_tile(p, Color(1.0, 0.45, 0.1, 0.75))
 	_shade_night()
 	var throw := _throw_preview()
 	if bool(throw.get("ok", false)):
@@ -557,6 +561,7 @@ func _actions_text() -> String:
 		"whistle": "Blow the bone whistle: click a tile within 6. The sound seems to come from there.",
 		"pour": _pour_words(),
 		"fill": "Fill a container: click a pool or the sea on or beside you.",
+		"torch": _torch_words(),
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you. They will remember it."}[mode]
@@ -675,6 +680,8 @@ func _hover_text() -> String:
 		var fx := e.get_part("Effects") as Effects
 		if fx != null:
 			lines.append_array(fx.describe())
+		if Fire.describe(e) != "":
+			lines.append(Fire.describe(e) + ". Step into water to put it out.")
 		if eid == zone.hero_id:
 			continue
 		lines.append("Next: " + zone.describe_intent(eid))
@@ -729,6 +736,40 @@ func pour_key() -> void:
 	var at := options.find(pour_item)
 	pour_item = options[(at + 1) % options.size()] if mode == "pour" and at >= 0 else options[0]
 	mode = "pour"
+
+
+## T: light your torch and choose where to put it: your tile or one beside you sets it alight,
+## further away throws it. T again, with the torch ready, puts it out.
+func torch_key() -> void:
+	var torch := _carried_torch()
+	if torch == "":
+		_say("Can't: you carry no torch that will burn.")
+		return
+	var flame := (zone.entities[torch] as Entity).get_part("LightSource") as LightSource
+	if flame.lit and mode == "torch":
+		_do({"type": "light", "item": torch})
+		mode = ""
+		return
+	if not flame.lit:
+		_do({"type": "light", "item": torch})
+	mode = "torch"
+
+
+## The first carried torch that still has turns to burn, or "".
+func _carried_torch() -> String:
+	for item_id in (zone.hero().get_part("Inventory") as Inventory).items:
+		var flame := (zone.entities[item_id] as Entity).get_part("LightSource") as LightSource
+		if flame != null and flame.turns_left > 0:
+			return item_id
+	return ""
+
+
+func _torch_words() -> String:
+	var torch := _carried_torch()
+	if torch == "":
+		return "Torch: you carry none."
+	var flame := (zone.entities[torch] as Entity).get_part("LightSource") as LightSource
+	return "Torch (%s, %d turns left): click your tile or one beside you to set it alight (+%d heat), or further away to throw it. T again puts it out." % ["lit" if flame.lit else "out", flame.turns_left, Fire.TORCH_HEAT]
 
 
 ## G: fill a container from a pool or the sea you click.
@@ -812,6 +853,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				pour_key()
 			KEY_G:
 				fill_key()
+			KEY_T:
+				torch_key()
 			KEY_B:
 				mode = "whistle" if _carried_id("bone_whistle") != "" else mode
 			KEY_F:
@@ -891,6 +934,13 @@ func _click(p: Vector2i) -> void:
 			_do({"type": "blow", "item": _carried_id("bone_whistle"), "to": p})
 		"pour":
 			_do({"type": "pour", "item": pour_item, "to": p})
+			mode = ""
+		"torch":
+			var torch := _carried_torch()
+			if p == zone.hero().pos or TileGrid.is_adjacent(p, zone.hero().pos):
+				_do({"type": "apply", "item": torch, "to": p})
+			else:
+				_do({"type": "throw", "item": torch, "to": p})
 			mode = ""
 		"fill":
 			_do({"type": "fill", "item": _fill_item(p), "from": p})

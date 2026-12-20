@@ -28,6 +28,7 @@ var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
 var lure := NO_LURE  # the last noise that sound hunters go to
 var pools: Dictionary = {}  # Vector2i -> {liquid id: drams} (see Liquids)
+var heat: Dictionary = {}  # Vector2i -> {"t": temperature, "by": entity id}; tiles off rest (see Fire)
 var fallen: Dictionary = {}  # entity id -> {"name", "by", "zone", "turn"}: who died here
 var db: ContentDB  # content; not saved
 var hero_data: Hero  # the hero behind hero_id, paid experience for kills; not saved
@@ -409,6 +410,22 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("burnt_out")
 			flame.lit = not flame.lit
 			cost = delay(h, ACTION_COST)
+		"apply":
+			var item: Entity = entities.get(str(action.get("item", "")))
+			var inv := h.get_part("Inventory") as Inventory
+			if item == null or not inv.items.has(item.id):
+				return _fail("not_carried")
+			var flame := item.get_part("LightSource") as LightSource
+			if flame == null:
+				return _fail("not_a_light")
+			if not flame.lit:
+				return _fail("not_lit")
+			var spot: Vector2i = action.get("to", Vector2i(-1, -1))
+			if spot != h.pos and not TileGrid.is_adjacent(h.pos, spot):
+				return _fail("out_of_reach")
+			Fire.apply(self, spot, Fire.TORCH_HEAT, h.id)
+			deeds.record("set_alight", turn(), {"actor": hero_id, "target": str(spot), "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			cost = delay(h, ACTION_COST)
 		"drop":
 			var inv := h.get_part("Inventory") as Inventory
 			var item_id := str(action.get("item", ""))
@@ -681,6 +698,9 @@ func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
 			Liquids.pour(self, land, held.liquid, held.drams)
 		entities.erase(item_id)
 		arrival.erase(item_id)
+	var flame := item.get_part("LightSource") as LightSource
+	if flame != null and flame.lit:
+		Fire.apply(self, land, Fire.TORCH_HEAT, h.id)
 	var physics := item.get_part("Physics") as Physics
 	if hit != "" and physics.throw_damage > 0:
 		hurt(entities[hit], "head", physics.throw_damage + _bonus(h, hit), h)
@@ -940,6 +960,9 @@ func _turn_tick() -> void:
 		return
 	var passed := t - ticked_turn
 	ticked_turn = t
+	for i in passed:
+		if not Fire.tick(self):
+			break
 	for eid: String in entities.keys():
 		var e: Entity = entities.get(eid)
 		if e == null:
@@ -1420,6 +1443,7 @@ func to_dict() -> Dictionary:
 		"lure": [lure.x, lure.y],
 		"ticked_turn": ticked_turn,
 		"pools": _pools_to_list(),
+		"heat": _heat_to_list(),
 		"deeds": deeds.to_dict(),
 		"fallen": fallen.duplicate(true),
 	}
@@ -1448,6 +1472,8 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 		for liquid: String in (entry[2] as Dictionary):
 			pool[liquid] = int(entry[2][liquid])
 		z.pools[Vector2i(int(entry[0]), int(entry[1]))] = pool
+	for entry: Array in d.get("heat", []):
+		z.heat[Vector2i(int(entry[0]), int(entry[1]))] = {"t": int(entry[2]), "by": str(entry[3])}
 	z.deeds = DeedLog.from_dict(d.get("deeds", {}))
 	for eid: String in d.get("fallen", {}):
 		z.fallen[eid] = JsonUtil.decode(d["fallen"][eid])
@@ -1459,6 +1485,14 @@ func _pools_to_list() -> Array:
 	var out: Array = []
 	for p: Vector2i in pools:
 		out.append([p.x, p.y, (pools[p] as Dictionary).duplicate()])
+	return out
+
+
+## Hot tiles as [x, y, temperature, by].
+func _heat_to_list() -> Array:
+	var out: Array = []
+	for p: Vector2i in heat:
+		out.append([p.x, p.y, int(heat[p]["t"]), str(heat[p]["by"])])
 	return out
 
 

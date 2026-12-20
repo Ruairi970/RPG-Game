@@ -323,6 +323,25 @@ func test_edge_hover_warns_who_will_follow() -> void:
 
 
 ## Q6 Task 6: pools show on hover with what they will do; P then a click pours, G then a click fills.
+func test_torch_from_the_screen() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	h.pos = Vector2i(10, 6)
+	zone.plan_all()
+	Liquids.pour(zone, Vector2i(11, 6), "lamp_oil", 32)
+	view.torch_key()  # T lights the torch and readies it
+	assert_str(view.mode).is_equal("torch")
+	assert_str(view._actions_text()).contains("Torch (lit")
+	view._click(Vector2i(11, 6))
+	assert_bool(Fire.burning(zone, Vector2i(11, 6))).is_true()
+	view.hover = Vector2i(11, 6)
+	assert_str(view._hover_text()).contains("burning")
+	Fire.temperature(h).temperature = 600
+	view.hover = h.pos
+	assert_str(view._hover_text()).contains("Burning: 2 a turn. Step into water to put it out.")
+
+
 func test_pour_and_fill_from_the_screen() -> void:
 	var view := _view("church_bay", 12 * 60)
 	var zone: Zone = view.zone

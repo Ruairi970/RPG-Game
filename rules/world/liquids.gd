@@ -12,9 +12,9 @@ const SEA_DRAMS := 100000
 const SPILL_ORDER: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 ## Liquid ids are stable; the table is small enough to live here (as Qud's Liquids.xml does).
 const KINDS := {
-	"water": {"name": "water", "conductive": true, "flammable": false, "coat": "wet"},
-	"seawater": {"name": "seawater", "conductive": true, "flammable": false, "coat": "wet"},
-	"lamp_oil": {"name": "lamp oil", "conductive": false, "flammable": true, "coat": "oily"},
+	"water": {"name": "water", "conductive": true, "flammable": false, "coat": "wet", "puts_out": true},
+	"seawater": {"name": "seawater", "conductive": true, "flammable": false, "coat": "wet", "puts_out": true},
+	"lamp_oil": {"name": "lamp oil", "conductive": false, "flammable": true, "coat": "oily", "flame_point": 250},
 	"blood": {"name": "blood", "conductive": false, "flammable": false, "coat": "bloody"},
 }
 const COATS: PackedStringArray = ["wet", "oily", "bloody"]
@@ -134,7 +134,9 @@ static func describe(zone: Zone, p: Vector2i) -> String:
 	var amount := drams(zone, p)
 	var head := "%s (%d drams)" % [text, amount] if amount < SEA_DRAMS else text
 	var traits := PackedStringArray()
-	if is_flammable(zone, p):
+	if Fire.burning(zone, p):
+		traits.append("burning")
+	elif is_flammable(zone, p):
 		traits.append("it will burn")
 	if is_conductive(zone, p):
 		traits.append("it carries lightning")
