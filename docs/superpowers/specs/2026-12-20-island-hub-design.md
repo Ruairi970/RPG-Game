@@ -1,264 +1,329 @@
-# Q3 design: the island hub (revision 2)
+# Q3 design: one seamless world, and Rathlin (revision 3)
 
-Status: revision 2, for Ruairi's approval (2026-12-20). Nothing in this document is built yet.
-Revision 1 proposed tides, raids and a small set of buildings. Ruairi then decided (02:27):
-- "The island as a grid map just like anywhere else in the world, again take inspiration from caves of
-  Qud for world design, but improve the visual direction and approachability."
-- "As for the base building, take inspiration from the hub world of loop hero and from city
-  builder/management games."
-- "Regular raids are not necessary at the moment, but may be a goal in the future."
-The specialist passes behind revision 1 are in docs/plans/q3-island-hub-passes.md; section 10 below
-says what changed in them.
+Status: revision 3, for Ruairi's approval (2026-12-20). Nothing in this document is built yet.
+
+Ruairi's direction, in his words:
+- 02:27 "The island as a grid map just like anywhere else in the world, again take inspiration from
+  caves of Qud for world design, but improve the visual direction and approachability. As for the base
+  building, take inspiration from the hub world of loop hero and from city builder/management games.
+  Regular raids are not necessary at the moment, but may be a goal in the future"
+- 02:35 "Remove the idea of a bell garden, as it doesn't make sense, and any of the deprecated macabre
+  themes left over from the initial darkest dungeon style prompt. The island can be rathlin off the
+  coast of Ireland. Survivors are NPCs that live lives and can die and be interacted with just as any
+  other character or enemy can. Again, base the bones of the game and a lot of the underlying mechanics
+  and interactions of Caves of Qud and cataclysm, with interconnectivity and seamlessness as the goal"
+- 02:38 "while the game is set in post apocalyptic earth, use inspiration from path of dragons and
+  similar LITrpgs and make the world more medieval fantasy themed due to the system apocalypse than a
+  the walking dead style apocalypse"
+
+Revisions 1 and 2 are superseded. They had tides, raids, menu-like survivors and fights as separate
+scenes. The planning passes behind revision 1 are in docs/plans/q3-island-hub-passes.md, and section
+12 says what still holds from them.
 
 ## 1. Intent
 
-The start should feel like Elijah's in Path of Dragons: you find a place of power, claim it and grow it
-into a hub that others come to. The hub is an island close to the mainland. The island is not a
-separate menu: it is one more place in a world built the way Caves of Qud builds its world, out of
-grid maps you walk between, but easier to read and better looking. Building the hub takes its
-structure from Loop Hero's camp (what you bring back builds things that unlock new things out in the
-world) and from city builders (placing buildings on a map, people who work them, limited good ground).
+The bones of the game are Caves of Qud and Cataclysm: one simulated world where the same rules apply
+everywhere and things connect. There is no separate fight mode, hub mode or menu world.
 
-Pillar 4 (the hub is a decision) is the point of this milestone. Pillar 5 (deep but readable) decides
-how the world and the building screen look and explain themselves.
+You, the people of Rathlin and the creatures the System made are the same kind of thing. Each is a
+body on a tile, with parts that can be hurt, acting on one shared clock. Items are objects that lie
+on tiles; you can carry them, drop them or throw them. Places are zones you walk between.
 
-Milestone gate (docs/design/milestones.md): two different hub layouts change the next outing, and
-nothing pays twice on reload.
+The island hub is a real place that you build up: a Loop Hero camp on a city-builder map. The people
+who live there live their own lives in it.
 
-## 2. Goals, non-goals, anti-goals
+Beyond Qud and Cataclysm we add the HD-2D look (docs/design/art-direction.md) and a first hour that a
+newcomer can play without a wiki (pillar 5).
 
-Goals
-- One world made of hand-built zones. A zone is one isometric grid map with the Q1 rules. You walk off
-  a zone's edge into the next one. A world map shows the zones you know and lets you travel between
-  zones you have visited.
-- The island is a zone like any other. You claim its heart in a fight there, then build on that same
-  ground.
-- Base building: buildings with footprints placed on island tiles, built from resources you carry home.
-  Each building unlocks something new for outings. Survivors live in it and work its buildings.
-- The place of power has a glow around the heart. Some buildings only work inside the glow, and the
-  glow limits cultivation ranks.
-- 100 XP the first time each site is resolved, never again, including after a reload.
+The place is Rathlin Island, off Ballycastle on the north coast of County Antrim (Ruairi, 02:35).
+Real facts the map uses (Wikipedia, "Rathlin Island", read 2026-12-20):
+- Reverse-L shaped, about 6 km east to west and 4 km north to south.
+- Cliffs up to 70 m; the highest point is Slieveard at 134 m.
+- About 140 residents (2021 census). Church Bay is the harbour and main settlement.
+- A ferry crosses about 11 km of sea to Ballycastle.
+- Seabird cliffs in the north, the East Lighthouse, Bruce's Cave, and the Neolithic stone-axe working
+  site at Brockley.
 
-Non-goals for Q3 (deferred, not rejected)
-- Raids and island defence (Ruairi: maybe a future goal). The data leaves room for them, nothing more.
-- Tides. Revision 1 added them; Ruairi did not ask for them, and without raids or a day pressure they
-  add little. The causeway is always open. Possible later, with weather.
-- Hunger, thirst and temperature (Ruairi: not now).
-- Survivors who fight or come along (one main character).
-- Procedural zones (hand-built for now, a CLAUDE.md non-goal). Qud's structure, not its generation.
-- Equipment by body part, crafting depth, mutations on the grid (Q4); Core rank, specialisation,
-  evolution (Q5); heir screens (data fields only); real art and sound (Q6).
+Every character in the game is invented. No real resident, business or family is portrayed.
 
-Anti-goals (would count as failure even if it works)
-- Buildings that only make numbers bigger. Each one must unlock or change a choice on the next outing.
-- A world you need a wiki for. Every zone, tile, building, resource and survivor explains itself on
-  hover, and the world map says what you know about each place.
-- Busywork. No upkeep chores, no daily tax, no timer. Time passes when you sleep.
-- Losing progress for good. Death drops the pack where you fell; the island and its people stay.
+## 2. Tone and setting: a System apocalypse, not a zombie one
 
-## 3. Constraints
-- Godot 4.7.1, typed GDScript; rules stay scene-free under rules/; presentation reads results only.
-- Deterministic: no hit rolls; anything random uses its own seeded stream.
-- Saves are versioned JSON with sections (hero, lineage, settlement, expedition, settings). Never
-  overwrite a good save with a failed write. Old saves must still load.
-- The old side-view build (rules/combat, rules/expedition, rules/settlement, game/) stays runnable and is
-  not extended. New code goes in rules/world/, rules/hub/ and game/iso/.
-- Levels come only from resolved sites (CLAUDE.md growth layers).
-- CLAUDE.md non-goal: no percentage-bonus progression. Buildings unlock things; they do not add percent.
+Path of Dragons and similar LitRPGs set the tone (Ruairi, 02:38). The System did not end the world
+with plague or rot. It remade the world into something closer to a medieval fantasy realm, laid over
+modern Earth. What that means on screen:
+- **The land wakes up.** Growth runs wild over roads and estates. Old places of power, such as Brockley's
+  stone-axe site, wake. Seabirds, seals, cattle and hounds become System beasts, some huge, some clever.
+  Ruins are overgrown and strange, never gory.
+- **People adapt in a medieval way.** Swords hammered from car springs, spears, bows, shields cut from
+  road signs, leather and quilted armour. Survivors gather into holds, trade, and learn magic from the
+  System. Levels, classes, cultivation and places of power are how people talk about the new world.
+- **Modern Earth shows through.** You can still tell it is Ballycastle: the ferry terminal, the
+  seafront, the lighthouse and the cottages. Phones, cars and engines mostly died when the System
+  arrived. This is my proposal; it explains the swords and the rowing boats and keeps the tone
+  fantasy. Ruairi decides (section 11).
+- **Wonder as much as danger.** The light on Rathlin is beautiful. A newly made beast can be fought,
+  avoided, tamed later or studied. The mood is closer to a wild fantasy frontier than to survival
+  horror.
+- **Not Walking Dead, and not Darkest Dungeon.** No zombies, no undead, no gore, and no gothic dread.
+  Creatures are new life the System made, not corpses. The art direction moves the same way:
+  - warm and green inside places of power;
+  - a bright cold coast outside them;
+  - magic shown as light, not blood.
 
-## 4. Approaches
+## 3. Goals, non-goals, anti-goals
 
-### How the world is put together (settled by Ruairi: a grid map like anywhere else, Qud-style)
+Goals for Q3, "the world's bones":
+- **One simulation.** A zone is a hand-built isometric grid with the Q1 rules, and its turn clock
+  always runs. When a creature turns hostile, nothing changes mode: it just starts acting toward you,
+  as in Qud.
+- **Linked zones and a world map, as in Qud.** You walk off an open edge into the next zone, or travel
+  the world map between zones you know. You cross the sea between Rathlin and Ballycastle by boat.
+- **One actor model for everyone.** The hero, NPCs and creatures all have the same parts:
+  - a body with parts and wounds;
+  - speed on the timeline, and a shown intent;
+  - a faction, and an attitude toward you;
+  - the things they carry.
+- **NPCs who live lives.** Each one has a home, a daily schedule, a job and wants. You can talk to
+  them, trade with them, give them things, ask for help, or hurt them. They can die, from creatures
+  or at your hand. Death is permanent and remembered.
+- **Items as objects.** Things lie on tiles or sit in containers. Your pack is a container.
+- **The opening.** The System arrives while you are at Ballycastle harbour. You see a light rise on
+  Rathlin, find a way across, claim the place of power, and meet the islanders.
+- **XP once per site.** Each site pays 100 XP the first time it is resolved, never again, including
+  after a reload.
+
+Moved to a new milestone (Q4, "the hub") so that Q3 stays buildable:
+- building on tiles from carried materials (Cataclysm-style construction), with Loop Hero unlocks and
+  city-builder placement (the glow, neighbours, work range), and jobs at buildings;
+- cultivation ranks bought at the heart.
+Q3 leaves room for these in the data, and its zone and NPC rules are what Q4 builds on.
+
+Non-goals for Q3:
+- **Raids on the hub** (Ruairi: maybe later). Wild creatures still roam where they live; that is the
+  world being simulated, not a raid schedule.
+- **Upkeep, tides and weather.** No hunger, thirst or temperature (Ruairi: not now). Tides and weather
+  may come later.
+- **Followers and party members.** There is one main character. NPCs may defend themselves and
+  others, but they do not join you.
+- **Content beyond the bones.** No procedural zones, no vehicles beyond "a boat at a slip", and no
+  equipment by body part (that comes in the depth milestone).
+
+Anti-goals:
+- **Modes.** Any place where the rules secretly differ ("in combat", "at the hub") breaks the goal.
+- **Grimdark.** No zombie-apocalypse grime, and no Darkest Dungeon leftovers (section 10).
+- **A world you need a wiki for.** Every tile, item, person and place explains itself on hover.
+- **NPCs as furniture.** If you can't talk to them, trade with them or hurt them, they aren't done.
+
+## 4. Constraints
+- Godot 4.7.1 and typed GDScript. Rules stay scene-free under rules/; presentation reads results only.
+- Deterministic: no hit rolls. Anything chosen at random uses its own seeded stream. NPC schedules are
+  fixed tables.
+- Saves are versioned JSON in sections: hero, lineage, settlement, world and settings. A failed write
+  never replaces a good save.
+- The old side-view build is retired and removed (section 10). This replaces the CLAUDE.md rule that
+  kept it runnable, because that build is the source of the macabre leftovers.
+- Levels come only from resolved sites.
+
+## 5. Approaches
+
+### How the simulation is organised (the main technical choice)
 | Approach | What it means | Trade-off |
 | --- | --- | --- |
-| **A. Linked zones and a world map (chosen)** | Each place is a zone; zone edges lead to neighbours; a world map for travel between visited zones, as Qud does with its zones and world map. | Most like Qud and what Ruairi asked for. Needs zone transitions, a world map screen and per-zone saved state. |
-| B. One large continuous map | The island and the coast as one big grid. | Simple to save, but the iso view and its cutaway struggle with size, and every new place grows one map. |
-| C. Sites picked from a list | Zones only exist as separate fights. | Cheapest, but the island stops being "a grid map like anywhere else". |
+| **A. One Zone simulation (recommended)** | Grow the Q1 TacticsFight into a persistent Zone: grid, actors, items, props and a timeline that always runs. Combat is just actors acting. Zones you are not in are frozen and catch up from fixed schedules when you return. | Qud's own model, and the cheapest path to "no modes". Reuses all the Q1 rules and tests. |
+| B. Separate fights under a free-walk layer | You explore freely, and meeting enemies starts a fight scene. | Least change now, but it is a mode, which Ruairi's goal rules out. |
+| C. Simulate every zone all the time | All zones tick together. | Most alive, but slow and hard to test, and not needed while the world is small. |
 
-### How base building works (settled by Ruairi: Loop Hero's camp plus city builders)
+### How NPCs think
 | Approach | What it means | Trade-off |
 | --- | --- | --- |
-| **A. Placed buildings, unlocks, workers (recommended)** | Free placement with footprints on island tiles; each building and each tier unlocks something for outings (Loop Hero); survivors live in beds and work buildings; the glow limits where some buildings go (city builder). | Uses both references. Placement matters through the glow, footprints and neighbours. |
-| B. Loop Hero only | Buildings in fixed camp slots, unlocks only. | Simpler, but placement does nothing, which loses the city-builder half. |
-| C. City builder only | Production chains and worker counts, no unlocks. | Placement matters, but buildings turn into number-raisers, which the pillars forbid. |
+| **A. A schedule, plus the enemy intent rules (recommended)** | Each NPC follows a daily schedule of places and activities. When something threatens them, they switch to the shown-intent rules that creatures use: flee, fight back or protect someone. | Readable, because you can see what anyone will do next. Deterministic and testable. |
+| B. Needs-driven agents (Sims-style) | NPCs choose actions by scoring their needs. | Livelier, but harder to read and to keep deterministic. Worth revisiting later. |
 
-Recommendation: A for both. The rest of this document describes A and A.
+I recommend A for both.
 
-## 5. The design
+## 6. The world
 
-### 5.1 The world (Qud structure, more approachable)
-- The world map is a grid of regions, as in Qud. Each region holds one or more zones. Q3 builds a small
-  piece of coast: the island, the causeway, the harbour, the tram platform and the station bell garden.
-  Five zones in four regions.
-- A zone is a hand-built isometric grid map, about 24 by 16 tiles, with the Q1 rules. Each zone edge is
-  either blocked (cliff, deep sea) or leads to the neighbouring zone. Walking onto an open edge tile
-  takes you there, as in Qud, and enemies do not follow in Q3. You cannot open the world map while an
-  enemy can see you (as in Qud), but you can always walk off an open edge.
-- World map travel: from a zone edge or the island's jetty, open the world map and pick a visited zone;
-  you arrive at its matching edge. Travel takes time (counts toward the next sleep) but is never random:
-  no getting lost in Q3.
-- Zones keep their state: dead enemies stay dead, caches stay emptied, doors stay opened.
-- What makes it more approachable than Qud:
-  - Each zone has one landmark you can see from its neighbours (the island's light, the harbour crane,
-    the station clock), so you know where things are without a map key.
-  - The world map is a drawn map with named places and icons, not glyphs. Hovering a place lists what
-    you know there: threats seen, caches left, survivors met, whether it is resolved.
-  - Every zone edge shows where it leads before you step on it.
-  - The first hour has a single obvious route (platform to causeway to island), with the rest of the
-    coast visible but optional.
-- Visual direction: the Q2 HD-2D setup (art-direction.md), with a cold coastal palette outside the glow
-  and warm light inside it, so home reads as home from across the water.
+### 6.1 Structure
+- **The world map** is a drawn map of the north Antrim coast and Rathlin, split into regions, and each
+  region holds zones. You open it from a zone edge or a slip, and only when no enemy can see you (as
+  in Qud). Travel costs time, and in Q3 it is never random.
+- **The Q3 zones** are hand-built, each about 24 by 16 tiles:
 
-### 5.2 The opening
-- Zone 1, the tram platform: the existing fight, rebuilt as a zone. You can escape by the exit to the
-  coast road while the hounds live. Downing them later resolves the platform.
-- From the coast you see the island's light. The causeway zone has a few weak threats and a cache: it
-  teaches walking between zones and picking up resources.
-- The island zone: a Heart Warden (slow, heavy, hunts sound) stands at the heart, a well in a ruined
-  priory yard. Beat it, or lure it away with noise and stand on the heart for one turn, to claim it.
-  The claim counts as a resolved site: 100 XP, one practice mark. The heart's glow appears (radius 3)
-  and the build screen opens.
+  | Zone | Region | What it is |
+  | --- | --- | --- |
+  | Ballycastle harbour | Mainland | The opening: the ferry terminal and marina, rail hounds, and Maren |
+  | Ballycastle seafront | Mainland | Overgrown shops and houses, caches, a few beasts, and a way inland (blocked in Q3) |
+  | Church Bay | Rathlin | The harbour village: the slip, the Boathouse and cottages. Most islanders live here |
+  | Brockley | Rathlin | Uplands with the old stone-axe site, where the place of power wakes |
+  | East Lighthouse | Rathlin | Cliffs, the lighthouse and its foghorn, and a huge seal bull that hunts sound |
 
-### 5.3 Resources and carrying
-- Three resources for Q3, found in caches, on enemies and as salvage from objects in zones:
-  scrap (metal and parts), timber (wood, pallets, furniture), cloth (sails, seats, clothes). A fourth,
-  shards (System crystals from System-touched enemies), is spent only on the heart.
-- The pack has 6 slots: each holds a stack of up to 5 of one resource, or one item kind. A full pack means choosing
-  what to leave, so a long trip and a short trip differ.
-- At home you empty the pack into the stockpile. If the hero dies, the pack stays where they fell, as
-  a cache that the next survivor can recover.
+- **The sea.** Rathlin Sound is a world-map crossing between the Ballycastle slip and the Church Bay
+  slip. You need a boat at the slip you leave from. The engines died with the System, so the first
+  crossing is a currach (an Irish rowing boat) at the marina.
+- **Easier than Qud:**
+  - every zone has a landmark you can see from its neighbours (the lighthouse, the harbour, the light
+    on the hill);
+  - every edge says where it leads;
+  - the world map lists what you know about each place on hover;
+  - the first hour has one clear route.
 
-### 5.4 Buildings (Loop Hero unlocks on a city-builder map)
-- Placing: open build mode on the island; buildings have footprints (1x1, 2x1 or 2x2); valid tiles light
-  up; hovering shows exactly what the building would unlock and any placement rule it meets or misses,
-  before you pay. Buildings block walking. Moving a building is free; removing returns half the cost.
-- Tiers: each building has up to 2 tiers in Q3; each tier unlocks a new thing, never a bigger number.
-- Free order: there is no tech tree to follow; any building can be built once its needs are met (a
-  Loop Hero lesson: exploring the order is part of the fun).
-- Placement rules that make layout matter (city-builder half):
-  - The glow: shrine buildings must stand inside the heart's glow, and the glow is small. Good ground
-    is limited, so every placement inside it is a choice.
-  - Neighbours: some unlocks need two buildings side by side (example: a workbench next to the forge can
-    make crowbars).
-  - Beds: a survivor works only a building within 6 steps of their bed.
+### 6.2 Time
+- One world clock, counted in turns and shared by everything. A day is 1,440 turns, so a turn is about
+  a minute outside a fight. Actions inside a fight cost ticks on the Q1 timeline, as now.
+- Morning, day, evening and night drive NPC schedules. Night is darker, and light matters, as in Qud
+  and Cataclysm.
+- Sleeping in a bed skips to morning and heals 2 on each body part. It also clears critical condition.
+  Nothing heals while you are on the move.
 
-Q3 set:
-| Building | Footprint | Cost | Tier 1 unlocks | Tier 2 unlocks |
-| --- | --- | --- | --- | --- |
-| Shelter | 2x1 | 3 timber, 1 cloth | 2 beds, so survivors can stay | 2 more beds; survivors drawn by the light can arrive |
-| Stockpile | 2x2 | 4 timber | Lifts the cap of 10 per resource (without it, extra is left at the jetty and lost on sleep) | A saved pack plan, filled for you before you leave |
-| Workbench | 1x1 | 2 scrap, 2 timber | Make rocks and noisemakers | Bandages (with Dev working it) |
-| Forge | 2x1 | 4 scrap, 2 timber | Crowbars: open barred doors and caches in zones; with a workbench next to it, caltrops (thrown, the tile costs 3 to enter) | Grip tape: a crippled arm can still Hold |
-| Lookout | 1x1 | 3 timber | The world map shows enemies in zones next to visited ones | Shows caches too |
-| Jetty | 1x1, on the shore | 4 timber, 2 scrap | Needs Maren: boat travel from the island to the harbour on the world map | Boat to the tram platform |
-| Heart shrine | 1x1, on the heart | 3 shards | Glow radius 4 and cultivation rank 2 | Glow radius 5 (rank 3 waits for Q5) |
-| Infirmary | 2x1, inside the glow | 2 cloth, 2 timber | Sleeping heals 1 more on each part; with Dev, removes a wound | Treats crippled limbs overnight |
+### 6.3 Actors: one model for you, NPCs and creatures
+Every actor has:
+- a body with parts and wounds (the existing Body rules);
+- speed and a place on the timeline;
+- an intent, shown on the map when they act toward someone;
+- a faction (islanders, mainland survivors, beasts);
+- an attitude toward you, from -2 to +2;
+- an inventory;
+- behaviour tags (hunts sound, tracks the hero, flees when hurt).
 
-### 5.5 Survivors (management half)
-- Two are written for Q3 and rescued at sites; a third arrives on her own once the shelter reaches
-  tier 2 (others come to the hub, as in Path of Dragons).
-- Each survivor has a bed, one need and one skill. Assign them to a building within 6 steps of their
-  bed. A building that needs a worker does nothing without one. Each sleep, every worked building does
-  its job once (makes one item, heals, keeps a boat ready).
-- A survivor whose need goes unmet for 3 sleeps leaves for the mainland. You can find them again where
-  they were rescued. They never fight, never come along, and cannot die in Q3.
+Attitude works as in Qud. It moves with the deeds the journal records: helping, giving gifts, finishing
+a job someone asked for, hurting one of theirs, or stealing. When someone's attitude reaches -2 they
+turn hostile, and others of their faction who saw it shift by one.
 
-| Survivor | Found at | Need | Skill |
-| --- | --- | --- | --- |
-| Maren, a ferry mechanic | Harbour ticket office (escort out) | A bed | Works the jetty or the forge |
-| Dev, a pharmacy student | Bell garden (escort out) | A bed not next to the forge (noise) | Works the infirmary or the workbench |
-| Ilse, a carpenter | Arrives after the shelter reaches tier 2 | A bed inside the glow | Works the workbench; tier 2 of every building except the shelter needs her |
+### 6.4 NPCs who live lives
+- Each NPC has:
+  - a name and a home tile;
+  - a schedule: where they are and what they do at each time of day;
+  - a job, such as fishing at the slip, mending at the Boathouse or keeping the light;
+  - one want;
+  - something to say about each place they know.
+- In a threat (a hostile actor in sight), an NPC switches to the shown-intent rules. Most flee toward
+  home; some fight back; a few protect others. Their intents are drawn like a creature's, so you can
+  see who needs saving.
+- One "interact" action covers everything, as in Qud:
+  - talk, on topics such as this place, the System, what they want, and their job;
+  - trade items, with prices set by attitude;
+  - give an item, which can meet their want;
+  - ask for something they can do: patch a wound, open the Boathouse, lend the boat;
+  - attack them, under the same rules as any fight.
+- Death is permanent. A dead NPC drops what they carried and their home stays empty. The journal
+  records how they died and who saw it, and the people they lived with mention it.
+- The Q3 NPCs, all invented:
+  - Maren, a ferry mechanic, trapped at Ballycastle harbour;
+  - at Church Bay: Siobhán, who runs the Boathouse; Cathal, a fisherman; and Dev, a pharmacy student
+    who was visiting when the System arrived;
+  - Niamh, the lighthouse keeper's assistant, kept inside the lighthouse by the seal bull.
+  That makes five people, each with a schedule, a want and a job.
 
-### 5.6 Time
-- There is no day timer. Time moves when you act on a grid (as in Q1) and when you travel on the world
-  map. A day ends when you sleep in a bed on the island.
-- Sleeping heals 2 on every body part, clears Death's Door, and uncripples a part once it is back above
-  half. Buildings do their jobs, survivor needs are checked, and the game saves.
-- Nothing heals while you are away from the island, and you may set out wounded.
+### 6.5 Items and containers
+- Items are objects on tiles, in containers or in inventories. You can pick them up, drop, throw, give,
+  trade and use them. The Q1 rocks and noisemakers become real items you find.
+- Medieval-style gear exists as items, made from modern scrap: a spring-steel blade, a signpost
+  shield, a sling. In Q3 it changes only what the existing strike and throw rules use. Equipment by
+  body part comes in the depth milestone.
+- The resources for the hub milestone (scrap, timber, cloth) already exist as items you can carry and
+  store.
+- Your pack is a container with 6 slots, each holding a stack of up to 5. If you die, the pack stays
+  where you fell.
 
-### 5.7 Cultivation and the place of power
-- Practice marks: one per resolved site (docs/design/progression.md). Body, Mind and Soul ranks cost 1,
-  2 and 3 marks and can be bought only at the heart.
-- The highest rank equals the heart's tier: rank 1 after the claim, rank 2 with the shrine.
-- Effects are the existing ones in Attributes.derive.
+### 6.6 The opening and the sites
 
-### 5.8 Sites in Q3 and XP
-| Site (zone) | Objective that resolves it | Notes |
+| Site | Objective that resolves it | XP |
 | --- | --- | --- |
-| Island heart | Claim the heart | 100 XP on day 1 |
-| Tram platform | Down both hounds | Escape is allowed on the first visit |
-| Bell garden | Escort Dev to the zone edge | The warden is optional |
-| Harbour | Escort Maren to the zone edge | New zone |
-| Causeway | No objective | A connecting zone; pays no XP |
+| Ballycastle harbour | Down the hounds, or get Maren out of the ticket office alive | 100 |
+| The place of power (Brockley) | Claim the heart: beat or lure away its guardian, then stand on it for a turn | 100 |
+| East Lighthouse | Get Niamh out, or down the seal bull | 100 |
+| Ballycastle seafront | No objective in Q3; a connecting zone | 0 |
+| Church Bay | No objective; the islanders' home | 0 |
 
-Four resolvable sites give 400 XP, exactly level 5, so the class gate is reachable in Q3. If an escorted
-survivor is hit to 0, they cannot go on: you must leave, and they wait to be tried again. Returning to a
-resolved zone is allowed. Its enemies stay gone and nothing pays again.
+- **The start.** You are at Ballycastle harbour when the System arrives. The rail hounds teach the
+  basics, and the marina has a currach. Across the Sound, a green-gold light rises over Rathlin.
+- **The islanders.** They are wary at first, with attitude 0, and they tell you about the light.
+- **The guardian.** It stands at the heart: a slow, moss-and-stone giant that hunts sound, newly woken.
+- **The claim.** Claiming the heart pays 100 XP and a practice mark, and makes the place of power
+  yours. In Q3 the heart tile is a safe tile that beasts will not enter. The build screen opens there
+  in Q4.
+- **Total XP.** The three resolvable sites give 300 XP, which is level 4. The class gate at level 5
+  arrives with Q4's content.
+- **Going back.** You can return to a resolved site. Its dead stay dead and nothing pays twice.
 
-### 5.9 Death
-The hero's pack drops where they fell. The island, buildings, stockpile, survivors and resolved sites
-stay. A new survivor with Q2's default build wakes on the island at level 1; their level, class,
-attributes, ranks, marks and journal are their own. Lineage fields are reserved; no heir screen yet.
+### 6.7 Death
+The hero's pack drops where they fell. The world keeps everything else: living and dead NPCs, zone
+changes and resolved sites. A new survivor with the default build starts at Church Bay at level 1.
+Lineage fields are reserved; there is no heir screen yet.
 
-### 5.10 Saves
-- One file for the island game, separate from the old build's slot, version 3; the old build keeps
-  version 2 and is untouched. An old version 2 save is not imported.
-- Sections: hero (with cultivation ranks and unspent marks), lineage (reserved), settlement (island:
-  buildings with position, tier and worker; stockpile; survivors; heart tier), world (current zone and
-  position, visited zones, each zone's changed state, resolved sites, dropped packs), settings.
-- A site's resolution and its reward are written in one save; resolved site ids are checked before any
-  reward, so a reload never pays twice. Writes go to a temporary file and are renamed.
+### 6.8 Saves
+- One file for the game, at version 3. Its sections are hero, lineage (reserved), settlement (the place
+  of power, and what is built from Q4), world and settings.
+- The world section holds:
+  - the clock and the current zone;
+  - each visited zone's changes;
+  - each NPC's state (alive or dead, where they are, attitude, what they carry);
+  - resolved sites and dropped packs.
+- A site's resolution and its reward are written in one save, and resolved site ids are checked
+  before any reward. Writes go to a temporary file that is then renamed.
+- The retired side-view build's version 2 saves are not imported, because that build is being removed.
 
-### 5.11 Screens
-- Zone screen: the Q2 isometric view for every zone, with zone-edge markers, the pack, and hover help.
-- Build mode (on the island only): a footprint ghost that snaps to tiles, green or red with the reason,
-  the unlock preview, and the cost from the stockpile.
-- People panel: each survivor's bed, need, skill and job; drag to assign.
-- World map: drawn coast, named places, icons, what you know on hover, travel by click.
+## 7. Screens
+- **The zone screen** is the one screen: the Q2 isometric view, with edges marked, the clock, the pack,
+  and hover help on every tile, item and actor. Talking and trading open a small panel over it. The
+  world does not pause unless you are choosing.
+- **The world map** shows the drawn coast and island with named places, what you know about each on
+  hover, and travel by click.
 
-## 6. How the gate is tested
-- Rules tests (headless): two scripted island layouts (jetty and infirmary, against forge next to
-  workbench and lookout) give a different next outing: route (boat or causeway), pack contents, world
-  map knowledge, and the hero's healed state.
-- Placement tests: shrine only inside the glow; neighbour unlocks only when touching; a survivor only
-  works within 6 steps of their bed.
-- Reload test: resolve a site, save, reload, resolve again: XP and marks are paid once.
-- Zone tests: walking onto an open edge moves you to the right tile of the neighbour; you cannot leave
-  with an enemy in sight; zone state survives leaving and returning, and a save and load.
-- Determinism: the same seed and the same choices give the same save, byte for byte.
-- Hover coverage: every zone tile, edge, building, survivor and world map place has hover text.
-- Screenshots of a zone, the build mode and the world map into docs/evidence/q3, labelled as automated
-  captures.
-- Ruairi plays from the platform to the first building and says whether it reads and feels right.
-  Agents cannot judge that.
+## 8. How the Q3 gate is tested
+- You can walk from Ballycastle harbour to the place of power. The only transitions are zone edges and
+  the boat crossing, and nothing changes scene between exploring and fighting (a rules test plus a
+  capture).
+- You can talk to an NPC, trade with them, give them an item, hurt them and kill them. Each of these
+  changes what they and their neighbours do and say, and a death survives save and load.
+- An NPC under threat shows intents and follows them exactly, like an enemy.
+- Off-screen zones catch up from their schedules. The same choices give the same save, byte for byte.
+- A reload test shows XP and marks are paid once per site.
+- Hover coverage: every tile, item, actor, edge and world-map place explains itself.
+- Ruairi walks the opening and says whether it feels like one world and reads clearly. Agents cannot
+  judge that.
 
-## 7. Left to the builder
-Exact zone layouts, tile ids and edge pairings; enemy numbers in the new zones; cache contents; hover
-wording; screen layout; class and file names under rules/world/, rules/hub/ and game/iso/; the drawn
-look of the world map (placeholder art is fine).
+## 9. Milestones after this (proposed reorder)
+- **Q3, the world's bones:** this document.
+- **Q4, the hub:** building on Rathlin with Loop Hero unlocks and city-builder placement, adapted to
+  Rathlin's real cottages and slip (revision 2's sections 5.3 to 5.5). Jobs for islanders, cultivation
+  at the heart, and enough content to reach the class gate.
+- **Q5 to Q7:** Qud and Cataclysm depth (old Q4), later decisions (old Q5), then look, sound and the
+  first hour (old Q6).
 
-## 8. Open questions for Ruairi
-1. Approve this revision (linked zones with a world map; placed buildings with unlocks and survivor
-   workers; no raids or tides for now).
-2. Is there a real tidal island you have in mind (Lindisfarne and St Michael's Mount have causeways), or
-   an invented one on a recognisable coast?
-3. Can survivors ever die later, or only leave? Q3 keeps them alive.
+## 10. Removing the macabre leftovers (asked for at 02:35; separate from Q3's gate)
+- **The bell garden** is removed entirely. Its sound-luring idea moves to the East Lighthouse, with a
+  foghorn prop and a seal bull. In the Q2 code this means:
+  - the bell garden site is removed;
+  - its "bronze warden" and "bronze bell" names go;
+  - its sprites and tests are replaced.
+- **"Death's Door"** becomes "critical condition" everywhere in the grid build. The rule is the same:
+  at 0 on a vital part, the next blow there kills.
+- **The retired side-view build** holds most of the Darkest Dungeon content, and it is removed. That
+  covers:
+  - the moth procession, curios, Hush Orchard, Lantern Ribs, Borrowed Peal and the other evolution
+    offers;
+  - the old encounters, the tram depot, and the M3 to M4 loop with its scenes, tests and docs.
+  The body rules and the deed log that the grid build still uses move to their own folders first.
+- **README and CLAUDE.md:** rewrite the README, drop Darkest Dungeon from the CLAUDE.md references, and
+  add the System-apocalypse tone.
+- **What stays:** origins and bloodlines, which read as modern and System-made rather than macabre.
 
-## 9. Calls I made (check these)
-- Tides dropped from Q3 along with raids.
-- Time passes only by acting and travelling; a day ends when you sleep on the island.
-- Three resources plus shards; pack slots; the pack drops on death and can be recovered.
-- Free build order with tiers that unlock, never percentages.
-- Survivors cannot die in Q3; a third arrives without a rescue once there are spare beds.
-- Starting numbers (costs, glow radius, 6-step work range, healing) are first guesses for play.
+## 11. Open questions for Ruairi
+1. Do you approve this revision? It covers one Zone simulation, NPCs on schedules with shown intents,
+   and the System-fantasy tone, and it moves hub building to a new Q4 so that Q3 can do the world's
+   bones properly.
+2. Did phones, cars and engines die when the System arrived? That is my proposal, for the
+   swords-and-boats tone. Or does some modern technology still work?
+3. Is Brockley (the stone-axe site) the right place of power? Bruce's Cave or Slieveard are the other
+   options, or somewhere else on Rathlin.
+4. Should NPCs ever be able to follow you, as Qud's companions and Cataclysm's followers do? Q3 says
+   no, to keep one main character.
 
-## 10. What changed in the planning passes
-- Loop check: the goal is now "what can I unlock next" plus sites to resolve, shown on the island and
-  the world map; raids are gone as a goal, so the loop's pressure is wounds, the pack, and survivors'
-  needs. Rewards stay tied to deeds.
-- Pacing: without raids, the curve is set by sites; home visits are the low beats.
-- Pre-mortem: "raids feel like a tax" is gone. New top risks: zone transitions and per-zone saves grow
-  bigger than planned; and placement may still not matter enough without raids. Prevention: the glow,
-  neighbour and bed-range rules each get a test where the other layout fails.
-- Scope check: REDUCE. Cut order if Q3 runs long: tier 2 of every building, then the lookout, then
-  Ilse, then boat travel.
+## 12. What still holds from revisions 1 and 2
+- **The loop check:** an always-visible "what's next", rewards tied to deeds, and people with wants.
+- **The pre-mortem:** the save and scope risks still apply. The new top risk is the Zone refactor, so
+  it is built first, in slices that keep every Q1 test green.
+- **The builder check:** its answers about XP once per site, the dropped pack, healing in bed and the
+  separate save version still apply. Its answers about raids, tides, escorts and buildings that block
+  no longer do.

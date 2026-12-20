@@ -1,6 +1,6 @@
 # STATE
 
-**Milestone:** Q3 island hub, design revision 2 waiting for Ruairi's approval (docs/superpowers/specs/2026-12-20-island-hub-design.md). Q2 built; Ruairi has not played it yet. (Q1 grid rules core done.) Pivot (2026-12-20): isometric 2.5D with an HD-2D
+**Milestone:** Q3 island hub, design revision 3 (Rathlin, one seamless world, System-fantasy tone) waiting for Ruairi's approval (docs/superpowers/specs/2026-12-20-island-hub-design.md). Q2 built; Ruairi has not played it yet. (Q1 grid rules core done.) Pivot (2026-12-20): isometric 2.5D with an HD-2D
 feel, Caves of Qud and Cataclysm gameplay, growth from Ruairi's progression brief, an Earth hub.
 **Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 129 tests, 0 failures.
 

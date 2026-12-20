@@ -15,3 +15,8 @@ M3 tram-depot settlement is retired as the hub; a depot can still be a mainland 
 world, with Caves of Qud's world structure (zones you walk between, a world map) but better looking and
 easier to read. Base building takes from Loop Hero's camp and from city builders. Full design:
 docs/superpowers/specs/2026-12-20-island-hub-design.md.
+
+**Rathlin and the world's bones (Ruairi, 2026-12-20 02:35-02:38):** the island is Rathlin, off
+Ballycastle. Survivors are NPCs who live lives and can die. Qud and Cataclysm are the bones, with
+interconnection and seamlessness as the goal. The tone is a System-made medieval fantasy over modern
+Earth, not a Walking Dead apocalypse. Current design: revision 3 of the spec above.

@@ -2,14 +2,16 @@
 
 ## The game
 An original turn-based survival RPG in isometric 2.5D. One customisable survivor on modern Earth, just
-after the System integrated everyone and broke the world. Like Elijah's start in Path of Dragons, the
-survivor finds a place of power on an island close to the mainland, claims it and grows it into a hub
-that others come to; the hub boosts
-cultivation and is built up like a Loop Hero camp on a city-builder map. From the hub they explore hand-built Earth sites on a tile grid,
-fight turn by turn with positions, line of sight, terrain and body parts, salvage and craft, and come
-home. The hero can die; the bloodline and the hub carry on. Big powers arrive only at milestone levels
-and trace to recorded deeds. The hero is no chosen saviour: everyone got the same System and the same
-potential. Grit, determination and some luck make the difference.
+after the System integrated everyone and remade the world into something closer to a medieval fantasy
+realm (Path of Dragons and LitRPG tone; not a zombie or Walking Dead apocalypse, not grimdark). Like
+Elijah's start in Path of Dragons, the survivor finds a place of power on Rathlin Island, off Ballycastle
+in County Antrim, claims it and grows it into a hub that others come to; the hub boosts cultivation and
+is built up like a Loop Hero camp on a city-builder map. The bones are Caves of Qud and Cataclysm: one
+seamless simulated world of linked zones where the hero, NPCs and creatures follow the same rules; NPCs
+live their own lives, can be talked to, traded with and hurt, and can die. The hero can die; the
+bloodline and the hub carry on. Big powers arrive only at milestone levels and trace to recorded deeds.
+The hero is no chosen saviour: everyone got the same System and the same potential. Grit,
+determination and some luck make the difference. All characters are invented.
 Pitch: "Everyone is unique, and your actions shape what you become."
 Creative director: Ruairi. Their latest message overrides anything here.
 
@@ -25,7 +27,6 @@ Creative director: Ruairi. Their latest message overrides anything here.
 - Loop Hero's camp and city builders (Ruairi 2026-12-20): base building from what you bring home,
   buildings that unlock new things, placement and people who work the buildings. Qud's world structure
   (zones you walk between, a world map), made more approachable.
-- Darkest Dungeon (earlier reference, now minor): provisions, stacked inventory, light and dread.
 
 ## Pillars (ranked; cut from the bottom)
 1. Who you become is earned. Every power traces to a deed or exposure the player remembers and enables
@@ -69,8 +70,8 @@ monetisation, percentage-bonus progression. Heir/succession UI is postponed: res
   angled camera and pixel-art Sprite3D billboards (HD-2D style).
 - rules/ is a scene-free core: grid, line of sight, timeline, intents, body parts, actions, journal,
   progression, saves. Presentation reads results and never changes rules or randomness.
-- The old side-view rules (rules/combat, rules/expedition, game/) stay runnable until the grid build
-  replaces them; do not extend them.
+- The old side-view build (rules/combat, rules/expedition, rules/settlement, rules/growth, game/) is
+  retired and being removed (Ruairi 2026-12-20: drop the Darkest Dungeon leftovers); do not extend it.
 - Content is Resources with stable string IDs, validated on load and in tests.
 - Separate seeded RNG streams: encounters, loot, mutations, offers, cosmetics.
 - Saves: versioned JSON split into hero, lineage, settlement, expedition, settings. Never overwrite a

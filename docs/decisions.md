@@ -45,3 +45,8 @@
 | 2026-12-20 | Q3: the island is a grid zone like any other; the world is Qud-style linked zones with a world map, made more approachable | Ruairi 02:27 | docs/superpowers/specs/2026-12-20-island-hub-design.md |
 | 2026-12-20 | Q3 base building follows Loop Hero's camp and city builders: placed buildings with footprints, tiers that unlock, survivor workers, the glow limits placement | Ruairi 02:27; no percentage bonuses per CLAUDE.md | same spec, 5.4-5.5 |
 | 2026-12-20 | No raids and no tides in Q3 (raids a possible future goal) | Ruairi 02:27 (raids); tides added little without raids (my call) | same spec, section 2 |
+| 2026-12-20 | The island is Rathlin, off Ballycastle; every character is invented | Ruairi 02:35 | docs/superpowers/specs/2026-12-20-island-hub-design.md |
+| 2026-12-20 | Remove the bell garden and the Darkest Dungeon leftovers, including the retired side-view build | Ruairi 02:35 | same spec, section 10 |
+| 2026-12-20 | Survivors are full NPCs (schedules, talk, trade, can die); one seamless Qud/Cataclysm-style simulation, no modes | Ruairi 02:35 | same spec, sections 5-6 |
+| 2026-12-20 | Tone: System-made medieval fantasy over modern Earth, not a zombie apocalypse | Ruairi 02:38 | same spec, section 2 |
+| 2026-12-20 | Proposed: split Q3 into the world's bones (Q3) and the hub building (Q4); later milestones shift by one | Keeps each milestone buildable; awaiting Ruairi | same spec, section 9 |
