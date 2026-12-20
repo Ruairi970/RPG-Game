@@ -19,3 +19,25 @@
 | 2026-12-19 | Saves only at home; each expedition pays out once, tracked by id | Blocks reload farming and duplicate payouts | test/game/campaign_test.gd |
 | 2026-12-19 | Trackers re-aim when the hero moves, and switch to the torso once the aimed limb is crippled, at planning time | Telegraph must show exactly what will happen; limb-only damage could never kill | test/game/campaign_test.gd |
 | 2026-12-19 | Save format v2 (hero, settlement, district, campaign); v1 hero saves migrate to a fresh depot | Keep M2 saves loadable | test/game/campaign_test.gd |
+| 2026-12-19 | Combat reworked Darkest Dungeon style: two sides of 4 ranks, speed order, 1 action a round, rank-limited strikes, bleed, Death's Door, ranks close up; still no hit rolls and every attack telegraphed | Ruairi: "gameplay and combat should also be like Darkest Dungeon" | test/rules/combat_rules_test.gd |
+| 2026-12-19 | Slip-through removed; the third route fights through | Darkest Dungeon has no passing; fights are now winnable | test/game/campaign_test.gd |
+| 2026-12-19 | Darkest Dungeon inventory: 8 stacked slots, provisions bought with salvage, unused provisions lost on return, loot left on the floor when full | Ruairi: inventory more like Darkest Dungeon | test/game/campaign_test.gd |
+| 2026-12-19 | Light meter, curios that react to provisions, Resonance 8+ adds enemy damage, static tonic | Darkest Dungeon gameplay, single hero | docs/design/loop.md |
+| 2026-12-19 | Offers no longer open each homecoming; levels from experience, Skill Selections only at milestone levels 3 and 6, level 10 evolution reserved | Ruairi: Path of Dragons-style milestones | docs/design/growth.md |
+| 2026-12-19 | One main character stays; party rosters stay a non-goal | Ruairi's answer on the decision card | Thread message |
+| 2026-12-19 | Tone: the hero is not a chosen saviour; everyone got the same System and potential | Ruairi's direction | CLAUDE.md |
+| 2026-12-19 | M4 creator: 4 origins, 3 bodies, 10 traits (not 12), 3 bloodlines; vows, appearance and the practice dummy deferred | Smallest creator that changes play; each option is a rule, not a stat | test/game/growth_m4_test.gd |
+| 2026-12-19 | Bloodline awakening is chosen by conduct at 3 line points, not picked from a menu | Fork by deeds; line points from innate use and high-Resonance homecomings | docs/design/bloodlines.md |
+| 2026-12-19 | Skills by use: 4 skills, ranks at 3/8/15 uses, max 3 uses per fight, rank 2 unlocks a technique | Learn-by-use without farming | test/game/growth_m4_test.gd |
+| 2026-12-19 | On death, the next survivor keeps the bloodline id (heir UI still postponed) | Reserve the lineage data now | game/campaign.gd |
+| 2026-12-20 | Growth follows Ruairi's progression brief: aspects, archetypes, five attributes, deed journal, classes earned at a level 5 gate, cultivation, specialisation 9, evolution 12; Skill Selections at 3 and 6 retired | Ruairi: "adapt the development cycle to pivot in the direction it points to" | test/rules/progression_test.gd |
+| 2026-12-20 | At the class gate XP is kept, not lost, and levels apply once a class is chosen | Delaying the choice should not cost progress | test/rules/progression_test.gd |
+| 2026-12-20 | Raising a maximum (level, form) never heals; hp is only clamped down | Brief's modifier-stability rule; blocks free healing from form switching | test/rules/progression_test.gd |
+| 2026-12-20 | Gameplay pivots toward Caves of Qud and Cataclysm; world stays Earth with a hub you grow; Darkest Dungeon and Tidelands combat rejected; view pending Ruairi's choice | Ruairi's answer on the decision card | Thread message |
+| 2026-12-20 | View: isometric 2.5D with an HD-2D feel (Octopath-like, less cartoony), using Godot's built-in 3D, Sprite3D, glow and DOF; no add-on | Ruairi's answer on the view card | docs/design/art-direction.md |
+| 2026-12-20 | Grid fights: speed timeline (400 / speed ticks), shown intents; melee lands only if still adjacent, ranged hits locked tiles, moves re-plan when the hero acts | Deterministic and readable, Qud/Cataclysm structure without dice | test/rules/tactics_test.gd |
+| 2026-12-20 | Hand-built sites from text layouts; no procedural maps yet; hunger and thirst left out until Ruairi says otherwise | Existing non-goals; lower barrier to entry | docs/design/tactics.md |
+| 2026-12-20 | The hub is an island close to the mainland; outings cross to mainland sites | Ruairi, as in Path of Dragons | docs/design/hub.md |
+| 2026-12-20 | No hunger or thirst for now; keep it possible to add later | Ruairi | CLAUDE.md |
+| 2026-12-20 | The isometric fight is the main scene; the old side-view graybox stays at scenes/main.tscn | The pivot's build is what Ruairi should open first | project.godot |
+| 2026-12-20 | Walls nearest the camera are cut low (cutaway) so no tile is hidden | Readability pillar; standard isometric practice | docs/evidence/q2/platform_start.png |

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lampwright"
+archetype = "artificer"
+display_name = "Lampwright"
+description = "You build light that fights for you. Lamp (6 energy): set a lamp in your rank. At each round's end it burns the nearest enemy for 1, then the next round mends your worst part by 1, alternating. One lamp a fight."
+baseline = true
+requirements = PackedStringArray()
+growth = PackedInt32Array(0, 1, 1, 2, 1)
+actions = PackedStringArray("lamp")
+hint = "Always offered to an Artificer."
+trade_off = "The lamp is slow: it pays off in long fights."

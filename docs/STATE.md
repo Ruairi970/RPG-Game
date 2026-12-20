@@ -1,28 +1,42 @@
 # STATE
 
-**Milestone:** M3 the loop. Built and passing; waiting for Ruairi to play it.
-**Last verified:** 2026-12-19, `scripts/test.sh` with Godot 4.7.1: 54 tests, 0 failures. Screenshots in docs/evidence/m3/.
+**Milestone:** Q2 isometric graybox, built; waiting for Ruairi to play it. (Q1 grid rules core done.) Pivot (2026-12-20): isometric 2.5D with an HD-2D
+feel, Caves of Qud and Cataclysm gameplay, growth from Ruairi's progression brief, an Earth hub.
+**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 129 tests, 0 failures.
 
 ## What exists
-- M1 rules core and the three M2 earned powers (cast_sound, shelter_swarm, plant_silence).
-- `rules/expedition/`: a hand-built district of 10 rooms (district.gd) and one expedition's state: pack, Resonance, wounds, break away, death (expedition.gd).
-- `rules/settlement/`: depot with 4 plots, one powered; Signal Loft and Rain Garden (content/structures/).
-- Second encounter: the Maintenance Hall rail hounds. They track the hero and go for limbs, then the torso once a limb is crippled. Reach slot 8 of any fight to slip through.
-- `game/campaign.gd`: the whole loop with no UI (depot, district, fight, offer, saves, death and a new survivor).
-- `game/graybox_view.gd`: depot screen, district map, fight line, offer screen.
+- Grid rules (`rules/tactics/`): TileGrid (walls, low walls, water, rubble; symmetric line of sight;
+  deterministic paths without corner cutting), TacticsFight (speed timeline, every enemy shows its next
+  action, melee lands only if still adjacent, ranged hits locked tiles, noise lures sound hunters,
+  strike/throw/step/wait, Mark/Hold/Salvage for energy, Death's Door, crippled legs slow steps),
+  Sites (hand-built "platform" and "bell_garden"). Tests: test/rules/tactics_test.gd.
+- Growth rules (`rules/progression/`, `rules/hero/hero.gd`, `content/classes/`): attributes, aspects,
+  archetypes, My Path journal, classes earned at the level 5 gate. Tests: test/rules/progression_test.gd.
+- Old side-view build (M1-M4: rules/combat, rules/expedition, game/) still runs and is tested; it is
+  being replaced and should not be extended.
 
-## M3 gate
-- [x] Loft and Garden each change the same district: the Loft empties the patrol hall, the Garden opens the flooded track (test/game/campaign_test.gd)
-- [x] A third route with neither: slip through the orchard and the patrol hall
-- [x] No duplicate payouts on reload; no saving mid-expedition
-- [ ] Ruairi plays a second expedition and says whether home felt like a decision
+- Isometric screen (`scenes/iso_fight.tscn`, now the main scene; `game/iso/`): block tiles, angled
+  camera, cutaway near walls, placeholder pixel billboards, warm and cyan lights, glow, DOF and SSAO set
+  up; click to step and strike, keys for aim part, rock, noisemaker, archetype action, wait; enemy
+  intent drawn on tiles; turn order strip; hover help for every tile and enemy; refusals in plain words.
+  Evidence: docs/evidence/q2/. Tests: test/game/iso_view_test.gd.
 
-## Known gaps
-- Walking past the bell orchard is easy: the warden ignores a quiet hero. Fine for the loop test; revisit with Ruairi.
-- Only two evolution milestones; offers open on the first two homecomings.
-- Resonance rises and raises evidence value but has no threshold effects yet (M4).
-- Heir UI postponed: a new numbered survivor arrives on death; the memorial keeps the dead.
-- Plugin consults not run: the gamedev plugins are not loaded in this session.
+## Not built yet
+- Animation, sound, real art; class actions on the grid.
+- Hub, outings, 100 XP sites, class gate and My Path screens (Q3-Q4). Class actions on the grid.
+
+## Gates
+- [x] A hand-built site plays end to end headless (platform, bell garden)
+- [x] Same trace replays identically
+- [x] Shown melee lands only if you stay; ranged only on the shown tile (tested by cases, not exhaustively)
+- [x] Q2 screen built; every tile explains itself on hover (tested)
+- [ ] Ruairi plays a fight and says whether it reads clearly
+
+## Settled by Ruairi (2026-12-20)
+- The hub is an island close to the mainland, as in Path of Dragons (docs/design/hub.md).
+- No hunger or thirst for now; maybe later.
 
 ## Next action
-Ruairi plays the loop (README has the steps), then approves M4 (growth).
+Ruairi plays the platform and bell garden fights (open the project in Godot 4.7.1, press F5;
+`--site=bell_garden --origin=electrician --archetype=wildcaller` as run arguments for the other).
+Then Q3 (the island hub) once Ruairi approves.

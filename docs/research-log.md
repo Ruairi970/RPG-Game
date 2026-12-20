@@ -30,3 +30,7 @@ Checked 2026-12-19. Each entry: need, source, version, licence, decision, risk. 
 | Templates | Maaack's Game Template (menus, pause, scene loading) | MIT | M6 | Saves time on menus. |
 
 Sources: [Godot 2D lights docs](https://docs.godotengine.org/en/4.8/tutorials/2d/2d_lights_and_shadows.html), [awesome-godot](https://github.com/godotengine/awesome-godot), [Best Godot plugins 2026](https://ziva.sh/blogs/best-godot-plugins-2026), [GdUnit4 compatibility table](https://github.com/godot-gdunit-labs/gdUnit4).
+
+## 2026-12-20: HD-2D in Godot
+- Godot 4.7.1 built-ins cover it: Sprite3D billboards in a 3D scene, WorldEnvironment glow, camera depth of field, SSAO. Licence MIT (engine). No add-on needed, so no new dependency.
+- Risks from forum reports: pixel jitter on moving sprites (https://forum.godotengine.org/t/145750), sprites and far depth of field (https://forum.godotengine.org/t/78070). Test both in Q2.

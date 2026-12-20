@@ -1,48 +1,51 @@
 class_name DevTraces
 extends RefCounted
 ## Scripted campaign inputs for screenshots and evidence runs. Not used by normal play.
-## A step is an action dictionary (fight), or a string command:
-##   depart, home, salvage, sluice, unchain, speaker, bandage, rest, defer, end, break,
-##   go:<room>, build:<structure>:<plot>, move:<from>:<to>, choose:<evolution>
+## A step is a fight action dictionary, or a string command:
+##   depart, home, salvage, sluice, unchain, speaker, bandage, rest, defer, select,
+##   end (pass), break, torch, tonic, go:<room>, buy:<item>, search[:<item>],
+##   drop:<slot>, build:<structure>:<plot>, move:<from>:<to>, choose:<evolution>
 
-## Salvage the near rooms and come home: enough to build one structure.
+## Loot the near rooms and come home.
 const SCAVENGE: Array = [
-	"depart", "go:concourse", "salvage", "go:ticket_hall", "salvage",
-	"go:concourse", "go:gate", "home", "defer",
+	"depart", "go:concourse", "salvage", "search", "go:ticket_hall", "salvage",
+	"go:concourse", "go:gate", "home",
 ]
-## Walk the bell orchard by luring the warden, then break away home.
-const LURE_HOME: Array = [
-	"depart", "go:concourse", "go:platform",
-	{"type": "throw_noise", "slot": 5}, {"type": "brace"}, "end", "break",
-	"go:gate", "home",
+## Win the bell orchard: lure the warden onto the bell, strike between lures.
+const WIN_ORCHARD: Array = [
+	{"type": "throw_noise", "slot": 4}, {"type": "strike", "slot": 5},
+	{"type": "throw_noise", "slot": 4}, {"type": "strike", "slot": 5},
+	{"type": "strike", "slot": 5},
 ]
-## Slip along the orchard line to slot 8 and come out the far side.
-const SLIP_ORCHARD: Array = [
-	{"type": "move", "slot": 2}, {"type": "move", "slot": 3, "depth": 1}, "end",
-	{"type": "move", "slot": 4}, {"type": "move", "slot": 5}, "end",
-	{"type": "move", "slot": 6, "depth": 1}, {"type": "move", "slot": 7},
+## Win the maintenance hall: strike the front hound until both are down.
+const WIN_PATROL: Array = [
+	{"type": "strike", "slot": 4}, {"type": "strike", "slot": 4},
+	{"type": "strike", "slot": 4}, {"type": "strike", "slot": 4},
 ]
-const SLIP_PATROL: Array = [
-	{"type": "move", "slot": 2}, {"type": "move", "slot": 3}, "end",
-	{"type": "move", "slot": 4}, {"type": "move", "slot": 5}, "end",
-	{"type": "move", "slot": 6, "depth": 1}, {"type": "move", "slot": 7},
-]
+const TO_ORCHARD: Array = ["buy:noisemaker", "buy:noisemaker", "depart", "go:concourse", "go:platform"]
 
 
 static func by_name(trace_name: String) -> Array:
 	match trace_name:
 		"scavenge":
 			return SCAVENGE
-		"lure_home":
-			return LURE_HOME
 		"depot_loft":
-			return SCAVENGE + ["build:signal_loft:0"]
+			return SCAVENGE + ["build:signal_loft:0", "buy:torch", "buy:bandage", "buy:noisemaker", "buy:noisemaker"]
 		"map_loft":
-			return SCAVENGE + ["build:signal_loft:0", "depart", "go:concourse", "go:ticket_hall", "go:signal_box", "speaker"]
+			return SCAVENGE + ["build:signal_loft:0", "buy:crowbar", "depart", "go:concourse", "go:ticket_hall",
+				"search:crowbar", "go:signal_box", "speaker"]
 		"map_garden":
-			return SCAVENGE + ["build:rain_garden:0", "depart", "go:concourse", "go:flooded_track", "go:tunnel"]
+			return ["build:rain_garden:0", "depart", "go:concourse", "go:flooded_track", "go:tunnel"]
+		"creator":
+			return []
+		"lineman_orchard":
+			return ["create:electrician:reed_bodied:coppervein", "buy:noisemaker", "depart", "go:concourse", "go:platform", {"type": "pulse", "slot": 4}]
+		"orchard_fight":
+			return TO_ORCHARD + [{"type": "throw_noise", "slot": 4}]
 		"patrol_fight":
-			return ["depart", "go:concourse", "go:platform"] + SLIP_ORCHARD + ["go:patrol_hall", {"type": "move", "slot": 2}]
+			return TO_ORCHARD + WIN_ORCHARD + ["go:patrol_hall", {"type": "strike", "slot": 4}]
+		"selection":
+			return TO_ORCHARD + WIN_ORCHARD + ["go:patrol_hall"] + WIN_PATROL
 	return []
 
 
@@ -71,7 +74,13 @@ static func _command(campaign: Campaign, command: String) -> String:
 		"speaker": return campaign.trigger_speaker()
 		"bandage": return campaign.bandage()
 		"rest": return campaign.rest()
+		"torch": return campaign.light_torch()
+		"tonic": return campaign.drink_tonic()
+		"select": return campaign.open_selection()
 		"go": return campaign.go(parts[1])
+		"buy": return campaign.buy(parts[1])
+		"search": return campaign.search(parts[1] if parts.size() > 1 else "")
+		"drop": return campaign.drop(int(parts[1]))
 		"build": return campaign.build(parts[1], int(parts[2]))
 		"move": return campaign.move_structure(int(parts[1]), int(parts[2]))
 		"defer":
@@ -82,6 +91,8 @@ static func _command(campaign: Campaign, command: String) -> String:
 			campaign.break_away()
 		"choose":
 			return "" if campaign.choose(parts[1]) else "choice_refused"
+		"create":
+			return campaign.create_hero(campaign.hero.display_name, parts[1], parts[2], PackedStringArray(), parts[3])
 		_:
 			return "unknown_command"
 	return ""

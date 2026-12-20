@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "reed_bodied"
+kind = "body"
+display_name = "Reed-bodied"
+description = "Light and quick: +1 speed, but 2 less torso."
+points = 0
+effects = PackedStringArray("speed:1", "torso:-2")
+gear = PackedStringArray()
+skills = PackedStringArray()
+price = ""
+awakenings = PackedStringArray()

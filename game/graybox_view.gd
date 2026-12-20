@@ -2,8 +2,8 @@ extends Node2D
 ## Graybox view of the whole loop: depot, district map and side-view fights.
 ## Reads Campaign and forwards input to it. It never changes rules or randomness.
 ##
-## Fight controls: pick an action button (or its key), then click a slot. Space ends
-## the turn, B braces. Dev flags after "--": --trace=<name> (see DevTraces) and
+## Fight controls: pick an action button (or its key), then click a slot. Space
+## passes, B braces. Dev flags after "--": --trace=<name> (see DevTraces) and
 ## --shot=path.png save a screenshot and quit.
 
 const SLOT_W := 112.0
@@ -19,16 +19,25 @@ const COLOR_PROP := Color(0.6, 0.6, 0.6)
 
 const ACTION_KEYS := {
 	"move": KEY_M, "strike": KEY_S, "throw_noise": KEY_T, "guard": KEY_G,
-	"cast_sound": KEY_C, "shelter_swarm": KEY_L,
+	"cast_sound": KEY_C, "shelter_swarm": KEY_L, "arc": KEY_A, "hamstring": KEY_H,
 }
-const TARGETED := ["move", "strike", "throw_noise", "guard", "cast_sound", "shelter_swarm"]
+const TARGETED := ["move", "strike", "throw_noise", "guard", "cast_sound", "shelter_swarm", "arc", "stabilise", "hamstring", "pulse", "skip_stone"]
 const LABELS := {
 	"move": "Move [M]", "strike": "Strike [S]", "throw_noise": "Throw noise [T]",
 	"guard": "Guard ally [G]", "brace": "Brace [B]", "cast_sound": "Cast sound [C]",
 	"shelter_swarm": "Shelter swarm [L]", "plant_silence": "Plant silence [P]",
+	"arc": "Arc [A]", "stabilise": "Stabilise", "shove": "Shove", "hamstring": "Hamstring [H]",
+	"pulse": "Pulse metal", "recall": "Recall", "field_dressing": "Field dressing", "skip_stone": "Skip stone",
 }
 
 const SAVE_PATH := "user://campaign.json"
+const PROVISION_HELP := {
+	"torch": "Restores 2 light. In the dark, every fight is an ambush.",
+	"bandage": "Heals your worst part by 2 and pulls you back from Death's Door.",
+	"noisemaker": "Throw it in a fight to lure sound hunters.",
+	"crowbar": "Opens locked or jammed curios. Some crowbars break.",
+	"tonic": "Lowers Resonance by 3. Steadies you at strange machines.",
+}
 const ROOM_POS := {
 	"gate": Vector2(0, 420), "concourse": Vector2(140, 420), "ticket_hall": Vector2(140, 560),
 	"signal_box": Vector2(280, 560), "platform": Vector2(280, 280), "patrol_hall": Vector2(420, 280),
@@ -48,6 +57,7 @@ var _offer_panel: PanelContainer
 var _offer_box: VBoxContainer
 var _side: VBoxContainer
 var _shot_path := ""
+var _pick := {"origin": "electrician", "body": "ordinary", "bloodline": "coppervein", "traits": PackedStringArray()}
 
 
 func _ready() -> void:
@@ -111,7 +121,7 @@ func _rebuild_actions() -> void:
 			button.button_pressed = action == selected_action
 			button.pressed.connect(_on_action_button.bind(action))
 			_actions_box.add_child(button)
-		_add_button("End turn [Space]", _end_turn)
+		_add_button("Pass [Space]", _end_turn)
 		_add_button("Break away", _retreat)
 
 
@@ -128,7 +138,8 @@ func _rebuild_offer() -> void:
 	_offer_panel.visible = campaign.state == Campaign.STATE_OFFER
 	if not _offer_panel.visible:
 		return
-	_offer_box.add_child(_label("SYSTEM: Your conduct has been noted. Choose what you become.", 18))
+	_offer_box.add_child(_label("SYSTEM: Level %d milestone. Skill Selection." % campaign.milestone_level(), 18))
+	_offer_box.add_child(_label("Offered to anyone who has done what you have done. Choose one.", 13))
 	for choice: Dictionary in campaign.offer["choices"]:
 		var button := Button.new()
 		button.text = "%s\n\"%s\"\nCost: %s\nBecause: %s" % [
@@ -138,7 +149,7 @@ func _rebuild_offer() -> void:
 		button.pressed.connect(_choose.bind(str(choice["evolution_id"])))
 		_offer_box.add_child(button)
 	var defer_button := Button.new()
-	defer_button.text = "Defer: keep this offer for later"
+	defer_button.text = "Later: keep this selection open"
 	defer_button.pressed.connect(_defer)
 	_offer_box.add_child(defer_button)
 
@@ -176,16 +187,19 @@ func _refresh() -> void:
 		Campaign.STATE_DEPOT: "The tram depot",
 		Campaign.STATE_DISTRICT: "District: %s" % (campaign.expedition.room()["name"] if campaign.expedition else ""),
 		Campaign.STATE_FIGHT: "Fight",
-		Campaign.STATE_OFFER: "Evolution offer",
+		Campaign.STATE_OFFER: "Skill Selection",
 	}[campaign.state]
 	var line2 := message
 	if campaign.state == Campaign.STATE_FIGHT:
 		var enc := campaign.encounter
-		line2 = "Turn %d   Actions left %d   Noisemakers %d   Selected: %s (pick an action, then click a slot)   %s" % [
-			enc.turn, enc.actions_left, enc.noisemakers, LABELS.get(selected_action, selected_action), message]
+		line2 = "Round %d   Order: %s   Noisemakers %d   Selected: %s   %s" % [
+			enc.turn, " > ".join(enc.turn_order()), enc.noisemakers, LABELS.get(selected_action, selected_action), message]
 	elif campaign.expedition != null and campaign.state == Campaign.STATE_DISTRICT:
-		line2 = "Resonance %d   Pack: %s   %s" % [campaign.expedition.resonance, ", ".join(campaign.expedition.pack), message]
-	_status.text = "%s    %s\n%s" % [title, campaign.hero.display_name, line2]
+		var exp := campaign.expedition
+		line2 = "Light %d/%d%s   Resonance %d%s   %s" % [exp.light, Expedition.LIGHT_MAX, " (DARK)" if exp.is_dark() else "",
+			exp.resonance, " (DANGER)" if exp.resonance >= Expedition.RESONANCE_DANGER else "", message]
+	var hero := campaign.hero
+	_status.text = "%s    %s, level %d (%d xp to next)\n%s" % [title, hero.display_name, hero.level, hero.xp_to_next(), line2]
 	_rebuild_actions()
 	_rebuild_side()
 	_rebuild_offer()
@@ -198,9 +212,80 @@ func _rebuild_side() -> void:
 		child.queue_free()
 	match campaign.state:
 		Campaign.STATE_DEPOT:
-			_depot_controls()
+			if _creating():
+				_creator_controls()
+			else:
+				_depot_controls()
 		Campaign.STATE_DISTRICT:
 			_district_controls()
+
+
+func _creating() -> bool:
+	return campaign.hero_fresh and campaign.hero.origin_id == ""
+
+
+func _creator_controls() -> void:
+	var db := campaign.db
+	_side.add_child(_label("A new survivor. Everyone got the same System; what you were before still counts.", 13))
+	for kind in [CreationOption.KIND_ORIGIN, CreationOption.KIND_BODY, CreationOption.KIND_BLOODLINE]:
+		var row := HBoxContainer.new()
+		var title := Label.new()
+		title.text = kind.capitalize() + ":"
+		title.custom_minimum_size = Vector2(80, 0)
+		row.add_child(title)
+		for opt_id in db.options_of(kind):
+			var opt: CreationOption = db.options[opt_id]
+			var button := Button.new()
+			button.text = opt.display_name
+			button.toggle_mode = true
+			button.button_pressed = _pick[kind] == opt_id
+			button.tooltip_text = opt.description + ("\nPrice: " + opt.price if opt.price != "" else "")
+			button.pressed.connect(_pick_option.bind(kind, opt_id))
+			row.add_child(button)
+		_side.add_child(row)
+	var budget := Hero.TRAIT_BUDGET + (db.options[_pick["body"]] as CreationOption).points
+	var spent := 0
+	for t in _pick["traits"]:
+		spent += (db.options[t] as CreationOption).points
+	_side.add_child(_label("Traits: %d of %d points (bad traits give points back)" % [spent, budget], 13))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	for opt_id in db.options_of(CreationOption.KIND_TRAIT):
+		var opt: CreationOption = db.options[opt_id]
+		var button := Button.new()
+		button.text = "%s (%+d)" % [opt.display_name, -opt.points]
+		button.toggle_mode = true
+		button.button_pressed = _pick["traits"].has(opt_id)
+		button.tooltip_text = opt.description
+		button.pressed.connect(_toggle_trait.bind(opt_id))
+		grid.add_child(button)
+	_side.add_child(grid)
+	for kind in [CreationOption.KIND_ORIGIN, CreationOption.KIND_BODY, CreationOption.KIND_BLOODLINE]:
+		var opt: CreationOption = db.options[_pick[kind]]
+		_side.add_child(_label("%s: %s%s" % [opt.display_name, opt.description, ("  Price: " + opt.price) if opt.price != "" else ""], 12))
+	var problem := Hero.validate_build(db, _pick["origin"], _pick["body"], _pick["traits"], _pick["bloodline"])
+	_side_button(">> Begin as this survivor" if problem == "" else "Can't begin: %s" % problem, _begin, problem == "", "")
+
+
+func _pick_option(kind: String, opt_id: String) -> void:
+	_pick[kind] = opt_id
+	_refresh()
+
+
+func _toggle_trait(opt_id: String) -> void:
+	var traits: PackedStringArray = _pick["traits"]
+	if traits.has(opt_id):
+		traits.remove_at(traits.find(opt_id))
+	else:
+		traits.append(opt_id)
+	_pick["traits"] = traits
+	_refresh()
+
+
+func _begin() -> void:
+	var problem := campaign.create_hero(campaign.hero.display_name, _pick["origin"], _pick["body"], _pick["traits"], _pick["bloodline"])
+	message = "Can't: %s" % problem if problem != "" else ""
+	_refresh()
 
 
 func _depot_controls() -> void:
@@ -218,10 +303,24 @@ func _depot_controls() -> void:
 		if plot != Settlement.POWERED_PLOT:
 			_side_button("Move %s onto power" % st.def(st.plots[plot]).display_name, _depot_call.bind("move", "", plot), true, "")
 		_side_button("Reclaim %s (+%d)" % [st.def(st.plots[plot]).display_name, st.def(st.plots[plot]).cost - 1], _depot_call.bind("reclaim", "", plot), true, "")
-	_side.add_child(_label("Pack: %s" % ", ".join(campaign.prep_pack), 13))
-	_side_button("Pack: 2 noisemakers + bandage", _set_pack.bind(PackedStringArray(["bandage", "noisemaker", "noisemaker"])), true, "3 free slots for salvage")
-	_side_button("Pack: 2 bandages", _set_pack.bind(PackedStringArray(["bandage", "bandage"])), true, "4 free slots for salvage")
-	_side_button("Pack light: nothing", _set_pack.bind(PackedStringArray()), true, "6 free slots for salvage")
+	_side.add_child(_label("Provisioner (unused provisions are lost on return):", 13))
+	for item: String in Settlement.PRICES:
+		var row := HBoxContainer.new()
+		var have := int(campaign.provisions.get(item, 0))
+		var buy := Button.new()
+		buy.text = "Buy %s (%d)  x%d" % [Inventory.NAMES[item], Settlement.PRICES[item], have]
+		buy.disabled = st.salvage < int(Settlement.PRICES[item])
+		buy.tooltip_text = PROVISION_HELP[item]
+		buy.pressed.connect(_buy.bind(item, true))
+		row.add_child(buy)
+		var back := Button.new()
+		back.text = "-"
+		back.disabled = have == 0
+		back.pressed.connect(_buy.bind(item, false))
+		row.add_child(back)
+		_side.add_child(row)
+	if not campaign.offer.is_empty():
+		_side_button("Open Skill Selection", _open_selection, true, "")
 	_side_button("Rest (heal all wounds, free)", _depot_call.bind("rest", "", 0), true, "")
 	_side_button("Save", _save, true, "")
 	_side_button("Load", _load, FileAccess.file_exists(SAVE_PATH), "")
@@ -244,8 +343,24 @@ func _district_controls() -> void:
 		_side_button("Unchain the gate to the concourse", _district_call.bind("unchain", ""), true, "")
 	if exp.room_id == "signal_box" and exp.effects.has("divert_patrol") and not exp.speaker_used:
 		_side_button("Signal Loft: trigger the distant speaker", _district_call.bind("speaker", ""), true, "Draws the Maintenance Hall patrol away")
-	if exp.count(Expedition.ITEM_BANDAGE) > 0:
+	var curio := campaign.district.curio_of(exp.room_id)
+	if not curio.is_empty():
+		_side_button("Search the %s bare-handed" % str(curio["name"]).to_lower(), _district_call.bind("search", ""), true, "")
+		var helper := str(curio.get("with", ""))
+		if helper != "":
+			_side_button("Use a %s on it" % Inventory.NAMES[helper].to_lower(), _district_call.bind("search", helper), exp.count(helper) > 0, "")
+	if exp.count(Inventory.BANDAGE) > 0:
 		_side_button("Use a bandage", _district_call.bind("bandage", ""), true, "")
+	if exp.count(Inventory.TORCH) > 0 and exp.light < Expedition.LIGHT_MAX:
+		_side_button("Light a torch", _district_call.bind("torch", ""), true, "")
+	if exp.count(Inventory.TONIC) > 0 and exp.resonance > 0:
+		_side_button("Drink a static tonic", _district_call.bind("tonic", ""), true, "")
+	if not campaign.offer.is_empty():
+		_side_button("Open Skill Selection", _open_selection, true, "")
+	if exp.pack.is_full():
+		for i in exp.pack.slots.size():
+			var slot: Dictionary = exp.pack.slots[i]
+			_side_button("Drop %s x%d" % [Inventory.NAMES[slot["item"]], slot["n"]], _drop.bind(i), true, "Pack full: drop a stack to make room")
 	if exp.room_id == District.ENTRY:
 		_side_button("<< Go home", _district_call.bind("home", ""), true, "")
 
@@ -281,14 +396,29 @@ func _district_call(what: String, room_id: String) -> void:
 		"unchain": problem = campaign.unchain_shortcut()
 		"speaker": problem = campaign.trigger_speaker()
 		"bandage": problem = campaign.bandage()
+		"search": problem = campaign.search(room_id)
+		"torch": problem = campaign.light_torch()
+		"tonic": problem = campaign.drink_tonic()
 		"home": problem = campaign.go_home()
 	message = "Can't: %s" % problem if problem != "" else ""
 	selected_action = "move"
 	_refresh()
 
 
-func _set_pack(items: PackedStringArray) -> void:
-	campaign.set_pack(items)
+func _buy(item: String, buying: bool) -> void:
+	var problem := campaign.buy(item) if buying else campaign.unbuy(item)
+	message = "Can't: %s" % problem if problem != "" else ""
+	_refresh()
+
+
+func _open_selection() -> void:
+	campaign.open_selection()
+	_refresh()
+
+
+func _drop(index: int) -> void:
+	var problem := campaign.drop(index)
+	message = "Can't: %s" % problem if problem != "" else ""
 	_refresh()
 
 
@@ -308,7 +438,22 @@ func _load() -> void:
 
 
 func _debug_text() -> String:
-	var lines: PackedStringArray = ["[b]%s[/b]" % campaign.hero.display_name]
+	var hero := campaign.hero
+	var db := campaign.db
+	var lines: PackedStringArray = ["[b]%s[/b]  level %d, %d xp" % [hero.display_name, hero.level, hero.xp]]
+	if hero.origin_id != "":
+		lines.append("%s, %s. %s line %d/%d%s" % [db.options[hero.origin_id].display_name, db.options[hero.body_id].display_name,
+			db.options[hero.bloodline_id].display_name, hero.line_points, Hero.LINE_THRESHOLD,
+			(": " + hero.awakening_name(db)) if hero.awakening != "" else ""])
+		var skills: PackedStringArray = []
+		for skill in ContentDB.SKILLS:
+			skills.append("%s %d" % [skill.replace("_", " "), hero.skill_rank(skill)])
+		lines.append("Skills: " + ", ".join(skills))
+		if not hero.traits.is_empty():
+			var names: PackedStringArray = []
+			for t in hero.traits:
+				names.append(db.options[t].display_name)
+			lines.append("Traits: " + ", ".join(names))
 	for part_id: String in campaign.hero.body.parts:
 		var part: BodyPart = campaign.hero.body.parts[part_id]
 		lines.append("  %s %d/%d %s" % [part_id, part.hp, part.max_hp, " ".join(part.wounds)])
@@ -318,7 +463,7 @@ func _debug_text() -> String:
 		lines.append("[b]Intents[/b]")
 		for actor_id: String in campaign.encounter.intents:
 			var intent: Intent = campaign.encounter.intents[actor_id]
-			lines.append("  %s: %s slot %d, %s (%d dmg)" % [actor_id, intent.kind, intent.target_slot + 1, intent.target_part, intent.damage])
+			lines.append("  %s: %s %s, %s (%d dmg)" % [actor_id, intent.kind, _slot_name(intent.target_slot), intent.target_part, intent.damage])
 	lines.append("[b]Evidence[/b]")
 	for key: String in campaign.hero.evidence.snapshot():
 		lines.append("  %s = %d" % [key, campaign.hero.evidence.total(key)])
@@ -337,7 +482,8 @@ func _draw() -> void:
 		_draw_map()
 		return
 	if campaign.state == Campaign.STATE_DEPOT:
-		_draw_depot()
+		if not _creating():
+			_draw_depot()
 		return
 	if campaign.state != Campaign.STATE_FIGHT:
 		return
@@ -350,9 +496,13 @@ func _draw() -> void:
 				fill = Color(0.2, 0.25, 0.35)
 			draw_rect(rect, fill)
 			draw_rect(rect, Color(0.3, 0.32, 0.36), false, 1.0)
-		draw_string(_font, Vector2(LINE_X + slot * SLOT_W + 46, FRONT_Y + CELL_H + 22), str(slot + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.6, 0.6))
+		draw_string(_font, Vector2(LINE_X + slot * SLOT_W + 30, FRONT_Y + CELL_H + 22), _slot_name(slot), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.6, 0.6))
 		if slot == enc.echo_slot():
 			draw_string(_font, Vector2(LINE_X + slot * SLOT_W + 8, BACK_Y - 8), "echo", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.7, 0.9, 1.0))
+	var mid := LINE_X + 4 * SLOT_W
+	draw_line(Vector2(mid, BACK_Y - 20), Vector2(mid, FRONT_Y + CELL_H + 30), Color(0.8, 0.8, 0.8), 2.0)
+	draw_string(_font, Vector2(LINE_X, FRONT_Y + CELL_H + 48), "YOUR SIDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, COLOR_HERO)
+	draw_string(_font, Vector2(mid + 8, FRONT_Y + CELL_H + 48), "THEIR SIDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, COLOR_ENEMY)
 	for prop_id: String in enc.props:
 		var prop: Prop = enc.props[prop_id]
 		_draw_occupant(prop.slot, prop.depth, COLOR_PROP, prop.kind, "struck %d" % int(prop.state.get("struck", 0)))
@@ -364,6 +514,10 @@ func _draw() -> void:
 		var detail := _hp_summary(c)
 		if c.id == enc.hero_id and enc.sheltered_id() != "":
 			detail += "  carrying light"
+		if c.id == enc.hero_id and enc.at_deaths_door():
+			detail += "  DEATH'S DOOR"
+		if not c.bleeding.is_empty():
+			detail += "  bleeding"
 		_draw_occupant(c.slot, c.depth, color, c.kind, detail)
 	for actor_id: String in enc.intents:
 		_draw_intent(enc, enc.intents[actor_id])
@@ -385,6 +539,7 @@ func _draw_depot() -> void:
 	var effects := st.powered_effects()
 	var next := "Next expedition: %s" % ("no field effect" if effects.is_empty() else st.def(st.plots[Settlement.POWERED_PLOT]).description)
 	draw_multiline_string(_font, Vector2(400, 300), next, HORIZONTAL_ALIGNMENT_LEFT, 540, 13, -1, Color(0.85, 0.85, 0.85))
+	_draw_pack(campaign.prep_pack(), Vector2(400, 480))
 	if not st.memorial.is_empty():
 		var names: PackedStringArray = []
 		for entry: Dictionary in st.memorial:
@@ -416,8 +571,26 @@ func _draw_map() -> void:
 		draw_rect(Rect2(pos - Vector2(55, 22), Vector2(110, 44)), fill)
 		draw_string(_font, pos + Vector2(-52, -4), str(campaign.district.room(room_id)["name"]).left(16), HORIZONTAL_ALIGNMENT_LEFT, 106, 11, Color.WHITE)
 		var loot := campaign.district.salvage_left(room_id)
+		var notes: PackedStringArray = []
 		if loot > 0:
-			draw_string(_font, pos + Vector2(-52, 14), "salvage %d" % loot, HORIZONTAL_ALIGNMENT_LEFT, 106, 11, Color(0.9, 0.8, 0.5))
+			notes.append("salvage %d" % loot)
+		if not campaign.district.curio_of(room_id).is_empty():
+			notes.append("curio")
+		if not notes.is_empty():
+			draw_string(_font, pos + Vector2(-52, 14), "  ".join(notes), HORIZONTAL_ALIGNMENT_LEFT, 106, 11, Color(0.9, 0.8, 0.5))
+	_draw_pack(exp.pack, Vector2(330, 630))
+
+
+func _draw_pack(pack: Inventory, at: Vector2) -> void:
+	draw_string(_font, at + Vector2(0, -8), "Pack", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	for i in pack.capacity:
+		var rect := Rect2(at + Vector2(i * 72, 0), Vector2(66, 50))
+		draw_rect(rect, Color(0.18, 0.19, 0.22))
+		draw_rect(rect, Color(0.4, 0.4, 0.45), false, 1.0)
+		if i < pack.slots.size():
+			var slot: Dictionary = pack.slots[i]
+			draw_string(_font, rect.position + Vector2(4, 18), Inventory.NAMES[slot["item"]], HORIZONTAL_ALIGNMENT_LEFT, 60, 11, Color.WHITE)
+			draw_string(_font, rect.position + Vector2(4, 40), "%d/%d" % [slot["n"], Inventory.stack_of(slot["item"])], HORIZONTAL_ALIGNMENT_LEFT, 60, 12, Color(0.9, 0.8, 0.5))
 
 
 func _draw_occupant(slot: int, depth: int, color: Color, title: String, detail: String) -> void:
@@ -444,6 +617,12 @@ func _hp_summary(c: Combatant) -> String:
 		return "torso %d" % c.body.part("torso").hp
 	var first: BodyPart = c.body.parts.values()[0]
 	return "%s %d" % [first.id, first.hp]
+
+
+func _slot_name(slot: int) -> String:
+	if Encounter.on_hero_side(slot):
+		return "rank %d" % Encounter.hero_rank(slot)
+	return "their %d" % Encounter.enemy_rank(slot)
 
 
 func _cell_rect(slot: int, depth: int) -> Rect2:

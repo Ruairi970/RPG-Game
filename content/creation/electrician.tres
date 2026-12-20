@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "electrician"
+kind = "origin"
+display_name = "Electrician"
+description = "Before the System you kept the trams running. In a fight you can arc current from a live line into one enemy at any rank, once."
+points = 0
+effects = PackedStringArray("verb:arc", "safe_cables")
+gear = PackedStringArray("torch:1")
+skills = PackedStringArray("mechanics:3")
+price = ""
+awakenings = PackedStringArray()
+aspects = PackedStringArray("craft", "learned", "wild")

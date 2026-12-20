@@ -1,27 +1,24 @@
 class_name Traces
 extends RefCounted
 ## Scripted action traces for the bell orchard. Each entry is an action
-## dictionary, or "end" to end the turn.
+## dictionary (one per round), or "end" to pass a round.
+## Layout: hero slot 2, moths slot 3, bell slot 4 (back), warden slot 5.
 
 const LURE: Array = [
-	{"type": "throw_noise", "slot": 5}, {"type": "brace"}, "end",
-	{"type": "brace"}, "end",
+	{"type": "throw_noise", "slot": 4}, {"type": "brace"},
 ]
 const PROTECT: Array = [
-	{"type": "move", "slot": 2}, {"type": "guard", "slot": 3}, "end",
+	{"type": "guard", "slot": 3},
 ]
 const BOTH: Array = [
-	{"type": "throw_noise", "slot": 5}, {"type": "brace"}, "end",
-	{"type": "move", "slot": 2}, {"type": "guard", "slot": 3}, "end",
+	{"type": "throw_noise", "slot": 4}, {"type": "guard", "slot": 3},
 ]
 const NEITHER: Array = [
-	{"type": "brace"}, "end",
-	{"type": "brace"}, "end",
+	{"type": "brace"}, {"type": "brace"},
 ]
 ## Repeats the same lure twice in one fight. Must not count twice.
 const LURE_TWICE: Array = [
-	{"type": "throw_noise", "slot": 5}, {"type": "brace"}, "end",
-	{"type": "throw_noise", "slot": 5}, {"type": "brace"}, "end",
+	{"type": "throw_noise", "slot": 4}, {"type": "throw_noise", "slot": 4},
 ]
 
 

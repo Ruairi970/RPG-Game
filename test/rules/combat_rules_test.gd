@@ -21,13 +21,13 @@ func test_intents_are_telegraphed_before_they_resolve() -> void:
 
 func test_sound_hunters_reaim_at_player_noise() -> void:
 	var enc := Scenarios.bell_orchard("e", 1)
-	enc.act({"type": "throw_noise", "slot": 5})
-	var intent := enc.intent_of("warden")
-	assert_int(intent.target_slot).is_equal(5)
-	assert_str(intent.cause).is_equal(Intent.CAUSE_PLAYER_NOISE)
-	enc.end_turn()
-	assert_int(enc.deeds.of_type("lured_strike").size()).is_equal(1)
+	enc.act({"type": "throw_noise", "slot": 4})
+	var lured := enc.deeds.of_type("lured_strike")
+	assert_int(lured.size()).is_equal(1)
+	assert_str(lured[0]["target"]).is_equal("bell")
 	assert_int((enc.combatants["moths"] as Combatant).body.part("swarm").hp).is_equal(3)
+	# The lure is spent: the warden's next shown attack goes back to the light.
+	assert_int(enc.intent_of("warden").target_slot).is_equal(3)
 
 
 func test_guarding_takes_the_hit_and_records_an_interception() -> void:
@@ -40,43 +40,83 @@ func test_guarding_takes_the_hit_and_records_an_interception() -> void:
 
 func test_brace_halves_the_next_hit() -> void:
 	var enc := Scenarios.bell_orchard("e", 1)
-	(enc.combatants["moths"] as Combatant).body.part("swarm").hp = 0  # no warm light
-	enc.combatants.erase("moths")
-	enc.line.remove("moths")
-	enc.end_turn()  # re-plan onto the hero
-	enc.act({"type": "brace"})
-	enc.end_turn()
-	assert_int(enc.hero().body.part("torso").hp).is_equal(8 - 1)
+	enc.act({"type": "guard", "slot": 3})  # take the first hit for the moths: 8 -> 5
+	enc.act({"type": "brace"})  # the warden still aims at slot 3, where the hero now stands
+	assert_int(enc.hero().body.part("torso").hp).is_equal(5 - 1)
 
 
-func test_two_actions_per_turn() -> void:
+func test_one_action_per_round_in_speed_order() -> void:
 	var enc := Scenarios.bell_orchard("e", 1)
+	assert_array(Array(enc.turn_order())).is_equal(["hero", "warden"])
+	assert_bool(enc.is_hero_turn()).is_true()
 	assert_bool(enc.act({"type": "brace"})["ok"]).is_true()
-	assert_bool(enc.act({"type": "brace"})["ok"]).is_true()
-	assert_str(enc.act({"type": "brace"})["reason"]).is_equal("no_actions_left")
+	# The warden has acted and it is the hero's turn again, in round 2.
+	assert_int(enc.turn).is_equal(2)
+	assert_bool(enc.is_hero_turn()).is_true()
+
+
+func test_faster_enemies_act_before_the_hero_after_round_one() -> void:
+	var enc := Scenarios.patrol_hall("p", 1)
+	assert_bool(enc.is_hero_turn()).is_true()  # round 1: you see them coming
+	assert_array(Array(enc.turn_order())).is_equal(["hero", "hound_a", "hound_b"])
+	enc.act({"type": "brace"})
+	assert_array(Array(enc.turn_order())).is_equal(["hound_a", "hound_b", "hero"])
+
+
+func test_ambush_puts_the_hero_last_in_round_one() -> void:
+	var enc := Scenarios.bell_orchard("e", 1, false, null, {"ambush": true})
+	# The warden already struck the moths before the hero could act.
+	assert_int((enc.combatants["moths"] as Combatant).body.part("swarm").hp).is_equal(0)
+	assert_bool(enc.is_hero_turn()).is_true()
+
+
+func test_hounds_bleed_the_part_they_bite() -> void:
+	var enc := Scenarios.patrol_hall("p", 1)
+	enc.end_turn()  # round 1: both hounds bite leg_l, then it bleeds
 	enc.end_turn()
-	assert_int(enc.actions_left).is_equal(Encounter.ACTIONS_PER_TURN)
+	var hero := enc.hero()
+	assert_int(enc.deeds.of_type("bled").size()).is_greater(0)
+	assert_int(hero.body.part("leg_l").hp).is_less(3)
 
 
 func test_moves_are_one_slot_and_need_a_working_leg() -> void:
 	var enc := Scenarios.bell_orchard("e", 1)
-	assert_str(enc.act({"type": "move", "slot": 3})["reason"]).is_equal("out_of_reach")
+	assert_str(enc.act({"type": "move", "slot": 0})["reason"]).is_equal("out_of_reach")
 	var body := enc.hero().body
 	body.take_damage("leg_l", 99)
-	assert_bool(enc.act({"type": "move", "slot": 0})["ok"]).is_true()  # one leg still works
+	assert_bool(enc.act({"type": "move", "slot": 1})["ok"]).is_true()  # one leg still works
 	body.take_damage("leg_r", 99)
-	assert_str(enc.act({"type": "move", "slot": 1})["reason"]).is_equal("cannot_walk")
+	assert_str(enc.act({"type": "move", "slot": 0})["reason"]).is_equal("cannot_walk")
 	assert_bool(body.part("leg_r").wounds.has("crippled")).is_true()
 
 
 func test_aimed_strikes_damage_the_chosen_part() -> void:
 	var enc := Scenarios.bell_orchard("e", 1)
 	var warden: Combatant = enc.combatants["warden"]
-	enc.hero().slot = 5
-	enc.line.move("hero", 5, CombatLine.FRONT)
-	assert_bool(enc.act({"type": "strike", "slot": 6, "part": "leg_l"})["ok"]).is_true()
-	assert_int(warden.body.part("leg_l").hp).is_equal(3)
-	assert_int(warden.body.part("torso").hp).is_equal(10)
+	assert_bool(enc.act({"type": "strike", "slot": 5, "part": "leg_l"})["ok"]).is_true()
+	assert_int(warden.body.part("leg_l").hp).is_equal(2)
+	assert_int(warden.body.part("torso").hp).is_equal(6)
+
+
+func test_strikes_need_the_right_ranks() -> void:
+	var enc := Scenarios.bell_orchard("e", 1)
+	assert_str(enc.act({"type": "strike", "slot": 6})["reason"]).is_equal("out_of_reach")  # their rank 3
+	enc.act({"type": "move", "slot": 1})  # your rank 3
+	assert_str(enc.act({"type": "strike", "slot": 5})["reason"]).is_equal("wrong_rank")
+
+
+func test_nobody_crosses_to_the_other_side() -> void:
+	var enc := Scenarios.patrol_hall("p", 1)
+	enc.act({"type": "move", "slot": 3})
+	assert_str(enc.act({"type": "move", "slot": 4})["reason"]).is_equal("enemy_side")
+
+
+func test_enemies_step_forward_when_the_front_one_falls() -> void:
+	var enc := Scenarios.patrol_hall("p", 1)
+	(enc.combatants["hound_a"] as Combatant).body.part("torso").hp = 2
+	enc.act({"type": "strike", "slot": 4})
+	assert_bool((enc.combatants["hound_a"] as Combatant).is_alive()).is_false()
+	assert_int((enc.combatants["hound_b"] as Combatant).slot).is_equal(4)
 
 
 func test_losing_a_vital_part_is_death() -> void:
@@ -87,12 +127,15 @@ func test_losing_a_vital_part_is_death() -> void:
 	assert_bool(body.is_dead()).is_true()
 
 
-func test_hero_death_ends_the_encounter_in_defeat() -> void:
+func test_deaths_door_then_death() -> void:
 	var enc := Scenarios.bell_orchard("e", 1)
 	enc.hero().body.part("torso").hp = 1
-	enc.act({"type": "move", "slot": 2})
-	enc.act({"type": "guard", "slot": 3})
-	enc.end_turn()
+	enc.act({"type": "guard", "slot": 3})  # the warden's 3 would destroy the torso
+	assert_bool(enc.at_deaths_door()).is_true()
+	assert_int(enc.hero().body.part("torso").hp).is_equal(1)
+	assert_str(enc.outcome).is_equal(Encounter.OUTCOME_ONGOING)
+	assert_int(enc.deeds.of_type("deaths_door").size()).is_equal(1)
+	enc.act({"type": "brace"})  # still in the warden's path: the next vital blow kills
 	assert_str(enc.outcome).is_equal(Encounter.OUTCOME_DEFEAT)
 	assert_str(enc.act({"type": "brace"})["reason"]).is_equal("encounter_over")
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tram_driver"
+kind = "origin"
+display_name = "Tram driver"
+description = "You know every tunnel. Chained gates open from either side for you, you carry more light, and you can shove the front enemy back a rank."
+points = 0
+effects = PackedStringArray("verb:shove", "shortcut_both_ways", "light:1")
+gear = PackedStringArray()
+skills = PackedStringArray("throwing:3")
+price = ""
+awakenings = PackedStringArray()
+aspects = PackedStringArray("craft", "learned", "martial")

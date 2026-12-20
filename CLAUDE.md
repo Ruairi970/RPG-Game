@@ -1,52 +1,72 @@
 # CLAUDE.md
 
 ## The game
-An original turn-based expedition RPG in 2D side view. One customisable survivor on modern Earth, just
-after the System integrated everyone and broke the world. The hero explores a district of rooms and
-corridors, fights on a side-view line using that spot's props and hazards, decides when to retreat, and
-comes home to a tram-depot settlement they build. The hero can die; the bloodline carries on.
-Powers are earned from recorded deeds, never picked from a draft.
+An original turn-based survival RPG in isometric 2.5D. One customisable survivor on modern Earth, just
+after the System integrated everyone and broke the world. Like Elijah's start in Path of Dragons, the
+survivor finds a place of power on an island close to the mainland, claims it and grows it into a hub
+that others come to; the hub boosts
+cultivation and has to be defended. From the hub they explore hand-built Earth sites on a tile grid,
+fight turn by turn with positions, line of sight, terrain and body parts, salvage and craft, and come
+home. The hero can die; the bloodline and the hub carry on. Big powers arrive only at milestone levels
+and trace to recorded deeds. The hero is no chosen saviour: everyone got the same System and the same
+potential. Grit, determination and some luck make the difference.
 Pitch: "Everyone is unique, and your actions shape what you become."
 Creative director: Ruairi. Their latest message overrides anything here.
 
-## References (take structure, never content)
-- Darkest Dungeon: expedition loop, side-view turn-based combat, ink-heavy art.
-- Caves of Qud, Cataclysm: Dark Days Ahead: body parts, mutations and thresholds, point-buy traits,
-  skills that grow by use, wounds on body parts.
-- Path of Dragons, Primal Hunter, Chrysalis: how the System notices and rewards individual conduct.
+## References (take structure and feel, never content)
+- Caves of Qud, Cataclysm: Dark Days Ahead (functionally the gold standard, Ruairi 2026-12-20): grid
+  movement and line of sight, body parts and wounds, mutations and thresholds, point-buy traits, skills
+  by use, salvage and crafting, item and terrain interactions. Not their ASCII look or steep start.
+- Octopath Traveler's HD-2D feel, less cartoony: pixel-art sprites in a lit 3D isometric world, depth of
+  field, warm light and bloom. Original art only.
+- Ruairi's progression brief (summarises Path of Dragons through Book 5), Path of Dragons, Primal
+  Hunter, Chrysalis: levels from what you do, classes earned by deeds, cultivation, a hub/grove that
+  grows, big upgrades only at milestone levels.
+- Darkest Dungeon (earlier reference, now minor): provisions, stacked inventory, light and dread.
 
 ## Pillars (ranked; cut from the bottom)
 1. Who you become is earned. Every power traces to a deed or exposure the player remembers and enables
    a tactic that was impossible before. A bigger number is never a branch.
 2. One survivor, real stakes. Death is possible. Pressure comes from wounds, supplies, Resonance and
-   the survivors at home; the bloodline and settlement outlive the hero.
-3. Fights are puzzles with teeth. Deterministic turns, telegraphed enemy intent, positions on the
-   line, body parts and props matter more than stats. No unpredictable hit rolls; no stun-locks.
-4. Home is a decision. Settlement layout and power visibly change the next expedition.
-5. A recognisable world, rewritten. Real modern places with new System rules, taught through play.
+   the people at the hub; the bloodline and the hub outlive the hero.
+3. Fights are puzzles with teeth. Turn-based on a grid and deterministic: every enemy shows what it
+   will do and where, and positions, line of sight, terrain, body parts and items matter more than stats.
+   No hit rolls; no stun-locks.
+4. The hub is a decision. What you build, where, and who you shelter visibly changes the next outing.
+5. Deep but readable. Qud and Cataclysm depth, taught through play: every tile, status and option
+   explains itself on hover, and the first hour asks for nothing a newcomer must look up.
+6. A recognisable world, rewritten. Real modern places with new System rules.
 
-## Growth layers (keep them distinct)
-Skills by use unlock techniques. Mutations change the body. Thresholds change identity. Evolutions
-from deeds change tactics. An upgrade that fits none of these is cut.
+## Growth layers (keep them distinct; see docs/design/progression.md)
+Ruairi pivoted growth to his progression brief on 2026-12-20. Origins give Aspects, Aspects open an
+archetype with a start action. Five attributes (S, D, C, E, R) grow by allocation and later by class.
+Levels come from resolved sites (100 XP each, cap 12). Classes are earned by recorded deeds at the
+level 5 gate. Cultivation (Body, Mind, Soul, Core) changes how existing power works. Specialisation at
+9 and evolution of an existing action at 12. Bloodlines, skills by use, traits and wounds stay as their
+own layers. An upgrade that fits none of these is cut.
 
 ## Non-goals (until Ruairi says otherwise)
-Deckbuilding, party rosters, node-map ladders, procedural level layouts, top-down or isometric views,
-real-time combat, hunger/thirst/temperature upkeep, multiplayer, monetisation, percentage-bonus
-progression. Heir/succession UI is postponed: reserve data fields only.
+Deckbuilding, party rosters (one main character, Ruairi 2026-12-19), node-map ladders, procedural level
+layouts (hand-built sites for now), side or top-down views (isometric 2.5D, Ruairi 2026-12-20),
+real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20), multiplayer,
+monetisation, percentage-bonus progression. Heir/succession UI is postponed: reserve data fields only.
 
 ## Where things are
 - docs/STATE.md        current milestone, last verified checkpoint, next action (read every session; keep < 60 lines)
-- docs/design/         combat.md, growth.md, milestones.md, plugins.md, milestone-kickoff-prompt.md
-                       (later: loop.md, bloodlines.md, settlement.md, art-audio.md)
+- docs/design/         milestones.md, progression.md, tactics.md, hub.md, art-direction.md, bloodlines.md,
+                       plugins.md (combat.md, growth.md, loop.md describe the retired side-view build)
 - Full pre-production pitch: Ruairi's "RPG pre-production direction" doc (ask Ruairi for access)
 - docs/decisions.md    one line per decision: date, decision, reason, evidence path
 - docs/research-log.md dependency and tool research: source, version, licence, risk, decision
 - docs/evidence/       playtest notes, captures, test reports (never invented)
 
 ## Architecture rules
-- Godot 4 (pinned version in docs/decisions.md), typed GDScript, 2D side view.
-- rules/ is a scene-free core: line and slots, body parts, actions, intents, evidence, mutations,
-  offers, saves. Presentation reads results and never changes rules or randomness.
+- Godot 4 (pinned version in docs/decisions.md), typed GDScript. Isometric 2.5D: a 3D world with an
+  angled camera and pixel-art Sprite3D billboards (HD-2D style).
+- rules/ is a scene-free core: grid, line of sight, timeline, intents, body parts, actions, journal,
+  progression, saves. Presentation reads results and never changes rules or randomness.
+- The old side-view rules (rules/combat, rules/expedition, game/) stay runnable until the grid build
+  replaces them; do not extend them.
 - Content is Resources with stable string IDs, validated on load and in tests.
 - Separate seeded RNG streams: encounters, loot, mutations, offers, cosmetics.
 - Saves: versioned JSON split into hero, lineage, settlement, expedition, settings. Never overwrite a

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "paramedic"
+kind = "origin"
+display_name = "Paramedic"
+description = "You still carry your kit. Once a fight you can stabilise yourself or an ally next to you: heal 2 and pull back from Death's Door."
+points = 0
+effects = PackedStringArray("verb:stabilise")
+gear = PackedStringArray("bandage:2")
+skills = PackedStringArray("first_aid:3")
+price = ""
+awakenings = PackedStringArray()
+aspects = PackedStringArray("wild", "learned", "martial")

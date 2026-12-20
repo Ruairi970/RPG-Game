@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "night_blind"
+kind = "trait"
+display_name = "Night-blind"
+description = "You start every expedition with 1 less light."
+points = -1
+effects = PackedStringArray("light:-1")
+gear = PackedStringArray()
+skills = PackedStringArray()
+price = ""
+awakenings = PackedStringArray()

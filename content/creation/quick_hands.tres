@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "quick_hands"
+kind = "trait"
+display_name = "Quick hands"
+description = "+1 speed."
+points = 2
+effects = PackedStringArray("speed:1")
+gear = PackedStringArray()
+skills = PackedStringArray()
+price = ""
+awakenings = PackedStringArray()
