@@ -1,0 +1,706 @@
+class_name Zone
+extends RefCounted
+## One map of the world: its grid, the entities on it, the world clock and an energy
+## timeline (Caves of Qud's quickness and move speed, with no random jitter).
+## The hero wins ties, then the order things arrived in.
+
+const TICKS_PER_TURN := 1000
+const TURNS_PER_DAY := 1440
+const ACTION_COST := 1000
+const STEP_COST_BASE := 100000
+const THROW_RANGE := 5
+const MAX_THROW_WEIGHT := 5
+const CARRIED := Vector2i(-1, -1)  # where a carried item is: in someone's Inventory
+const NO_LURE := Vector2i(-1, -1)
+const SIGHT_RADIUS := 8  # how far creatures notice others, in tiles
+
+var id := ""
+var grid: TileGrid
+var entities: Dictionary = {}  # id -> Entity, insertion order
+var hero_id := ""
+var now := 0  # ticks
+var next_at: Dictionary = {}  # entity id -> ticks
+var arrival: Dictionary = {}  # entity id -> int
+var deeds := DeedLog.new()
+var lure := NO_LURE  # the last noise that sound hunters go to
+var db: ContentDB  # content; not saved
+var hero_data: Hero  # the hero behind hero_id, paid experience for kills; not saved
+var _arrivals := 0
+
+
+## The hero as an entity: the Hero's own body, quickness 25 x speed and fists that hit
+## for the derived strike (PV 1, max 3). Critical condition guards the first killing blow.
+static func hero_entity(hero: Hero, content: ContentDB, entity_id := "hero") -> Entity:
+	var e := content.blueprints.spawn("survivor", entity_id)
+	var d := hero.derived(content)
+	(e.get_part("Anatomy") as Anatomy).body = hero.body
+	(e.get_part("Speed") as Speed).quickness = 25 * int(d["speed"])
+	var fists := PartRegistry.create("MeleeWeapon") as MeleeWeapon
+	fists.name = "Fists"
+	fists.damage = int(d["strike"])
+	fists.pv = 1
+	fists.max_pv = 3
+	e.add_part(fists)
+	e.add_part(PartRegistry.create("CriticalCondition"))
+	e.add_part(SystemPowers.from_hero(hero, content))
+	return e
+
+
+## Places an entity. Fails on a tile that blocks movement, or one a solid thing holds.
+func add(e: Entity, at: Vector2i, is_hero := false) -> bool:
+	if entities.has(e.id) or grid.blocks_move(at) or not grid.in_bounds(at):
+		return false
+	var physics := e.get_part("Physics") as Physics
+	if physics != null and physics.solid and blocker(at) != "":
+		return false
+	e.pos = at
+	entities[e.id] = e
+	arrival[e.id] = _arrivals
+	_arrivals += 1
+	if is_hero:
+		hero_id = e.id
+	if _is_actor(e):
+		next_at[e.id] = now
+	plan_all()
+	return true
+
+
+func hero() -> Entity:
+	return entities.get(hero_id)
+
+
+## Puts an item in a holder's Inventory. The item joins the zone if it is new.
+func give(holder: Entity, item: Entity) -> bool:
+	var inv := holder.get_part("Inventory") as Inventory
+	if inv == null or inv.items.has(item.id):
+		return false
+	if not entities.has(item.id):
+		entities[item.id] = item
+		arrival[item.id] = _arrivals
+		_arrivals += 1
+	item.pos = CARRIED
+	inv.items.append(item.id)
+	return true
+
+
+## Light, loose things can be carried and thrown: Physics, not solid, weight <= 5.
+static func is_light(item: Entity) -> bool:
+	var physics := item.get_part("Physics") as Physics
+	return physics != null and not physics.solid and physics.weight <= MAX_THROW_WEIGHT and not item.has_part("Anatomy")
+
+
+## Where a throw from `from` at `to` comes down: on the first creature in the way, else on
+## the target, or on the last open tile before a wall or a solid thing.
+func landing(from: Vector2i, to: Vector2i) -> Vector2i:
+	var last := from
+	var line := grid.line_between(from, to)
+	line.append(to)
+	for p in line:
+		if grid.blocks_sight(p):
+			return last
+		var b := blocker(p)
+		if b != "":
+			return p if (entities[b] as Entity).has_part("Anatomy") else last
+		if p == to and grid.blocks_move(p):
+			return last
+		last = p
+	return last
+
+
+## Entity ids on a tile, in insertion order.
+func at(p: Vector2i) -> PackedStringArray:
+	var out := PackedStringArray()
+	for eid: String in entities:
+		if (entities[eid] as Entity).pos == p:
+			out.append(eid)
+	return out
+
+
+## The first solid entity on a tile, or "".
+func blocker(p: Vector2i) -> String:
+	for eid in at(p):
+		var physics := (entities[eid] as Entity).get_part("Physics") as Physics
+		if physics != null and physics.solid and _alive(entities[eid]):
+			return eid
+	return ""
+
+
+## Alive entities that take turns: they have a body and a speed.
+func actors() -> PackedStringArray:
+	var out := PackedStringArray()
+	for eid: String in entities:
+		var e: Entity = entities[eid]
+		if _is_actor(e) and _alive(e):
+			out.append(eid)
+	return out
+
+
+## Ticks an action of `cost` takes: ceil(cost * 100 / quickness).
+func delay(e: Entity, cost: int) -> int:
+	var speed := e.get_part("Speed") as Speed
+	var qn := maxi(1, speed.quickness if speed != null else 100)
+	return int(ceil(float(cost) * 100.0 / qn))
+
+
+## Ticks a step onto `to` takes: move speed, then terrain, then crippled legs.
+func step_delay(e: Entity, to: Vector2i) -> int:
+	var speed := e.get_part("Speed") as Speed
+	var cost := STEP_COST_BASE / maxi(1, speed.move_speed if speed != null else 100)
+	cost *= grid.enter_cost(to)
+	var anatomy := e.get_part("Anatomy") as Anatomy
+	if anatomy != null and anatomy.body.mobility_crippled():
+		cost *= 2
+	return delay(e, cost)
+
+
+## Who acts now.
+func current() -> String:
+	var best := ""
+	for eid in actors():
+		if best == "" or _before(eid, int(next_at[eid]), best, int(next_at[best])):
+			best = eid
+	return best
+
+
+## Who acts next, for the next `count` actions, if each takes a normal action.
+func timeline(count := 6) -> PackedStringArray:
+	var when := {}
+	for eid in actors():
+		when[eid] = int(next_at[eid])
+	var out := PackedStringArray()
+	for i in count:
+		var best := ""
+		for eid: String in when:
+			if best == "" or _before(eid, int(when[eid]), best, int(when[best])):
+				best = eid
+		if best == "":
+			break
+		out.append(best)
+		when[best] = int(when[best]) + delay(entities[best], ACTION_COST)
+	return out
+
+
+func minute_of_day() -> int:
+	return (now / TICKS_PER_TURN) % TURNS_PER_DAY
+
+
+## One hero action: step{to}, strike{target, part}, throw{item, to}, pick_up{item} or wait.
+## Returns {"ok", "reason"}.
+## Parts may veto it first through before_action; a veto spends no time.
+func act(action: Dictionary) -> Dictionary:
+	advance()
+	var h := hero()
+	if h == null or not _alive(h):
+		return _fail("no_hero")
+	if current() != hero_id:
+		return _fail("not_your_turn")
+	var ev := h.fire(GameEvent.new(&"before_action", {"action": action, "zone": self}))
+	if ev.vetoed:
+		return _fail(ev.reason)
+	var cost := 0
+	match str(action.get("type", "")):
+		"step":
+			var to: Vector2i = action.get("to", Vector2i(-1, -1))
+			if not grid.can_step(h.pos, to) or blocker(to) != "":
+				return _fail("blocked")
+			cost = step_delay(h, to)
+			h.pos = to
+		"strike":
+			var target: Entity = entities.get(str(action.get("target", "")))
+			if target == null or target == h or not target.has_part("Anatomy") or not _alive(target):
+				return _fail("no_target_there")
+			if not TileGrid.is_adjacent(h.pos, target.pos):
+				return _fail("out_of_reach")
+			var blow := Combat.strike(self, h, target, str(action.get("part", "torso")), _bonus(h, target.id))
+			deeds.record("hero_struck", turn(), {"actor": hero_id, "target": target.id, "target_kind": target.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			_noise(h.pos)
+			cost = delay(h, ACTION_COST)
+		"throw":
+			var reason := _throw(h, str(action.get("item", "")), action.get("to", CARRIED))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"pick_up":
+			var item: Entity = entities.get(str(action.get("item", "")))
+			if item == null or item.pos == CARRIED:
+				return _fail("nothing_there")
+			if item.pos != h.pos and not TileGrid.is_adjacent(h.pos, item.pos):
+				return _fail("out_of_reach")
+			if not is_light(item):
+				return _fail("too_heavy")
+			give(h, item)
+			cost = delay(h, ACTION_COST)
+		"mark", "hold", "salvage":
+			_use_power(h, str(action["type"]), str(action.get("target", "")))
+			cost = delay(h, ACTION_COST)
+		"wait":
+			cost = delay(h, ACTION_COST)
+		_:
+			return _fail("unknown_action")
+	var powers := h.get_part("SystemPowers") as SystemPowers
+	if powers != null and str(action["type"]) != "hold":
+		powers.hold = 0
+	next_at[hero_id] = int(next_at[hero_id]) + cost
+	_replan_harmless()
+	advance()
+	return {"ok": true, "reason": ""}
+
+
+## A power the hero's SystemPowers already allowed in before_action.
+func _use_power(h: Entity, kind: String, target_id: String) -> void:
+	var powers := h.get_part("SystemPowers") as SystemPowers
+	powers.spend(kind)
+	match kind:
+		"mark":
+			var target: Entity = entities[target_id]
+			powers.marks[target_id] = true
+			hurt(target, "torso", 1, h)
+			deeds.record("marked", turn(), {"actor": hero_id, "target": target_id, "target_kind": target.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			if not is_alive(target):
+				powers.marks.erase(target_id)
+		"hold":
+			powers.hold = powers.hold_value
+		"salvage":
+			powers.salvaged[target_id] = true
+			powers.scrap += 1
+			deeds.record("salvaged", turn(), {"actor": hero_id, "target": target_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+
+
+func _bonus(attacker: Entity, target_id: String) -> int:
+	var powers := attacker.get_part("SystemPowers") as SystemPowers
+	return powers.take_bonus(target_id) if powers != null else 0
+
+
+## What throwing a carried item at `to` would do, without doing it:
+## {ok, reason, land, hit (entity id or ""), damage (to the head, armour ignored)}.
+func throw_preview(item_id: String, to: Vector2i) -> Dictionary:
+	var h := hero()
+	var out := {"ok": false, "reason": "", "land": to, "hit": "", "damage": 0}
+	var inv := h.get_part("Inventory") as Inventory if h != null else null
+	if inv == null or not inv.items.has(item_id) or not entities.has(item_id):
+		out["reason"] = "not_carried"
+		return out
+	var item: Entity = entities[item_id]
+	if not is_light(item):
+		out["reason"] = "too_heavy"
+	elif not grid.in_bounds(to) or TileGrid.distance(h.pos, to) > THROW_RANGE:
+		out["reason"] = "out_of_range"
+	elif not grid.can_see(h.pos, to):
+		out["reason"] = "no_clear_line"
+	if out["reason"] != "":
+		return out
+	out["ok"] = true
+	out["land"] = landing(h.pos, to)
+	for eid in at(out["land"]):
+		var victim: Entity = entities[eid]
+		if victim != h and victim.has_part("Anatomy") and _alive(victim):
+			out["hit"] = eid
+			var damage := (item.get_part("Physics") as Physics).throw_damage
+			if damage > 0:
+				var powers := h.get_part("SystemPowers") as SystemPowers
+				if powers != null:
+					damage += (SystemPowers.MARK_BONUS if powers.marks.has(eid) else 0) + (SystemPowers.SCRAP_BONUS if powers.scrap > 0 else 0)
+			out["damage"] = damage
+			break
+	return out
+
+
+func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
+	var preview := throw_preview(item_id, to)
+	if not preview["ok"]:
+		return str(preview["reason"])
+	var inv := h.get_part("Inventory") as Inventory
+	var item: Entity = entities[item_id]
+	var land: Vector2i = preview["land"]
+	var hit := str(preview["hit"])
+	inv.items.remove_at(inv.items.find(item_id))
+	item.pos = land
+	var physics := item.get_part("Physics") as Physics
+	if hit != "" and physics.throw_damage > 0:
+		hurt(entities[hit], "head", physics.throw_damage + _bonus(h, hit), h)
+	deeds.record("thrown", turn(), {"actor": hero_id, "target": str(land), "hit": hit, "item": item.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	if physics.noisy_on_land:
+		_noise(land)
+	return ""
+
+
+## A noise draws sound hunters to its tile; a noise where the hero stands calls them back.
+func _noise(p: Vector2i) -> void:
+	var hunters := PackedStringArray()
+	for eid in actors():
+		var brain := (entities[eid] as Entity).get_part("Brain") as Brain
+		if brain != null and brain.has_tag("hunts_sound"):
+			hunters.append(eid)
+	if hunters.is_empty():
+		return
+	lure = NO_LURE if hero() != null and p == hero().pos else p
+	for eid in hunters:
+		if str(intent_of(eid).get("kind", "")) == "move" or str(intent_of(eid).get("kind", "")) == "wait":
+			_plan(entities[eid])
+
+
+func turn() -> int:
+	return now / TICKS_PER_TURN
+
+
+## Damage to a part, after the victim's parts had their say (critical condition).
+## Being hurt sets the victim's feeling for the attacker to -100. Death drops its items.
+func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
+	var anatomy := victim.get_part("Anatomy") as Anatomy
+	var brain := victim.get_part("Brain") as Brain
+	if brain != null and attacker != null and attacker != victim:
+		brain.feelings[attacker.id] = -100
+	var powers := victim.get_part("SystemPowers") as SystemPowers
+	if powers != null and attacker != victim:
+		amount = powers.absorb(amount)
+	var ev := victim.fire(GameEvent.new(&"before_damage", {"part": part, "amount": amount}))
+	if ev.vetoed:
+		if ev.reason == CriticalCondition.WOUND:
+			deeds.record("critical", turn(), {"actor": victim.id, "part": part, "credit": DeedLog.CREDIT_NONE})
+		return
+	var was_alive := not anatomy.body.is_dead()
+	anatomy.body.take_damage(part, amount)
+	if was_alive and anatomy.body.is_dead():
+		_on_killed(victim, attacker)
+
+
+func intent_of(eid: String) -> Dictionary:
+	var e: Entity = entities.get(eid)
+	if e == null:
+		return {}
+	var brain := e.get_part("Brain") as Brain
+	return brain.intent if brain != null else {}
+
+
+## Plain words for a shown intent.
+func describe_intent(eid: String) -> String:
+	var it := intent_of(eid)
+	match str(it.get("kind", "")):
+		"melee":
+			var target := str(it["target"])
+			var whose := "your" if target == hero_id else "%s's" % name_of(target)
+			return "Hits %s %s for %d if still beside it; otherwise follows." % [whose, str(it["part"]).replace("_", " "), int(it["damage"])]
+		"move":
+			if bool(it.get("lured", false)):
+				return "Moves toward the noise."
+			if it.has("activity"):
+				return "On the way: %s." % it["activity"]
+			var target := str(it.get("target", ""))
+			return "Moves toward %s." % ("you" if target == hero_id else name_of(target))
+		"ranged":
+			return "Hits whoever is on the marked tile for %d (%s)." % [int(it["damage"]), str(it["part"]).replace("_", " ")]
+		"flee":
+			return "Flees toward home."
+		"wait":
+			if bool(it.get("blocked", false)):
+				return "Waits: the way is blocked."
+			if it.has("activity"):
+				var activity := str(it["activity"])
+				return "%s%s." % [activity.substr(0, 1).to_upper(), activity.substr(1)]
+	return "Waits."
+
+
+func name_of(eid: String) -> String:
+	var e: Entity = entities.get(eid)
+	if e == null:
+		return eid
+	var render := e.get_part("Render") as Render
+	return render.name if render != null and render.name != "" else eid
+
+
+## Shows every creature's next action. Call after changing a creature by hand.
+func plan_all() -> void:
+	for eid in actors():
+		if eid != hero_id:
+			_plan(entities[eid])
+
+
+## Runs everyone due before the hero: each does its shown intent, then shows the next.
+func advance() -> void:
+	var guard := 0
+	while guard < 10000:
+		guard += 1
+		if hero() == null or not _alive(hero()):
+			return
+		var next_id := current()
+		if next_id == "":
+			return
+		now = maxi(now, int(next_at[next_id]))
+		if next_id == hero_id:
+			var powers := hero().get_part("SystemPowers") as SystemPowers
+			if powers != null:
+				powers.restore(int(next_at[next_id]))
+			_show_attacks()
+			return
+		var e: Entity = entities[next_id]
+		next_at[next_id] = int(next_at[next_id]) + _execute(e)
+		if _alive(e):
+			_plan(e)
+
+
+## The hero's turn has come: every attack now on show may land when its turn comes.
+func _show_attacks() -> void:
+	for eid in actors():
+		var it := intent_of(eid)
+		if it.has("ready"):
+			it["ready"] = true
+
+
+## Does the creature's shown intent. Returns the ticks it took. An attack planned since the
+## hero last acted has not been seen yet, so it does not land: the creature closes in or
+## squares up instead, and the attack lands next time.
+func _execute(e: Entity) -> int:
+	var brain := e.get_part("Brain") as Brain
+	var it: Dictionary = brain.intent if brain != null else {}
+	if it.has("ready") and not bool(it["ready"]):
+		var target: Entity = entities.get(str(it.get("target", "")))
+		if str(it["kind"]) == "melee" and target != null and _alive(target) and not TileGrid.is_adjacent(e.pos, target.pos):
+			return _step_toward(e, target.pos)
+		return delay(e, ACTION_COST)
+	match str(it.get("kind", "")):
+		"melee":
+			var target: Entity = entities.get(str(it["target"]))
+			if target != null and _alive(target) and TileGrid.is_adjacent(e.pos, target.pos):
+				brain.attacks_made += 1
+				var blow := Combat.strike(self, e, target, str(it["part"]), 0)
+				deeds.record("enemy_struck", turn(), {"actor": e.id, "target": target.id, "target_kind": target.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_NONE})
+			elif target != null:
+				return _step_toward(e, target.pos)
+		"ranged":
+			brain.attacks_made += 1
+			for tile: Vector2i in it["tiles"]:
+				var b := blocker(tile)
+				var victim: Entity = entities.get(b) if b != "" else null
+				if victim != null and victim != e and victim.has_part("Anatomy"):
+					var blow := Combat.strike(self, e, victim, str(it["part"]), 0)
+					deeds.record("enemy_struck", turn(), {"actor": e.id, "target": victim.id, "target_kind": victim.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_NONE})
+				else:
+					deeds.record("enemy_missed", turn(), {"actor": e.id, "target": str(tile), "credit": DeedLog.CREDIT_NONE})
+		"move", "flee":
+			var step: Vector2i = it.get("step", e.pos)
+			var cost := delay(e, ACTION_COST)
+			if step != e.pos and grid.can_step(e.pos, step) and blocker(step) == "":
+				cost = step_delay(e, step)
+				e.pos = step
+			if bool(it.get("lured", false)) and (e.pos == lure or TileGrid.is_adjacent(e.pos, lure)):
+				deeds.record("lured", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+				lure = NO_LURE
+			return cost
+	return delay(e, ACTION_COST)
+
+
+## Shows this creature's next action, in this order: go to a noise (sound hunters); run
+## from a feared faction; strike the nearest hostile beside it, or go to it; run from a
+## threat ("flees"); follow the schedule; wait.
+func _plan(e: Entity) -> void:
+	var brain := e.get_part("Brain") as Brain
+	if brain == null:
+		return
+	if brain.has_tag("hunts_sound") and lure != NO_LURE:
+		brain.intent = {"kind": "move", "target": "", "goal": lure, "lured": true, "step": _next_step(e, lure)}
+		return
+	var feared := _nearest_threat(e, brain.fears) if not brain.fears.is_empty() else null
+	if feared != null:
+		brain.intent = {"kind": "flee", "from": feared.id, "step": _flee_step(e, feared)}
+		return
+	var target := _nearest_hostile(e)
+	if target == null:
+		var threat := _nearest_threat(e) if brain.has_tag("flees") else null
+		if threat != null:
+			brain.intent = {"kind": "flee", "from": threat.id, "step": _flee_step(e, threat)}
+		else:
+			brain.intent = _scheduled(e)
+		return
+	if brain.has_tag("ranged") and not TileGrid.is_adjacent(e.pos, target.pos) and TileGrid.distance(e.pos, target.pos) <= THROW_RANGE:
+		var shot := Combat.preview(e, target, "torso")
+		brain.intent = {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"], "ready": false}
+	elif TileGrid.is_adjacent(e.pos, target.pos):
+		var part := "torso"
+		if not brain.aim_parts.is_empty():
+			part = brain.aim_parts[brain.attacks_made % brain.aim_parts.size()]
+			var aimed := (target.get_part("Anatomy") as Anatomy).body.part(part)
+			if aimed == null or aimed.is_crippled():
+				part = "torso"
+		var blow := Combat.preview(e, target, part)
+		brain.intent = {"kind": "melee", "target": target.id, "part": blow["part"], "damage": blow["damage"], "ready": false}
+	else:
+		brain.intent = {"kind": "move", "target": target.id, "goal": target.pos, "lured": false, "step": _next_step(e, target.pos)}
+
+
+## With nothing hostile in sight: go where the schedule says, or wait there.
+func _scheduled(e: Entity) -> Dictionary:
+	var schedule := e.get_part("Schedule") as Schedule
+	if schedule == null:
+		return {"kind": "wait"}
+	var entry := schedule.entry_at(minute_of_day())
+	if entry.is_empty():
+		return {"kind": "wait"}
+	var goal: Vector2i = entry["at"]
+	var activity := str(entry["activity"])
+	if e.pos == goal:
+		return {"kind": "wait", "activity": activity}
+	var step := _next_step(e, goal)
+	if step == e.pos or blocker(step) != "":
+		return {"kind": "wait", "blocked": true, "activity": activity}
+	return {"kind": "move", "target": "", "goal": goal, "lured": false, "step": step, "activity": activity}
+
+
+## One step toward home, or, at home or with no way there, the step that gets furthest
+## from the threat (ties by neighbour order). Standing still if cornered.
+func _flee_step(e: Entity, threat: Entity) -> Vector2i:
+	var schedule := e.get_part("Schedule") as Schedule
+	if schedule != null and schedule.home != Vector2i(-1, -1) and e.pos != schedule.home:
+		var step := _next_step(e, schedule.home)
+		if step != e.pos and blocker(step) == "":
+			return step
+	var best := e.pos
+	var best_d := TileGrid.distance(e.pos, threat.pos)
+	for d in TileGrid.NEIGHBOURS:
+		var p: Vector2i = e.pos + d
+		if grid.can_step(e.pos, p) and blocker(p) == "" and TileGrid.distance(p, threat.pos) > best_d:
+			best = p
+			best_d = TileGrid.distance(p, threat.pos)
+	return best
+
+
+## Moves and waits are harmless, so they follow the hero at once; attacks stay as shown.
+func _replan_harmless() -> void:
+	for eid in actors():
+		if eid != hero_id and not ["melee", "ranged"].has(str(intent_of(eid).get("kind", ""))):
+			_plan(entities[eid])
+
+
+## The nearest actor in sight that e would attack: by distance, then insertion order.
+func _nearest_hostile(e: Entity) -> Entity:
+	return _nearest(e, false)
+
+
+## The nearest actor in sight that would attack e (only of these factions, if given).
+func _nearest_threat(e: Entity, factions: PackedStringArray = []) -> Entity:
+	return _nearest(e, true, factions)
+
+
+func _nearest(e: Entity, threats: bool, factions: PackedStringArray = []) -> Entity:
+	var best: Entity = null
+	for eid in actors():
+		var other: Entity = entities[eid]
+		if other == e or TileGrid.distance(e.pos, other.pos) > SIGHT_RADIUS or not grid.can_see(e.pos, other.pos):
+			continue
+		if not factions.is_empty() and not factions.has(Factions.faction_of(self, other)):
+			continue
+		if not (Factions.hostile(self, other, e) if threats else Factions.hostile(self, e, other)):
+			continue
+		if best == null or TileGrid.distance(e.pos, other.pos) < TileGrid.distance(e.pos, best.pos):
+			best = other
+	return best
+
+
+func _next_step(e: Entity, goal: Vector2i) -> Vector2i:
+	var occupied := {}
+	for eid: String in entities:
+		var other: Entity = entities[eid]
+		if other != e and blocker(other.pos) != "":
+			occupied[other.pos] = true
+	var steps := grid.path(e.pos, goal, occupied, occupied.has(goal))
+	return steps[0] if not steps.is_empty() else e.pos
+
+
+func _step_toward(e: Entity, goal: Vector2i) -> int:
+	if TileGrid.is_adjacent(e.pos, goal) and blocker(goal) != "":
+		return delay(e, ACTION_COST)
+	var step := _next_step(e, goal)
+	if step != e.pos and blocker(step) == "":
+		var cost := step_delay(e, step)
+		e.pos = step
+		return cost
+	return delay(e, ACTION_COST)
+
+
+func _on_killed(victim: Entity, killer: Entity) -> void:
+	var by := killer.id if killer != null else ""
+	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
+	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
+	var brain := victim.get_part("Brain") as Brain
+	if credit == DeedLog.CREDIT_PLAYER and hero_data != null and brain != null:
+		hero_data.gain_xp(hero_data.kill_xp(brain.level), db)
+	var inv := victim.get_part("Inventory") as Inventory
+	if inv == null:
+		return
+	for item_id in inv.items:
+		if entities.has(item_id):
+			(entities[item_id] as Entity).pos = victim.pos
+	inv.items = PackedStringArray()
+
+
+## After loading: the Hero behind hero_id gets kill experience again, and the hero entity
+## shares the Hero's own body, so wounds stay in one place.
+func attach_hero(hero_obj: Hero) -> void:
+	hero_data = hero_obj
+	var h := hero()
+	if h != null and h.has_part("Anatomy"):
+		(h.get_part("Anatomy") as Anatomy).body = hero_obj.body
+
+
+func to_dict() -> Dictionary:
+	var ents: Array = []
+	for eid: String in entities:
+		ents.append((entities[eid] as Entity).to_dict())
+	return {
+		"id": id,
+		"rows": Array(grid.to_rows()),
+		"hero_id": hero_id,
+		"now": now,
+		"entities": ents,
+		"next_at": next_at.duplicate(),
+		"arrival": arrival.duplicate(),
+		"arrivals": _arrivals,
+		"lure": [lure.x, lure.y],
+		"deeds": deeds.to_dict(),
+	}
+
+
+static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
+	var z := Zone.new()
+	z.db = content
+	z.id = str(d.get("id", ""))
+	z.grid = TileGrid.from_layout(PackedStringArray(d.get("rows", [])))
+	z.hero_id = str(d.get("hero_id", ""))
+	z.now = int(d.get("now", 0))
+	for ed: Dictionary in d.get("entities", []):
+		var e := Entity.from_dict(JsonUtil.decode(ed))
+		z.entities[e.id] = e
+	for key: String in d.get("next_at", {}):
+		z.next_at[key] = int(d["next_at"][key])
+	for key: String in d.get("arrival", {}):
+		z.arrival[key] = int(d["arrival"][key])
+	z._arrivals = int(d.get("arrivals", z.arrival.size()))
+	var l: Array = d.get("lure", [-1, -1])
+	z.lure = Vector2i(int(l[0]), int(l[1]))
+	z.deeds = DeedLog.from_dict(d.get("deeds", {}))
+	return z
+
+
+func _is_actor(e: Entity) -> bool:
+	return e.has_part("Anatomy") and e.has_part("Speed")
+
+
+func is_alive(e: Entity) -> bool:
+	return _alive(e)
+
+
+func _alive(e: Entity) -> bool:
+	var anatomy := e.get_part("Anatomy") as Anatomy
+	return anatomy == null or not anatomy.body.is_dead()
+
+
+## a acts before b: earlier time, then the hero, then earlier arrival.
+func _before(a: String, a_at: int, b: String, b_at: int) -> bool:
+	if a_at != b_at:
+		return a_at < b_at
+	if (a == hero_id) != (b == hero_id):
+		return a == hero_id
+	return int(arrival[a]) < int(arrival[b])
+
+
+func _fail(reason: String) -> Dictionary:
+	return {"ok": false, "reason": reason}

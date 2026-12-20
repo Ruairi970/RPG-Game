@@ -2,14 +2,24 @@
 
 ## The game
 An original turn-based survival RPG in isometric 2.5D. One customisable survivor on modern Earth, just
-after the System integrated everyone and broke the world. Like Elijah's start in Path of Dragons, the
-survivor finds a place of power on an island close to the mainland, claims it and grows it into a hub
-that others come to; the hub boosts
-cultivation and has to be defended. From the hub they explore hand-built Earth sites on a tile grid,
-fight turn by turn with positions, line of sight, terrain and body parts, salvage and craft, and come
-home. The hero can die; the bloodline and the hub carry on. Big powers arrive only at milestone levels
-and trace to recorded deeds. The hero is no chosen saviour: everyone got the same System and the same
-potential. Grit, determination and some luck make the difference.
+after the System integrated everyone and remade the world into something closer to a medieval fantasy
+realm (Path of Dragons and LitRPG tone; not a zombie or Walking Dead apocalypse, not grimdark). Like
+Elijah's start in Path of Dragons, the survivor finds a place of power on Rathlin Island, off Ballycastle
+in County Antrim, claims it and grows it into a hub that others come to; the hub boosts cultivation and
+is built up like a Loop Hero camp on a city-builder map. The bones are Caves of Qud and Cataclysm: one
+seamless simulated world of linked zones where the hero, NPCs and creatures follow the same rules; NPCs
+live their own lives, can be talked to, traded with and hurt, and can die. The hero can die; the
+bloodline and the hub carry on. Big powers arrive only at milestone levels and trace to recorded deeds.
+The hero is no chosen saviour: everyone got the same System and the same potential. Grit,
+determination and some luck make the difference. All characters are invented.
+Functionally the game should be very close to Caves of Qud, almost a mod overhaul (Ruairi
+2026-12-20): copy Qud's systems unless a deliberate difference applies (no dice, shown intents,
+hand-built zones, per-part wounds, LitRPG growth, gentle first hour, HD-2D look, failing technology).
+The story is optional; no planned fights beyond the introduction; no railroading. Combustion,
+electricity and explosions barely work since the System arrived; magic and classes carry people.
+Islanders follow you only if you ask; party combat is not a focus. The art direction is NOT Qud's:
+a less cartoony Octopath-like HD-2D look. See docs/superpowers/specs/2026-12-20-qud-bones-design.md
+and docs/research/caves-of-qud-deep-dive.md.
 Pitch: "Everyone is unique, and your actions shape what you become."
 Creative director: Ruairi. Their latest message overrides anything here.
 
@@ -22,7 +32,9 @@ Creative director: Ruairi. Their latest message overrides anything here.
 - Ruairi's progression brief (summarises Path of Dragons through Book 5), Path of Dragons, Primal
   Hunter, Chrysalis: levels from what you do, classes earned by deeds, cultivation, a hub/grove that
   grows, big upgrades only at milestone levels.
-- Darkest Dungeon (earlier reference, now minor): provisions, stacked inventory, light and dread.
+- Loop Hero's camp and city builders (Ruairi 2026-12-20): base building from what you bring home,
+  buildings that unlock new things, placement and people who work the buildings. Qud's world structure
+  (zones you walk between, a world map), made more approachable.
 
 ## Pillars (ranked; cut from the bottom)
 1. Who you become is earned. Every power traces to a deed or exposure the player remembers and enables
@@ -40,21 +52,24 @@ Creative director: Ruairi. Their latest message overrides anything here.
 ## Growth layers (keep them distinct; see docs/design/progression.md)
 Ruairi pivoted growth to his progression brief on 2026-12-20. Origins give Aspects, Aspects open an
 archetype with a start action. Five attributes (S, D, C, E, R) grow by allocation and later by class.
-Levels come from resolved sites (100 XP each, cap 12). Classes are earned by recorded deeds at the
+Levels come from Qud's mix: creatures by level gap, quests, first visits and secrets (100 XP a level, cap 12). Classes are earned by recorded deeds at the
 level 5 gate. Cultivation (Body, Mind, Soul, Core) changes how existing power works. Specialisation at
 9 and evolution of an existing action at 12. Bloodlines, skills by use, traits and wounds stay as their
 own layers. An upgrade that fits none of these is cut.
 
 ## Non-goals (until Ruairi says otherwise)
-Deckbuilding, party rosters (one main character, Ruairi 2026-12-19), node-map ladders, procedural level
+Deckbuilding, party combat as a focus (one main character; followers only when the player asks, Ruairi
+2026-12-20), planned fights or a railroaded story beyond the introduction, node-map ladders, procedural level
 layouts (hand-built sites for now), side or top-down views (isometric 2.5D, Ruairi 2026-12-20),
-real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20), multiplayer,
+real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20),
+regular raids on the hub (a possible future goal, Ruairi 2026-12-20), multiplayer,
 monetisation, percentage-bonus progression. Heir/succession UI is postponed: reserve data fields only.
 
 ## Where things are
 - docs/STATE.md        current milestone, last verified checkpoint, next action (read every session; keep < 60 lines)
 - docs/design/         milestones.md, progression.md, tactics.md, hub.md, art-direction.md, bloodlines.md,
-                       plugins.md (combat.md, growth.md, loop.md describe the retired side-view build)
+                       plugins.md
+- docs/superpowers/specs/  milestone designs (Q3: 2026-12-20-island-hub-design.md)
 - Full pre-production pitch: Ruairi's "RPG pre-production direction" doc (ask Ruairi for access)
 - docs/decisions.md    one line per decision: date, decision, reason, evidence path
 - docs/research-log.md dependency and tool research: source, version, licence, risk, decision
@@ -65,11 +80,11 @@ monetisation, percentage-bonus progression. Heir/succession UI is postponed: res
   angled camera and pixel-art Sprite3D billboards (HD-2D style).
 - rules/ is a scene-free core: grid, line of sight, timeline, intents, body parts, actions, journal,
   progression, saves. Presentation reads results and never changes rules or randomness.
-- The old side-view rules (rules/combat, rules/expedition, game/) stay runnable until the grid build
-  replaces them; do not extend them.
+- The old side-view build was removed on 2026-12-20 (Ruairi: drop the Darkest Dungeon leftovers). Its
+  body rules now live in rules/body/ and the deed log in rules/progression/.
 - Content is Resources with stable string IDs, validated on load and in tests.
 - Separate seeded RNG streams: encounters, loot, mutations, offers, cosmetics.
-- Saves: versioned JSON split into hero, lineage, settlement, expedition, settings. Never overwrite a
+- Saves: versioned JSON split into hero, lineage, settlement, world, settings. Never overwrite a
   good save with a failed write.
 - Add abstractions only for variation that already exists.
 

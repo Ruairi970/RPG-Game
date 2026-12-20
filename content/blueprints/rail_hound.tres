@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rail_hound"
+inherits = "base_creature"
+abstract = false
+display_name = "Rail hound"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rail_hound", "name": "Rail hound"}}, {"type": "Description", "params": {"text": "A lean hound the System grew out of a stray. Fast, and it goes for the legs."}}, {"type": "Anatomy", "params": {"shape": "quadruped", "sizes": {"torso": 4, "limb": 3, "head": 3}}}, {"type": "Speed", "params": {"quickness": 150}}, {"type": "MeleeWeapon", "params": {"name": "Bite", "damage": 1, "pv": 1, "max_pv": 3, "rider": "bleed"}}, {"type": "Brain", "params": {"faction": "beasts", "temperament": "aggressive", "aim_parts": ["leg_l", "leg_r"]}}])

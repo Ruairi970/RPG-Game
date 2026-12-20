@@ -96,8 +96,8 @@ func test_no_special_deeds_still_get_the_baseline() -> void:
 
 func test_same_start_different_deeds_open_different_classes() -> void:
 	var protector := _wildcaller()
-	protector.note("bond_created", "moth_procession", {"site": "platform", "target": "moth_procession", "text": "You calmed the moth procession."})
-	protector.note("ally_protected", "platform:moth_procession", {"site": "platform", "target": "moth_procession", "text": "You took the warden's blow for the moths."})
+	protector.note("bond_created", "seal_pup", {"site": "platform", "target": "seal_pup", "text": "You calmed the stranded seal pup."})
+	protector.note("ally_protected", "platform:seal_pup", {"site": "platform", "target": "seal_pup", "text": "You took the seal bull's blow for the pup."})
 	var caster := _wildcaller()
 	caster.note("spell_victory", "platform", {"site": "platform", "source": "mark", "text": "A Mark ended the fight on Platform 2."})
 	caster.note("spell_victory", "patrol_hall", {"site": "patrol_hall", "source": "mark", "text": "A Mark ended the fight in the Maintenance Hall."})
@@ -108,13 +108,13 @@ func test_same_start_different_deeds_open_different_classes() -> void:
 	assert_bool(ClassRules.check(hidebound, caster.journal)["eligible"]).is_false()
 	assert_bool(ClassRules.check(stormcaller, caster.journal)["eligible"]).is_true()
 	var because: PackedStringArray = ClassRules.check(hidebound, protector.journal)["because"]
-	assert_bool(because.has("You took the warden's blow for the moths.")).is_true()
+	assert_bool(because.has("You took the seal bull's blow for the pup.")).is_true()
 
 
 func test_protection_before_the_bond_does_not_count() -> void:
 	var hero := _wildcaller()
-	hero.note("ally_protected", "platform:moth_procession", {"site": "platform"})
-	hero.note("bond_created", "moth_procession", {"site": "platform"})
+	hero.note("ally_protected", "platform:seal_pup", {"site": "platform"})
+	hero.note("bond_created", "seal_pup", {"site": "platform"})
 	var check := ClassRules.check(db.classes["hidebound"], hero.journal)
 	assert_bool(check["eligible"]).is_false()
 	assert_int(int(check["progress"][1]["have"])).is_equal(0)
@@ -176,7 +176,7 @@ func test_switching_forms_a_hundred_times_gains_nothing() -> void:
 
 func test_progression_survives_a_save_round_trip() -> void:
 	var hero := _wildcaller()
-	hero.note("bond_created", "moth_procession", {"site": "platform", "text": "calmed"})
+	hero.note("bond_created", "seal_pup", {"site": "platform", "text": "calmed"})
 	hero.gain_xp(4 * Hero.XP_PER_LEVEL, db)
 	hero.draft_point("dex")
 	var copy := Hero.from_dict(JSON.parse_string(JSON.stringify(hero.to_dict())))
@@ -186,4 +186,35 @@ func test_progression_survives_a_save_round_trip() -> void:
 	assert_str(copy.archetype_id).is_equal("wildcaller")
 	assert_bool(copy.at_class_gate()).is_true()
 	assert_int(copy.journal.entries.size()).is_equal(hero.journal.entries.size())
-	assert_bool(copy.note("bond_created", "moth_procession", {})).is_false()
+	assert_bool(copy.note("bond_created", "seal_pup", {})).is_false()
+
+
+# --- Qud's experience mix (Bones 1, Task 9) ----------------------------------------------
+
+func test_creatures_far_below_you_pay_nothing() -> void:
+	var hero := _wildcaller()
+	hero.level = 5
+	assert_int(hero.kill_xp(2)).is_equal(0)
+	assert_int(hero.kill_xp(5)).is_equal(15)
+	assert_int(hero.kill_xp(7)).is_equal(25)
+
+
+func test_first_visit_pays_once_even_after_reload() -> void:
+	var hero := _wildcaller()
+	assert_int(hero.visit("church_bay")).is_equal(Hero.FIRST_VISIT_XP)
+	assert_int(hero.xp).is_equal(25)
+	var back := Hero.from_dict(JSON.parse_string(JSON.stringify(hero.to_dict())))
+	assert_int(back.visit("church_bay")).is_equal(0)
+	assert_int(back.xp).is_equal(25)
+	assert_int(back.visit("east_light")).is_equal(25)
+
+
+func test_entering_a_zone_and_killing_there_pays_experience() -> void:
+	var hero := _wildcaller()
+	var z := Zones.build("platform", hero, db)
+	assert_int(hero.xp).is_equal(Hero.FIRST_VISIT_XP)
+	var hound: Entity = z.entities["rail_hound_0"]
+	z.hurt(hound, "head", 99, z.hero())
+	assert_int(hero.xp).is_equal(Hero.FIRST_VISIT_XP + hero.kill_xp((hound.get_part("Brain") as Brain).level))
+	Zones.build("platform", hero, db)
+	assert_int(hero.xp).is_equal(Hero.FIRST_VISIT_XP + hero.kill_xp(1))

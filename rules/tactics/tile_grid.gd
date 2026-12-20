@@ -3,7 +3,8 @@ extends RefCounted
 ## A hand-built site as a grid of tiles (docs/design/tactics.md). Scene-free.
 ##
 ## Layout legend: "#" wall, "." floor, "=" low wall (blocks movement, not sight),
-## "~" water (costs 2 to enter), ":" rubble (costs 2 to enter). Any other character
+## "~" water (costs 2 to enter), ":" rubble (costs 2 to enter), "%" deep water (blocks
+## movement, not sight). Any other character
 ## is floor; sites use letters to mark where actors and props start.
 
 const FLOOR := "floor"
@@ -11,8 +12,9 @@ const WALL := "wall"
 const LOW_WALL := "low_wall"
 const WATER := "water"
 const RUBBLE := "rubble"
+const DEEP_WATER := "deep_water"
 
-const LEGEND := {"#": WALL, ".": FLOOR, "=": LOW_WALL, "~": WATER, ":": RUBBLE}
+const LEGEND := {"#": WALL, ".": FLOOR, "=": LOW_WALL, "~": WATER, ":": RUBBLE, "%": DEEP_WATER}
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
@@ -40,6 +42,20 @@ static func from_layout(lines: PackedStringArray) -> TileGrid:
 	return grid
 
 
+## The terrain as layout rows (markers become floor), for saves.
+func to_rows() -> PackedStringArray:
+	var symbol := {}
+	for ch: String in LEGEND:
+		symbol[LEGEND[ch]] = ch
+	var out := PackedStringArray()
+	for y in height:
+		var row := ""
+		for x in width:
+			row += str(symbol[tiles[y * width + x]])
+		out.append(row)
+	return out
+
+
 func in_bounds(p: Vector2i) -> bool:
 	return p.x >= 0 and p.y >= 0 and p.x < width and p.y < height
 
@@ -52,7 +68,7 @@ func terrain(p: Vector2i) -> String:
 
 func blocks_move(p: Vector2i) -> bool:
 	var t := terrain(p)
-	return t == WALL or t == LOW_WALL
+	return t == WALL or t == LOW_WALL or t == DEEP_WATER
 
 
 func blocks_sight(p: Vector2i) -> bool:

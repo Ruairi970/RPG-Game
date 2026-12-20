@@ -13,4 +13,4 @@ effects = PackedStringArray("verb:pulse", "metal_sensed")
 gear = PackedStringArray()
 skills = PackedStringArray()
 price = "Metal-sensing predators feel you: rail hounds hit you 1 harder."
-awakenings = PackedStringArray("false_pulse|False Pulse|lured_strike|lingering_lure|Your lures hold for one more swing.", "earthed|Earthed|intercepted|earthed|Blows you take for others lose 1 damage.")
+awakenings = PackedStringArray("false_pulse|False Pulse|lured|lingering_lure|Your lures hold for one more swing.", "earthed|Earthed|ally_protected|earthed|Blows you take for others lose 1 damage.")

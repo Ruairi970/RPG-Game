@@ -16,5 +16,5 @@ Caves of Qud and Cataclysm structure, made readable. Deterministic: no hit rolls
 - **Actions** (one per turn): step to an adjacent tile, strike an adjacent enemy's part, throw an item
   along a clear line, wait, and the archetype action (Mark, Hold, Salvage) for energy.
 - **Body parts.** The Body and BodyPart rules from M1 carry over: aimed parts, crippled limbs (a crippled
-  leg doubles step cost), Death's Door on vital parts.
+  leg doubles step cost), critical condition on vital parts.
 - **Attributes.** Strike, speed, part hp and energy come from docs/design/progression.md.

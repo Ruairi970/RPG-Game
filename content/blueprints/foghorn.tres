@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "foghorn"
+inherits = "base_object"
+abstract = false
+display_name = "Foghorn"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "foghorn", "name": "Foghorn"}}, {"type": "Description", "params": {"text": "The lighthouse's old foghorn. Its compressor is dead, but the System lets it sound if you work the handle."}}, {"type": "Physics", "params": {"solid": true, "weight": 50}}])

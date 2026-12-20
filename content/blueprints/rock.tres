@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rock"
+inherits = "base_item"
+abstract = false
+display_name = "Rock"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Rock"}}, {"type": "Description", "params": {"text": "A fist-sized stone. Thrown, it hits whatever stands where it lands."}}, {"type": "Physics", "params": {"weight": 1, "throw_damage": 1}}])

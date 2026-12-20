@@ -6,8 +6,9 @@ container has no Vulkan). No human has played this yet.
 - platform_start.png: the platform site at the start, hovering a rail hound (its next action shown).
 - platform_contact.png: after five waits and a Hold, the hounds are beside the hero; the red tile is
   their shown bite; the log shows Hold taking a bite down to 0.
-- bell_garden_lure.png: a Wildcaller throws a noisemaker; the warden heads for it; Mark is refused in
-  plain words because a wall blocks sight.
+- east_light_lure.png (recaptured 2026-12-20 after the bell garden was removed): the East Lighthouse
+  yard, a Wildcaller after throwing a noisemaker; the seal bull hunts sound, the foghorn stands left.
+  (The earlier bell_garden_lure.png showed the same rules with the old bell garden names.)
 
 Not visible in these captures: depth of field, SSAO and part of the glow are Forward+ features and the
 captures use the Compatibility renderer. On a normal Windows PC Godot runs Forward+ and should show them;
