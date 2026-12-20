@@ -1,0 +1,91 @@
+# Caves of Qud parity ledger
+
+Ruairi (2026-12-20 11:19): the game starts out as a clone of Caves of Qud. It differs only in its
+world, its view, some extra features and the project's other stated goals. When deciding whether to
+add a Qud feature, tell Ruairi. This file tracks every Qud system and where it stands. Update it in the
+same PR as any change to one of these systems.
+
+Status: **In** (built and tested), **Partly** (what is missing is named), **Not yet** (the planned
+milestone is given), **Different on purpose** (the reason and who decided are given). Anything
+not marked Different on purpose is meant to end up working like Qud. Source for Qud's
+behaviour: docs/research/caves-of-qud-deep-dive.md.
+
+## World and time
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Zones linked by edges, world map travel, no travel with a hostile in view | In (Q4) | Zones are 32x20, not Qud's 80x25. |
+| Zone persistence, freezing, catch-up on return | In (Q4) | Catch-up follows schedules. |
+| Travel time by terrain | Partly | A flat 30 turns per zone; no terrain cost yet. |
+| Getting lost on the world map | Not yet | Unplanned. Qud rolls for it, so it needs a deterministic version. **Ask Ruairi.** |
+| Depth and strata (caves under zones) | Not yet | Unplanned. Candidates: Bruce's Cave, sea caves. |
+| Procedurally generated zones, villages, quests and history (sultans) | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |
+| Energy timeline: quickness, move speed, action costs | In (Q3) | No ±10% jitter; fixed tie-break; the order of who acts next is shown. |
+| Day and night clock | Partly | Clock and schedules exist; no darkness yet (Q5). |
+
+## Combat and body
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| To-hit roll against DV | Different on purpose | No dice (pillar 3, Ruairi). Dodging is done by moving out of a shown attack. |
+| Penetration against AV | In (Q3) | A deterministic count of penetrations. |
+| Shown enemy intent | Different on purpose | An addition (pillar 3). |
+| Critical hits, weapon-class riders (bleed, daze, cleave) | Not yet | Q5 or later; they will need fixed conditions instead of rolls. |
+| Missile weapons (bows, slings) with an exact path | Partly | Throwing works, and beasts can make ranged attacks; there are no bows or slings to fire yet. |
+| Throw anything | In (Q3) | |
+| Single HP pool | Different on purpose | Wounds per body part with a critical condition (Ruairi). |
+| Anatomy with body parts and slots | Partly | Per-part wounds and armour work; only one wielded weapon, no equipment slots. |
+| Dismemberment and severed parts | Not yet | Unplanned. |
+| Regrowing limbs | Not yet | Planned through cultivation (Q7). |
+| Permadeath | Partly | The hero can die; the bloodline carrying on is reserved for later. |
+
+## Character and growth
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Genotype, calling and caste | Different on purpose | Origins, Aspects and archetypes (Ruairi's progression brief). |
+| Point-buy attributes | Partly | Five attributes (S, D, C, E, R); point-buy at creation is not on screen yet. |
+| XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
+| Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
+| Skill trees bought with points, faction trainers | Partly | Skills improve by use (Ruairi's brief); no trainers yet. |
+| Cybernetics | Different on purpose | Technology fails (Ruairi). It could come back as System-bonded runes. **Ask Ruairi** when Q7 is planned. |
+| Glimmer (psychic power draws hunters) | Not yet | Unplanned. |
+
+## People and society
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Brain, goal stack, AI parts | Partly | Goals are follow and stay, on top of a fixed priority list. Qud's full stack (MoveTo, Kill, Flee as goals) is not built. |
+| Faction and demeanor hostility | In (Q4) | |
+| Reputation with factions | In (Q4) | Covers islanders and mainlanders. |
+| Personal opinions with reasons and duration | In (Q4) | Last 7 days. |
+| Conversations with predicates and actions, base conversation | In (Q4) | |
+| Followers: ask, command, equip them from gifts | In (Q4) | Only when the player asks (Ruairi). Commands are follow, stay and go home. |
+| Water ritual | Not yet | Unplanned. A System bond rite could take its place. **Ask Ruairi.** |
+| Proselytize, beguile, other ways to gain followers | Not yet | Unplanned. |
+| Trade with physical currency, prices from reputation and Ego | Partly | Aetherium is a stack (Ruairi). Prices follow feeling only, not a presence stat yet. Merchants don't restock. |
+| Secrets as tradeable journal entries | Partly | A secret pays XP once and notes the journal; it can't be traded yet. |
+| Quests pay once, by any route; optional main quest | In (Q4) | Only the introduction is guided (Ruairi). |
+| Hostiles following you across zone edges | Not yet | Unplanned. Qud does this. |
+
+## Items and the physical world
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Liquids: drams, pools, pouring, coating, mixing | Not yet | Q5. |
+| Temperature, fire, burning | Not yet | Q5. |
+| Electricity | Not yet | Q5, as lightning magic; mundane power barely works (Ruairi). |
+| Gas | Not yet | Unplanned; it would need deterministic spread. |
+| Light radius and darkness | Not yet | Q5. |
+| Destructible walls, digging | Not yet | Q5. |
+| Containers, weight, carry limit | Not yet | Q5. |
+| Hidden things and searching | Not yet | Unplanned; it would need a deterministic reveal. |
+| Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
+| Tinkering: bits, disassembly, schematics, item mods | Not yet | Q5 (salvage, one recipe, mods). |
+| Cooking and meal effects | Not yet | Unplanned. |
+| Hunger and thirst | Different on purpose | Not now (CLAUDE.md non-goal, Ruairi 2026-12-20); possibly later. |
+| Water as currency | Different on purpose | Aetherium (Ruairi 10:05). |
+
+## Engine and presentation
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| GameObject, Parts, Blueprints, Events | In (Q3) | |
+| Saves | In | A folder holding hero.json and world.json. |
+| Wander mode, Roleplay mode | Not yet | Unplanned. |
+| ASCII tiles, look mode | Different on purpose | HD-2D isometric view with hover explanations (Ruairi). |
+| Steep start | Different on purpose | A gentle first hour (pillar 5). |
