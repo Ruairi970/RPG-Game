@@ -566,7 +566,11 @@ func _hover_text() -> String:
 	if not zone.grid.in_bounds(hover):
 		var beyond := _edge_leads_to(hover)
 		if beyond != "":
-			return "Beyond this edge: %s. Walk off the edge to go there." % beyond
+			var text := "Beyond this edge: %s. Walk off the edge to go there." % beyond
+			if world != null and zone.hero() != null and TileGrid.is_adjacent(zone.hero().pos, hover):
+				for eid in world.hunters_beside():
+					text += "\n%s is next to you and will follow." % _name(eid)
+			return text
 		return "Point at a tile, a person, a creature or yourself to see what it is."
 	var lines := PackedStringArray([TERRAIN_HELP.get(zone.grid.terrain(hover), "")])
 	for d in TileGrid.NEIGHBOURS:

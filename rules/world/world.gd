@@ -84,7 +84,7 @@ func _step_off(to: Vector2i) -> Dictionary:
 	if ev.vetoed:
 		return {"ok": false, "reason": ev.reason, "crossed": false}
 	var t := int(active.next_at[active.hero_id]) + active.step_delay(h, h.pos)
-	enter(next, _arrival(side, to, next), t)
+	enter(next, _arrival(side, to, next), t, 99, true)
 	return {"ok": true, "reason": "", "crossed": true}
 
 
@@ -216,11 +216,12 @@ func _arrival(side: String, to: Vector2i, next: String) -> Vector2i:
 ## Moves the hero (with what they carry) into `zone_id`, arriving at the free tile nearest
 ## `at` and acting at time `t`. The zone left is frozen; the zone entered thaws and catches up,
 ## or is built fresh on a first visit.
-func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99) -> void:
+func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99, walking := false) -> void:
 	_remember_dead()
 	var party: Array = []
-	for fid in companions_for_crossing():
-		if party.size() < max_followers:
+	var hunters := hunters_beside() if walking else PackedStringArray()
+	for fid in companions_for_crossing(walking):
+		if party.size() < max_followers or hunters.has(fid):
 			party.append(active.remove_entity(fid))
 	var moving := active.remove_entity(active.hero_id)
 	frozen[active.id] = {"zone": active.to_dict(), "left_at": t}
@@ -248,10 +249,27 @@ func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99) -> void:
 	z.advance()
 
 
-## Who crosses into the next zone with the hero. Today: followers near enough. Q6 adds
-## hostiles that chase you over an edge here.
-func companions_for_crossing() -> PackedStringArray:
-	return followers_near()
+## Who crosses into the next zone with the hero: followers near enough and, when you walk
+## off an edge (never into a boat or onto the map), anything hunting you that stands next to
+## you (Caves of Qud: monsters that are very close follow you).
+func companions_for_crossing(walking := false) -> PackedStringArray:
+	var out := followers_near()
+	if walking:
+		out.append_array(hunters_beside())
+	return out
+
+
+## Creatures hunting the hero from the next tile, in arrival order.
+func hunters_beside() -> PackedStringArray:
+	var out := PackedStringArray()
+	var h := active.hero()
+	if h == null:
+		return out
+	for eid in active.actors():
+		var e: Entity = active.entities[eid]
+		if eid != active.hero_id and active.is_alive(e) and TileGrid.is_adjacent(e.pos, h.pos) and Stealth.hunting(e, active.hero_id):
+			out.append(eid)
+	return out
 
 
 ## Who follows the hero and is close enough (6 tiles) to come along, in arrival order.
@@ -262,7 +280,8 @@ func followers_near() -> PackedStringArray:
 		return out
 	for eid in active.actors():
 		var brain := (active.entities[eid] as Entity).get_part("Brain") as Brain
-		if brain != null and brain.top_goal().get("kind", "") == "follow" and brain.leader() == active.hero_id and TileGrid.distance((active.entities[eid] as Entity).pos, h.pos) <= FOLLOW_RANGE:
+		# A follower busy with a fight (kill or flee on top) still follows (Q6 review focus 4).
+		if brain != null and brain.leader() == active.hero_id and TileGrid.distance((active.entities[eid] as Entity).pos, h.pos) <= FOLLOW_RANGE:
 			out.append(eid)
 	return out
 

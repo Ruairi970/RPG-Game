@@ -138,3 +138,70 @@ func test_entity_ids_unique_across_all_zones() -> void:
 			var other := str(Zones.EDGES[zone_id][side])
 			assert_bool(Zones.LAYOUTS.has(other)).is_true()
 			assert_str(str(Zones.EDGES[other][World.OPPOSITE[side]])).is_equal(zone_id)
+
+
+## Q6 Task 5: a creature hunting you that stands next to you when you step off an edge comes
+## with you (Qud: monsters that are very close follow); one two tiles away stays behind.
+func _hp(e: Entity) -> int:
+	var total := 0
+	for part: BodyPart in (e.get_part("Anatomy") as Anatomy).body.parts.values():
+		total += part.hp
+	return total
+
+
+func _hound_at(w: World, at: Vector2i) -> Entity:
+	var hound := db.blueprints.spawn("rail_hound", "chaser")
+	w.active.add(hound, at)
+	w.active.plan_all()
+	return hound
+
+
+func test_adjacent_hunter_follows_you() -> void:
+	var w := World.new_game(_hero(), db, "church_bay", 6 * 60)
+	_put(w, Vector2i(0, 1))
+	_hound_at(w, Vector2i(1, 1))
+	assert_bool(Stealth.hunting(w.active.entities["chaser"], w.active.hero_id)).is_true()
+	assert_bool(w.companions_for_crossing(true).has("chaser")).is_true()
+	assert_bool(w.companions_for_crossing(false).has("chaser")).is_false()  # never into a boat or onto the map
+	var hp := _hp(w.active.hero())
+	_ok(w, {"type": "step", "to": Vector2i(-1, 1)})
+	assert_str(w.active.id).is_equal("brockley")
+	var z := w.active
+	assert_bool(z.entities.has("chaser")).is_true()
+	assert_bool(TileGrid.is_adjacent(z.entities["chaser"].pos, z.hero().pos)).is_true()
+	assert_bool(Stealth.hunting(z.entities["chaser"], z.hero_id)).is_true()
+	# It arrives after you: it's your turn, and it hasn't struck yet.
+	assert_str(z.current()).is_equal(z.hero_id)
+	assert_int(_hp(z.hero())).is_equal(hp)
+	assert_bool(Zone.from_dict(w.frozen["church_bay"]["zone"], db).entities.has("chaser")).is_false()
+
+
+func test_hunter_two_tiles_away_stays() -> void:
+	var w := World.new_game(_hero(), db, "church_bay", 6 * 60)
+	_put(w, Vector2i(0, 1))
+	_hound_at(w, Vector2i(2, 1))
+	assert_bool(Stealth.hunting(w.active.entities["chaser"], w.active.hero_id)).is_true()
+	_ok(w, {"type": "step", "to": Vector2i(-1, 1)})
+	assert_bool(w.active.entities.has("chaser")).is_false()
+	assert_bool(Zone.from_dict(w.frozen["church_bay"]["zone"], db).entities.has("chaser")).is_true()
+
+
+func test_hunter_and_follower_cross_together() -> void:
+	var w := World.new_game(_hero(), db, "church_bay", 6 * 60)
+	_put(w, Vector2i(0, 1))
+	var maren := db.blueprints.spawn("islander", "maren")
+	assert_bool(w.active.add(maren, Vector2i(1, 1))).is_true()
+	(maren.get_part("Brain") as Brain).fears = PackedStringArray()
+	(maren.get_part("Brain") as Brain).tags = PackedStringArray()
+	(maren.get_part("Brain") as Brain).push_goal({"kind": "follow", "leader": w.active.hero_id})
+	_hound_at(w, Vector2i(1, 0))
+	_ok(w, {"type": "step", "to": Vector2i(-1, 1)})
+	var z := w.active
+	assert_str(z.id).is_equal("brockley")
+	assert_bool(z.entities.has("maren")).is_true()
+	assert_bool(z.entities.has("chaser")).is_true()
+	var spots := {}
+	for eid in ["maren", "chaser", z.hero_id]:
+		spots[(z.entities[eid] as Entity).pos] = true
+	assert_int(spots.size()).is_equal(3)  # nobody shares a tile
+	assert_str(z.current()).is_equal(z.hero_id)

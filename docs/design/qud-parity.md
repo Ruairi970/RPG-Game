@@ -63,7 +63,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Trade with physical currency, prices from reputation and Ego | In (Q5) | Aetherium is a stack (Ruairi). Presence = Ethera (our Ego) plus standing bands (liked +1, loved +3, disliked -1, hated -3); multiplier 0.20 + 0.04 x presence, 5% to 95%; buy = value / multiplier, sell = value x multiplier. Feeling only decides whether they trade (not when hostile or hating). Merchants restock their starting goods each dawn (06:00). Qud's base is 0.35 at an ordinary Ego; ours is 0.36 at a starting Ethera of 4. |
 | Secrets as tradeable journal entries | In (Q5) | Secrets are bought and shared in the salt rite, once per person; learning one pays 25 XP once. Gossip is made from the deaths the world remembers, so it is true. |
 | Quests pay once, by any route; optional main quest | In (Q4) | Only the introduction is guided (Ruairi). |
-| Hostiles following you across zone edges | Not yet (Q6) | Who crosses with you is decided in `World.companions_for_crossing` (followers today); Q6 adds chasing hostiles there. |
+| Hostiles following you across zone edges | In (Q6) | A creature hunting you that stands next to you when you walk off an edge comes with you, arrives beside you and acts after you (Qud: monsters that are very close follow). Never into the boat or onto the world map (still barred with a hostile in sight). Pointing past the edge warns "Rail hound is next to you and will follow." Followers busy fighting now cross too. |
 
 ## Items and the physical world
 | Qud system | Status | Notes |

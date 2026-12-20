@@ -308,3 +308,15 @@ func test_night_hides_creatures_you_cannot_make_out() -> void:
 	assert_str(view._hover_text()).not_contains("Seal bull")
 	zone.hero().pos = zone.place_near(zone.hero(), bull.pos + Vector2i(-2, 0))
 	assert_bool(view.makes_out(bull)).is_true()
+
+
+## Q6 Task 5: pointing past an edge warns you who will come with you.
+func test_edge_hover_warns_who_will_follow() -> void:
+	var view := _view("church_bay", 6 * 60)
+	var zone: Zone = view.zone
+	zone.hero().pos = Vector2i(0, 1)
+	var hound := zone.db.blueprints.spawn("rail_hound", "chaser")
+	zone.add(hound, Vector2i(1, 1))
+	zone.plan_all()
+	view.hover = Vector2i(-1, 1)
+	assert_str(view._hover_text()).contains("Rail hound is next to you and will follow.")
