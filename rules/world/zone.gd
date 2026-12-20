@@ -247,7 +247,7 @@ func act(action: Dictionary) -> Dictionary:
 			var item_id := str(action.get("item", ""))
 			if inv == null or not inv.items.has(item_id) or not entities.has(item_id):
 				return _fail("not_carried")
-			if not (entities[item_id] as Entity).has_part("MeleeWeapon"):
+			if not (entities[item_id] as Entity).has_part("MeleeWeapon") and not (entities[item_id] as Entity).has_part("MissileWeapon"):
 				return _fail("not_a_weapon")
 			inv.wielded = item_id
 			cost = delay(h, ACTION_COST)
@@ -256,6 +256,17 @@ func act(action: Dictionary) -> Dictionary:
 			if inv == null or inv.wielded == "":
 				return _fail("nothing_wielded")
 			inv.wielded = ""
+			cost = delay(h, ACTION_COST)
+		"reload":
+			var reason := _reload(h)
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"fire":
+			var shot := fire_preview(action.get("to", CARRIED))
+			if not shot["ok"]:
+				return _fail(str(shot["reason"]))
+			_fire(h, shot)
 			cost = delay(h, ACTION_COST)
 		"claim":
 			var reason := _claim(h)
@@ -425,6 +436,73 @@ func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
 	if physics.noisy_on_land:
 		_noise(land)
 	return ""
+
+
+## The missile weapon the hero holds, or null.
+func held_missile(e: Entity) -> MissileWeapon:
+	var inv := e.get_part("Inventory") as Inventory
+	if inv == null or inv.wielded == "" or not entities.has(inv.wielded):
+		return null
+	return (entities[inv.wielded] as Entity).get_part("MissileWeapon") as MissileWeapon
+
+
+## Loads one piece of the held weapon's ammunition. Returns "" or why not.
+func _reload(h: Entity) -> String:
+	var w := held_missile(h)
+	if w == null:
+		return "no_missile_weapon"
+	if w.loaded != "":
+		return "already_loaded"
+	var inv := h.get_part("Inventory") as Inventory
+	for item_id in inv.items:
+		if (entities[item_id] as Entity).blueprint == w.ammo:
+			inv.items.remove_at(inv.items.find(item_id))
+			w.loaded = item_id
+			return ""
+	return "no_ammo"
+
+
+## What a shot at `to` would do, without doing it: {ok, reason, land, hit, part, damage, crit}.
+## The shot flies along the exact line and stops at the first creature or wall.
+func fire_preview(to: Vector2i) -> Dictionary:
+	var h := hero()
+	var out := {"ok": false, "reason": "", "land": to, "hit": "", "part": "", "damage": 0, "crit": ""}
+	var w := held_missile(h) if h != null else null
+	if w == null:
+		out["reason"] = "no_missile_weapon"
+	elif w.loaded == "":
+		out["reason"] = "not_loaded"
+	elif not grid.in_bounds(to) or TileGrid.distance(h.pos, to) > w.range:
+		out["reason"] = "out_of_range"
+	elif not grid.can_see(h.pos, to):
+		out["reason"] = "no_clear_line"
+	if out["reason"] != "":
+		return out
+	out["ok"] = true
+	out["land"] = landing(h.pos, to)
+	for eid in at(out["land"]):
+		var victim: Entity = entities[eid]
+		if victim != h and victim.has_part("Anatomy") and _alive(victim):
+			var p := Combat.missile_preview(self, h, w, victim, "torso", _bonus(h, eid))
+			out["hit"] = eid
+			out["part"] = p["part"]
+			out["damage"] = p["damage"]
+			out["crit"] = p["crit"]
+			break
+	return out
+
+
+func _fire(h: Entity, shot: Dictionary) -> void:
+	var w := held_missile(h)
+	var ammo: Entity = entities[w.loaded]
+	w.loaded = ""
+	ammo.pos = shot["land"]
+	var hit := str(shot["hit"])
+	var result := {"part": "", "pens": 0, "damage": 0}
+	if hit != "":
+		result = Combat.missile_strike(self, h, w, entities[hit], "torso", _bonus(h, hit))
+	deeds.record("hero_shot", turn(), {"actor": hero_id, "target": hit, "at": str(shot["land"]), "item": ammo.blueprint, "part": result["part"], "pens": result["pens"], "damage": result["damage"], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	_noise(shot["land"])
 
 
 ## A noise draws sound hunters to its tile; a noise where the hero stands calls them back.

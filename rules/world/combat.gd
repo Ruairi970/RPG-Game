@@ -98,6 +98,25 @@ static func strike(zone: Zone, attacker: Entity, victim: Entity, part: String, b
 	return {"part": p["part"], "pens": p["pens"], "damage": p["damage"], "crit": p["crit"]}
 
 
+## A missile's blow: the weapon's PV and damage, a crit from the same shown conditions.
+static func missile_preview(zone: Zone, attacker: Entity, w: MissileWeapon, victim: Entity, part: String, bonus: int) -> Dictionary:
+	var hit := landing_part(victim, part)
+	var pv := mini(w.pv, w.max_pv)
+	var crit := crit_reason(zone, attacker, victim)
+	if crit != "":
+		pv += 1
+	var av := armor_value(victim, hit, zone)
+	var pens := penetrations(pv, av)
+	var damage := pens * w.damage + (bonus if pens > 0 else 0)
+	return {"part": hit, "pv": pv, "av": av, "pens": pens, "damage": damage, "crit": crit}
+
+
+static func missile_strike(zone: Zone, attacker: Entity, w: MissileWeapon, victim: Entity, part: String, bonus: int) -> Dictionary:
+	var p := missile_preview(zone, attacker, w, victim, part, bonus)
+	zone.hurt(victim, str(p["part"]), int(p["damage"]), attacker)
+	return {"part": p["part"], "pens": p["pens"], "damage": p["damage"], "crit": p["crit"]}
+
+
 ## A crit's class rider lands on the victim.
 static func _ride(zone: Zone, attacker: Entity, victim: Entity, part: String, rider: String) -> void:
 	if not zone.is_alive(victim):

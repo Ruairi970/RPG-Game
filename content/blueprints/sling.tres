@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sling"
+inherits = "base_item"
+abstract = false
+display_name = "Sling"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Sling"}}, {"type": "Description", "params": {"text": "A leather cradle on two cords. Wield it, load a sling stone, and loose it along an exact line: the first creature or wall in the way takes it."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "MissileWeapon", "params": {"name": "Sling", "ammo": "sling_stone", "damage": 2, "pv": 2, "max_pv": 4, "range": 8}}, {"type": "Commerce", "params": {"value": 3}}])
