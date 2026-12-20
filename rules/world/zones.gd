@@ -75,6 +75,7 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 	z.now = start_minute * Zone.TICKS_PER_TURN
 	z.deeds = DeedLog.new(zone_id)
 	var h := Zone.hero_entity(hero, db)
+	z.hero_data = hero
 	z.add(h, z.grid.markers["H"][0], true)
 	var i := 0
 	for item_id: String in KIT:
@@ -93,6 +94,7 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 	if zone_id == "church_bay":
 		_people_of_church_bay(z)
 	z.plan_all()
+	hero.visit(zone_id, db)
 	return z
 
 

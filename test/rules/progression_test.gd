@@ -187,3 +187,34 @@ func test_progression_survives_a_save_round_trip() -> void:
 	assert_bool(copy.at_class_gate()).is_true()
 	assert_int(copy.journal.entries.size()).is_equal(hero.journal.entries.size())
 	assert_bool(copy.note("bond_created", "seal_pup", {})).is_false()
+
+
+# --- Qud's experience mix (Bones 1, Task 9) ----------------------------------------------
+
+func test_creatures_far_below_you_pay_nothing() -> void:
+	var hero := _wildcaller()
+	hero.level = 5
+	assert_int(hero.kill_xp(2)).is_equal(0)
+	assert_int(hero.kill_xp(5)).is_equal(15)
+	assert_int(hero.kill_xp(7)).is_equal(25)
+
+
+func test_first_visit_pays_once_even_after_reload() -> void:
+	var hero := _wildcaller()
+	assert_int(hero.visit("church_bay")).is_equal(Hero.FIRST_VISIT_XP)
+	assert_int(hero.xp).is_equal(25)
+	var back := Hero.from_dict(JSON.parse_string(JSON.stringify(hero.to_dict())))
+	assert_int(back.visit("church_bay")).is_equal(0)
+	assert_int(back.xp).is_equal(25)
+	assert_int(back.visit("east_light")).is_equal(25)
+
+
+func test_entering_a_zone_and_killing_there_pays_experience() -> void:
+	var hero := _wildcaller()
+	var z := Zones.build("platform", hero, db)
+	assert_int(hero.xp).is_equal(Hero.FIRST_VISIT_XP)
+	var hound: Entity = z.entities["rail_hound_0"]
+	z.hurt(hound, "head", 99, z.hero())
+	assert_int(hero.xp).is_equal(Hero.FIRST_VISIT_XP + hero.kill_xp((hound.get_part("Brain") as Brain).level))
+	Zones.build("platform", hero, db)
+	assert_int(hero.xp).is_equal(Hero.FIRST_VISIT_XP + hero.kill_xp(1))

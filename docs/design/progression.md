@@ -30,9 +30,10 @@ Kept from M3-M4 and still separate: bloodlines (heritable line, awakening by con
 with techniques (counts as training), traits (point-buy quirks), wounds on body parts, Resonance.
 
 ## Clock (short campaign, all in one config)
-- 100 XP per resolved site, 100 XP a level, cap 12. A site resolves once, for good: a fight won, a
-  person rescued, a place of power claimed. Retreat, death, reload and repeated menu
-  actions never pay twice.
+- Experience follows Caves of Qud's mix (Ruairi, 2026-12-20): creatures by level gap
+  (`5 x max(0, creature level - your level + 3)`, so nothing 3 or more levels below you pays),
+  25 XP for the first visit to each zone, and quests and secrets (Bones 2). 100 XP a level, cap 12.
+  A first visit pays once, kept in the save; reload and repeated menu actions never pay twice.
 - Level 5: class gate (XP paused until a class is chosen). Level 9: specialisation. Level 12:
   evolution, then the finale. A long-form config (class 10, specialisation 100) stays documented only.
 

@@ -10,6 +10,7 @@ var aim_parts: PackedStringArray = []
 var feelings: Dictionary = {}  # entity id -> -100..100, overrides the faction relation
 var intent: Dictionary = {}
 var attacks_made := 0
+var level := 1  # sets the experience a kill pays (Hero.kill_xp)
 
 
 func has_tag(tag: String) -> bool:

@@ -52,7 +52,7 @@ Creative director: Ruairi. Their latest message overrides anything here.
 ## Growth layers (keep them distinct; see docs/design/progression.md)
 Ruairi pivoted growth to his progression brief on 2026-12-20. Origins give Aspects, Aspects open an
 archetype with a start action. Five attributes (S, D, C, E, R) grow by allocation and later by class.
-Levels come from resolved sites (100 XP each, cap 12). Classes are earned by recorded deeds at the
+Levels come from Qud's mix: creatures by level gap, quests, first visits and secrets (100 XP a level, cap 12). Classes are earned by recorded deeds at the
 level 5 gate. Cultivation (Body, Mind, Soul, Core) changes how existing power works. Specialisation at
 9 and evolution of an existing action at 12. Bloodlines, skills by use, traits and wounds stay as their
 own layers. An upgrade that fits none of these is cut.

@@ -23,7 +23,8 @@ var next_at: Dictionary = {}  # entity id -> ticks
 var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
 var lure := NO_LURE  # the last noise that sound hunters go to
-var db: ContentDB  # for spawning drops; not saved
+var db: ContentDB  # content; not saved
+var hero_data: Hero  # the hero behind hero_id, paid experience for kills; not saved
 var _arrivals := 0
 
 
@@ -571,7 +572,11 @@ func _step_toward(e: Entity, goal: Vector2i) -> int:
 
 func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
-	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE})
+	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
+	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
+	var brain := victim.get_part("Brain") as Brain
+	if credit == DeedLog.CREDIT_PLAYER and hero_data != null and brain != null:
+		hero_data.gain_xp(hero_data.kill_xp(brain.level), db)
 	var inv := victim.get_part("Inventory") as Inventory
 	if inv == null:
 		return

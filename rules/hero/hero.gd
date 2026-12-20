@@ -13,16 +13,20 @@ var traits: PackedStringArray = []
 ## The hero's body persists between fights and expeditions, wounds included.
 var body := Body.humanoid(8, 4, 4)
 
-## Levels (docs/design/progression.md): 100 XP a level from resolved sites, cap 12.
+## Levels (docs/design/progression.md): 100 XP a level from Qud's mix (creatures by
+## level gap, quests, first visits and secrets), cap 12.
 ## Levels 2-5 give 2 attribute points each. At level 5 the class gate opens and XP
 ## stops turning into levels until a class is chosen (it is kept, not lost).
 ## From level 6 the class adds its growth vector every level.
 const XP_PER_LEVEL := 100
+const KILL_XP_PER_LEVEL := 5
+const FIRST_VISIT_XP := 25
 const LEVEL_CAP := 12
 const CLASS_GATE := 5
 const SPECIALISATION_LEVEL := 9
 const EVOLUTION_LEVEL := 12
 var xp := 0
+var visited: PackedStringArray = []  # zones already entered; the first visit pays once
 var level := 1
 
 ## Attributes (Attributes.ORDER). `unspent` points wait to be placed; `draft` holds
@@ -336,6 +340,21 @@ func gain_xp(amount: int, db: ContentDB = null) -> PackedInt32Array:
 	return reached
 
 
+## Experience for a kill: 5 per level the creature stands above you, counted from 3
+## below. Creatures 3 or more levels under you pay nothing.
+func kill_xp(creature_level: int) -> int:
+	return KILL_XP_PER_LEVEL * maxi(0, creature_level - level + 3)
+
+
+## Entering a zone for the first time pays FIRST_VISIT_XP. Returns the XP gained.
+func visit(zone_id: String, db: ContentDB = null) -> int:
+	if visited.has(zone_id):
+		return 0
+	visited.append(zone_id)
+	gain_xp(FIRST_VISIT_XP, db)
+	return FIRST_VISIT_XP
+
+
 func xp_to_next() -> int:
 	if level >= LEVEL_CAP:
 		return 0
@@ -372,7 +391,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "display_name": display_name, "origin_id": origin_id, "body_id": body_id,
 		"bloodline_id": bloodline_id, "traits": Array(traits),
-		"body": body.to_dict(), "xp": xp, "level": level,
+		"body": body.to_dict(), "xp": xp, "level": level, "visited": Array(visited),
 		"skill_uses": skill_uses.duplicate(), "line_points": line_points, "awakening": awakening,
 		"attrs": attrs.duplicate(), "unspent": unspent, "draft": draft.duplicate(),
 		"archetype_id": archetype_id, "class_id": class_id, "form": form, "journal": journal.to_dict(),
@@ -392,6 +411,7 @@ static func from_dict(data: Dictionary) -> Hero:
 	hero.line_points = int(data.get("line_points", 0))
 	hero.awakening = str(data.get("awakening", ""))
 	hero.xp = int(data.get("xp", 0))
+	hero.visited = PackedStringArray(data.get("visited", []))
 	hero.level = clampi(int(data.get("level", 1)), 1, LEVEL_CAP)
 	if not data.has("attrs"):
 		# Saves from before the progression pivot: keep the level, give its points to place.
