@@ -165,7 +165,7 @@ func test_q5_gate_run() -> void:
 		if str(o["zone"]) == "church_bay":
 			option = o
 	assert_int(int(option["turns"])).is_equal(30)
-	assert_str(str(option["why"])).is_equal("Church Bay (grass, 30)")
+	assert_str(str(option["why"])).is_equal("grass 30 at Church Bay")
 	var before := int(w.active.next_at[w.active.hero_id])
 	_ok(w.travel("church_bay"), "travel to Church Bay")
 	assert_str(w.active.id).is_equal("church_bay")

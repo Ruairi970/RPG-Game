@@ -132,3 +132,15 @@ func test_daze_never_skips_a_turn() -> void:
 	assert_int(spent).is_equal(2 * normal)  # it still acts; the action takes twice as long
 	assert_bool(Effects.of(hound).has("dazed")).is_false()
 	assert_int(at).is_greater_equal(0)
+
+
+## Found in Q5 captures: a creature you hurt knows about you afterwards, so the next shot is
+## not another unaware crit (Qud: being attacked makes a creature aware of the attacker).
+func test_a_hit_makes_them_aware() -> void:
+	var z := _zone(["H.......", "........"])
+	var bull := _add(z, "seal_bull", "bull", Vector2i(6, 0))  # sees 2 tiles: it hasn't seen you
+	assert_str(Combat.crit_reason(z, z.hero(), bull)).is_equal("unaware")
+	z.hurt(bull, "torso", 1, z.hero())
+	assert_str(Combat.crit_reason(z, z.hero(), bull)).is_empty()
+	z.plan_all()
+	assert_str(Combat.crit_reason(z, z.hero(), bull)).is_empty()  # still hunting you after it replans

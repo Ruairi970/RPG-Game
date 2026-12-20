@@ -5,7 +5,7 @@ extends Control
 ## Dev flags after "--": --create=origin=paramedic;archetype=wildcaller;raise=eth;lower=str;
 ## name=Aoife;step=summary  --shot=path.png
 
-const STEP_TITLES := {"origin": "Origin", "archetype": "Archetype", "body": "Body, blood and traits",
+const STEP_TITLES := {"origin": "Origin", "archetype": "Archetype", "body": "Body and traits",
 	"attributes": "Attributes", "name": "Name", "summary": "Summary"}
 const STEP_HELP := {
 	"origin": "Who you were before the System came. Your origin gives you three aspects and the skills of your old life.",
@@ -140,7 +140,7 @@ func _build_ui() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_title = _make_label(Vector2(40, 24), 26, ACCENT)
+	_title = _make_label(Vector2(40, 24), 21, ACCENT)
 	_help = _make_label(Vector2(40, 66), 15, TEXT)
 	_help.custom_minimum_size = Vector2(1200, 0)
 	_help.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -249,7 +249,7 @@ func _attribute_buttons() -> void:
 		row.add_child(minus)
 		row.add_child(plus)
 		var l := Label.new()
-		l.text = "  %s" % Attributes.NAMES[key]
+		l.text = "  %s %d" % [Attributes.NAMES[key], draft.value(key)]
 		row.add_child(l)
 		_list.add_child(row)
 	_list.get_parent().visible = true
@@ -266,7 +266,10 @@ func _show_detail(id: String) -> void:
 		lines.append("Aspects: %s." % ", ".join(opt.aspects))
 	if opt.kind == CreationOption.KIND_TRAIT:
 		lines.append("")
-		lines.append("Trait points: %+d." % -opt.points)
+		if opt.points >= 0:
+			lines.append("Costs %d trait point%s." % [opt.points, "" if opt.points == 1 else "s"])
+		else:
+			lines.append("Gives back %d trait point%s." % [-opt.points, "" if opt.points == -1 else "s"])
 	_detail.text = "\n".join(lines)
 
 

@@ -65,7 +65,7 @@ func test_travel_time_adds_terrain() -> void:
 	w.hero_data.visited.append_array(PackedStringArray(["east_light", "church_bay"]))
 	var far := _option(w, "east_light")
 	assert_int(int(far["turns"])).is_equal(90)  # Church Bay grass 30 + the East Lighthouse cliff 60
-	assert_str(str(far["why"])).is_equal("Church Bay (grass, 30) + the East Lighthouse (cliff, 60)")
+	assert_str(str(far["why"])).is_equal("grass 30 at Church Bay + cliff 60 at the East Lighthouse")
 	assert_int(int(_option(w, "church_bay")["turns"])).is_equal(30)
 	var before := int(w.active.next_at[w.active.hero_id])
 	_ok_travel(w, "east_light")

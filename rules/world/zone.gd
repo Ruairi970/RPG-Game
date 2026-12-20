@@ -131,6 +131,15 @@ func at(p: Vector2i) -> PackedStringArray:
 	return out
 
 
+## Being hurt tells a creature who did it: unless it already means to kill or hunt them, it
+## hunts toward where they stood (so the next blow is no unaware crit).
+func _learn_of(brain: Brain, attacker: Entity) -> void:
+	for g: Dictionary in brain.goals:
+		if ["kill", "hunt"].has(str(g["kind"])) and str(g.get("target", "")) == attacker.id:
+			return
+	brain.goals.insert(0, {"kind": "hunt", "target": attacker.id, "to": attacker.pos, "until": turn() + HUNT_TURNS})
+
+
 ## Makes a thing hidden until found (see Hidden).
 static func hide_thing(e: Entity, difficulty: int, secret := "") -> void:
 	var hidden := PartRegistry.create("Hidden") as Hidden
@@ -618,6 +627,7 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 		var provoked := Factions.hostile(self, victim, attacker)
 		var until := now + Brain.OPINION_DAYS * TURNS_PER_DAY * TICKS_PER_TURN
 		brain.add_opinion(attacker.id, -100, "you hurt them" if attacker.id == hero_id else "%s hurt them" % name_of(attacker.id), until)
+		_learn_of(brain, attacker)
 		if attacker.id == hero_id and not provoked:
 			_unprovoked(victim, until)
 	var powers := victim.get_part("SystemPowers") as SystemPowers

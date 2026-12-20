@@ -472,7 +472,7 @@ func _status_text() -> String:
 		"%s    %s, level %d %s    XP %d (next level at %d)" % [_clock(), hero.display_name, hero.level, db.options[hero.archetype_id].display_name, hero.xp, hero.level * Hero.XP_PER_LEVEL],
 		"Energy %d/%d (+%d each turn)" % [powers.energy, powers.max_energy, powers.restored],
 		"Body: " + ", ".join(parts),
-		"Aiming at: %s    Rocks %d, noisemakers %d    Aetherium %d    %s" % [aim_part.replace("_", " "), _carried_count("rock"), _carried_count("noisemaker"), Trade.aetherium(zone, h), "Wielding: %s" % str(Combat.weapon(h, zone)["name"])],
+		"Aiming at: %s    Rocks %d, noisemakers %d, sling stones %d    Aetherium %d    %s" % [aim_part.replace("_", " "), _carried_count("rock"), _carried_count("noisemaker"), _carried_count("sling_stone"), Trade.aetherium(zone, h), _wielding_text(h)],
 	])
 	var quest := _quest_line()
 	if quest != "":
@@ -852,6 +852,23 @@ func _report(was: Zone, before: int) -> void:
 					_say("Your %s lands." % item + (" It clatters." if item == "noisemaker" else ""))
 			"claimed":
 				_say("You claim the heart. The System marks you as its guardian; the place is yours.")
+			"found":
+				_say("You find %s." % _a(was.name_of(str(d["target"])).to_lower()))
+			"hero_shot":
+				var ammo: String = db.blueprints.defs[str(d["item"])].display_name.to_lower() if db.blueprints.defs.has(str(d["item"])) else str(d["item"])
+				if str(d["target"]) == "":
+					_say("Your %s lands." % ammo)
+				elif int(d["pens"]) == 0:
+					_say("Your %s glances off %s." % [ammo, _name(str(d["target"]))])
+				else:
+					_say("Your %s hits %s in the %s for %d." % [ammo, _name(str(d["target"])), str(d["part"]).replace("_", " "), int(d["damage"])])
+			"crit":
+				var why := "didn't see you coming" if str(d["why"]) == "unaware" else "was flanked"
+				var rider := str(d.get("rider", ""))
+				var tail := "; the blow %s" % Combat.RIDER_WORDS[rider] if Combat.RIDER_WORDS.has(rider) and rider != "pierce" else ""
+				_say("Crit! %s %s%s." % [_name(str(d["target"])), why, tail])
+			"severed":
+				_say("%s's %s comes off." % [_name(str(d["target"])), str(Body.LIMB_WORDS.get(str(d["part"]), str(d["part"]).replace("_", " ")))])
 			"secret_found":
 				var thing: Entity = was.entities.get(str(d["target"]))
 				var secret := thing.get_part("Secret") as Secret if thing != null else null
@@ -913,7 +930,11 @@ func _choose(choice_id: String) -> void:
 	var quests_before := hero.quests.duplicate(true)
 	var xp_before := hero.xp
 	var before := zone.deeds.entries.size()
+	var secrets_before := hero.secrets.keys()
 	var v := Talk.choose(world, choice_id)
+	for secret_id: String in hero.secrets:
+		if not secrets_before.has(secret_id):
+			_say("Secret: %s" % str(hero.secrets[secret_id]["text"]))
 	if not v["ok"] and not bool(v.get("closed", false)):
 		_say("Can't: %s." % REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
 		return
@@ -948,6 +969,17 @@ func _travel(zone_id: String) -> void:
 
 
 ## Wields the best weapon you carry, or puts it away if you hold one.
+static func _a(noun: String) -> String:
+	return ("an " if "aeiou".contains(noun.left(1)) else "a ") + noun
+
+
+func _wielding_text(h: Entity) -> String:
+	var missile := zone.held_missile(h)
+	if missile != null:
+		return "Wielding: %s (%s)" % [missile.name, "loaded" if missile.loaded != "" else "empty: press L"]
+	return "Wielding: %s" % str(Combat.weapon(h, zone)["name"])
+
+
 ## F: take up a carried sling or bow if you hold none; then aim it (click a tile to loose).
 func fire_key() -> void:
 	var h := zone.hero()
@@ -1015,7 +1047,7 @@ func _panel_lines() -> Dictionary:
 		out.append({"text": str(c["text"]) + ("" if bool(c["enabled"]) else "  (%s)" % c["why"]), "enabled": bool(c["enabled"])})
 	var said := str(talk_view["text"])
 	var speaker := str(talk_view["speaker"])
-	var narration := said.begins_with(speaker + " ") or said.begins_with("What will you")
+	var narration := said.begins_with(speaker + " ") or said.begins_with("What will you") or said.begins_with("You ")
 	return {"text": said if narration else "%s: \"%s\"" % [speaker, said], "lines": out}
 
 
@@ -1089,6 +1121,14 @@ func _apply_dev_actions(spec: String) -> void:
 					_do({"type": "wait"})
 			"search":
 				_do({"type": "search"})
+			"wield":
+				_do({"type": "wield", "item": bits[1]})
+			"fire_at":
+				_do({"type": "fire", "to": (zone.entities[bits[1]] as Entity).pos})
+			"fire_key":
+				fire_key()
+			"reload":
+				reload_key()
 			"hover":
 				var xy := bits[1].split(",")
 				hover = Vector2i(int(xy[0]), int(xy[1]))

@@ -149,7 +149,7 @@ func test_map_panel_lists_known_places_with_turns() -> void:
 	assert_bool(view._ui_panel.visible).is_true()
 	assert_str(view._ui_panel_text.text).contains("Church Bay")
 	var button := view._ui_panel_buttons.get_child(0) as Button
-	assert_str(button.text).contains("the East Lighthouse: 60 turns on foot (the East Lighthouse (cliff, 60)).")
+	assert_str(button.text).contains("the East Lighthouse: 60 turns on foot (cliff 60 at the East Lighthouse).")
 	view._pick(0)
 	assert_str((view.zone as Zone).id).is_equal("east_light")
 
@@ -226,3 +226,27 @@ func test_fire_and_reload_from_the_screen() -> void:
 	view._click(ram.pos)
 	assert_str(view.mode).is_equal("")
 	assert_str((zone.held_missile(h) as MissileWeapon).loaded).is_equal("")
+
+
+## Q5: the log says in words what the new rules did: finds, shots, crits, severing, secrets.
+func test_log_reports_q5_deeds() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	zone.hero().pos = Vector2i(29, 14)
+	zone.plan_all()
+	view._do({"type": "search"})
+	assert_str("\n".join(view.log_lines)).contains("You find a hatchet.")
+	_beside(view, "siobhan")
+	view._open_talk("siobhan")
+	view._choose("base_rite")
+	view._choose("rite_buy_secret")
+	assert_str("\n".join(view.log_lines)).contains("Secret: Siobhán keeps a cache of tools")
+	var ram: Entity = zone.entities["system_ram"]
+	zone.deeds.record("crit", zone.turn(), {"actor": zone.hero_id, "target": "system_ram", "why": "unaware", "rider": "cleave", "part": "leg_fl", "credit": "player"})
+	zone.deeds.record("severed", zone.turn(), {"actor": zone.hero_id, "target": "system_ram", "part": "leg_fl", "credit": "player"})
+	zone.deeds.record("hero_shot", zone.turn(), {"actor": zone.hero_id, "target": "system_ram", "at": str(ram.pos), "item": "sling_stone", "part": "torso", "pens": 1, "damage": 2, "credit": "player", "intent": "deliberate"})
+	view._report(zone, zone.deeds.entries.size() - 3)
+	var log := "\n".join(view.log_lines)
+	assert_str(log).contains("Crit! System ram didn't see you coming; the blow cleaves armour.")
+	assert_str(log).contains("System ram's front left leg comes off.")
+	assert_str(log).contains("Your sling stone hits System ram in the torso for 2.")

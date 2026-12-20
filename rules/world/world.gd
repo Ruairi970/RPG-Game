@@ -111,7 +111,7 @@ func travel_options() -> Array:
 			for step in _route(active.id, zid).slice(1):
 				var terrain := str(Zones.MAP[step]["terrain"])
 				option["turns"] = int(option["turns"]) + int(Zones.TERRAIN_TURNS[terrain])
-				parts.append("%s (%s, %d)" % [Zones.MAP[step]["name"], terrain, int(Zones.TERRAIN_TURNS[terrain])])
+				parts.append("%s %d at %s" % [terrain, int(Zones.TERRAIN_TURNS[terrain]), Zones.MAP[step]["name"]])
 			option["why"] = " + ".join(parts)
 			option["reason"] = "hostile_in_sight" if threat else ""
 			option["ok"] = not threat
