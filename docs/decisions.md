@@ -39,3 +39,5 @@
 | 2026-12-20 | Hand-built sites from text layouts; no procedural maps yet; hunger and thirst left out until Ruairi says otherwise | Existing non-goals; lower barrier to entry | docs/design/tactics.md |
 | 2026-12-20 | The hub is an island close to the mainland; outings cross to mainland sites | Ruairi, as in Path of Dragons | docs/design/hub.md |
 | 2026-12-20 | No hunger or thirst for now; keep it possible to add later | Ruairi | CLAUDE.md |
+| 2026-12-20 | The isometric fight is the main scene; the old side-view graybox stays at scenes/main.tscn | The pivot's build is what Ruairi should open first | project.godot |
+| 2026-12-20 | Walls nearest the camera are cut low (cutaway) so no tile is hidden | Readability pillar; standard isometric practice | docs/evidence/q2/platform_start.png |

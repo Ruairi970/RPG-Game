@@ -4,8 +4,8 @@ config_version=5
 [application]
 
 config/name="RPG Game"
-config/description="Single-hero, side-view, turn-based expedition RPG on System-struck Earth."
-run/main_scene="res://scenes/main.tscn"
+config/description="Single-hero, isometric 2.5D, turn-based survival RPG on System-struck Earth."
+run/main_scene="res://scenes/iso_fight.tscn"
 config/features=PackedStringArray("4.7")
 
 [display]

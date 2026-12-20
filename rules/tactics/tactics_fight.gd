@@ -168,7 +168,8 @@ func describe_intent(actor_id: String) -> String:
 	var it := intent_of(actor_id)
 	match str(it.get("kind", "")):
 		"melee":
-			return "Hits %s's %s for %d if still beside them; otherwise follows." % [it["target"], str(it["part"]).replace("_", " "), int(it["damage"])]
+			var whose := "your" if str(it["target"]) == hero_id else "%s's" % it["target"]
+			return "Hits %s %s for %d if still beside it; otherwise follows." % [whose, str(it["part"]).replace("_", " "), int(it["damage"])]
 		"ranged":
 			return "Hits whoever is on the marked tile for %d (%s)." % [int(it["damage"]), str(it["part"]).replace("_", " ")]
 		"move":
