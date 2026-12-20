@@ -40,6 +40,8 @@ const REASONS := {
 	"not_carried": "you aren't carrying one",
 	"out_of_range": "that's more than 5 tiles away",
 	"no_clear_line": "you can't see that tile, so you can't aim a throw at it",
+	"out_of_missile_range": "that's beyond your sling or bow's range",
+	"no_clear_shot": "you can't see that tile, so you have no clear shot",
 	"not_in_sight": "you can't see it from here (walls block sight; low walls don't)",
 	"nothing_to_salvage": "there is nothing to strip from it (creatures must be wounded first)",
 	"already_salvaged": "you already took what you could",
@@ -600,6 +602,14 @@ func _hover_text() -> String:
 			var part: BodyPart = anatomy.body.parts[part_id]
 			var av := Combat.armor_value(e, part_id)
 			lines.append("  %s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, "  AV %d" % av if av > 0 else ""])
+		if not anatomy.body.severed.is_empty():
+			var lost := PackedStringArray()
+			for part_id in anatomy.body.severed:
+				lost.append(str(Body.LIMB_WORDS.get(part_id, part_id.replace("_", " "))))
+			lines.append("Lost: %s." % ", ".join(lost))
+		var fx := e.get_part("Effects") as Effects
+		if fx != null:
+			lines.append_array(fx.describe())
 		if eid == zone.hero_id:
 			continue
 		lines.append("Next: " + zone.describe_intent(eid))

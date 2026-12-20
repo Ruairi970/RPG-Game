@@ -565,9 +565,9 @@ func fire_preview(to: Vector2i) -> Dictionary:
 	elif w.loaded == "":
 		out["reason"] = "not_loaded"
 	elif not grid.in_bounds(to) or TileGrid.distance(h.pos, to) > w.range:
-		out["reason"] = "out_of_range"
+		out["reason"] = "out_of_missile_range"
 	elif not grid.can_see(h.pos, to):
-		out["reason"] = "no_clear_line"
+		out["reason"] = "no_clear_shot"
 	if out["reason"] != "":
 		return out
 	out["ok"] = true
@@ -575,7 +575,8 @@ func fire_preview(to: Vector2i) -> Dictionary:
 	for eid in at(out["land"]):
 		var victim: Entity = entities[eid]
 		if victim != h and victim.has_part("Anatomy") and _alive(victim):
-			var p := Combat.missile_preview(self, h, w, victim, "torso", _bonus(h, eid))
+			var powers := h.get_part("SystemPowers") as SystemPowers
+			var p := Combat.missile_preview(self, h, w, victim, "torso", powers.peek_bonus(eid) if powers != null else 0)
 			out["hit"] = eid
 			out["part"] = p["part"]
 			out["damage"] = p["damage"]

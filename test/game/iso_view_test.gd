@@ -250,3 +250,25 @@ func test_log_reports_q5_deeds() -> void:
 	assert_str(log).contains("Crit! System ram didn't see you coming; the blow cleaves armour.")
 	assert_str(log).contains("System ram's front left leg comes off.")
 	assert_str(log).contains("Your sling stone hits System ram in the torso for 2.")
+
+
+## Review fix I2: hover names a creature's effects and the limbs it has lost.
+func test_hover_shows_effects_and_lost_limbs() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	var ram: Entity = zone.entities["system_ram"]
+	Effects.of(ram).add({"kind": "bleeding", "part": "torso", "turns": 3, "by": zone.hero_id})
+	Effects.of(ram).add({"kind": "dazed"})
+	(ram.get_part("Anatomy") as Anatomy).body.sever("leg_fl")
+	view.hover = ram.pos
+	var text: String = view._hover_text()
+	assert_str(text).contains("Bleeding from the torso (3 turns).")
+	assert_str(text).contains("Dazed: the next action takes twice as long.")
+	assert_str(text).contains("Lost: front left leg")
+
+
+## Review fix I3: a shot out of range or without a clear line says so in a shot's words.
+func test_shot_refusals_have_their_own_words() -> void:
+	var view := _view()
+	assert_str(str(view.REASONS["out_of_missile_range"])).contains("range")
+	assert_str(str(view.REASONS["no_clear_shot"])).contains("shot")

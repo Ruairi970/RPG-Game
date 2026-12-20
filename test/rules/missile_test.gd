@@ -118,3 +118,24 @@ func test_loaded_round_crosses_with_the_hero() -> void:
 	assert_bool(w.active.entities.has(round_id)).is_true()
 	assert_bool(z.entities.has(round_id)).is_false()
 	assert_str((w.active.held_missile(w.active.hero()) as MissileWeapon).loaded).is_equal(round_id)
+
+
+## Review fix C1: aiming never spends a mark or scrap; the shown damage is the damage dealt.
+func test_fire_preview_spends_nothing() -> void:
+	var z := _zone(["H.......", "........"])
+	_sling(z, 1)
+	_ok(z, {"type": "reload"})
+	var hound := _add(z, "rail_hound", "hound", Vector2i(5, 0))
+	var powers := z.hero().get_part("SystemPowers") as SystemPowers
+	powers.marks[hound.id] = true
+	powers.scrap = 2
+	var first := z.fire_preview(hound.pos)
+	for i in 3:
+		assert_int(int(z.fire_preview(hound.pos)["damage"])).is_equal(int(first["damage"]))
+	assert_bool(powers.marks.has(hound.id)).is_true()
+	assert_int(powers.scrap).is_equal(2)
+	var hp := (hound.get_part("Anatomy") as Anatomy).body.part(str(first["part"])).hp
+	_ok(z, {"type": "fire", "to": hound.pos})
+	assert_int(hp - (hound.get_part("Anatomy") as Anatomy).body.part(str(first["part"])).hp).is_equal(mini(hp, int(first["damage"])))
+	assert_bool(powers.marks.has(hound.id)).is_false()  # the shot itself spends them
+	assert_int(powers.scrap).is_equal(1)
