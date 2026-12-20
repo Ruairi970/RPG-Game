@@ -246,6 +246,17 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("nothing_wielded")
 			inv.wielded = ""
 			cost = delay(h, ACTION_COST)
+		"examine":
+			var thing: Entity = entities.get(str(action.get("target", "")))
+			if thing == null or thing.pos == CARRIED:
+				return _fail("nothing_there")
+			if thing.pos != h.pos and not TileGrid.is_adjacent(h.pos, thing.pos):
+				return _fail("out_of_reach")
+			var secret := thing.get_part("Secret") as Secret
+			if secret != null and hero_data != null and hero_data.note("secret", thing.id, {"target": thing.id, "site": id, "text": secret.note}):
+				hero_data.gain_xp(Secret.XP, db)
+				deeds.record("secret_found", turn(), {"actor": hero_id, "target": thing.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			cost = delay(h, ACTION_COST)
 		"mark", "hold", "salvage":
 			_use_power(h, str(action["type"]), str(action.get("target", "")))
 			cost = delay(h, ACTION_COST)

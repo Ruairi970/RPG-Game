@@ -51,6 +51,12 @@ const REASONS := {
 	"no_way": "there is no way there over land",
 	"hostile_in_sight": "something hostile can see you, so you can't slip away on the map",
 	"unknown_place": "that place isn't on the map",
+	"no_one_there": "there is no one there to talk to",
+	"they_are_dead": "they are dead",
+	"cannot_talk": "it can't talk",
+	"hostile": "they won't talk to you while they want to fight you",
+	"not_talking": "you aren't talking to anyone",
+	"not_a_choice": "you can't say that now",
 }
 const FACTION_NAMES := {"islanders": "Islander", "beasts": "Beast", "player": "You"}
 const LIGHT_SPRITES := {"foghorn": Color("ffb35c")}

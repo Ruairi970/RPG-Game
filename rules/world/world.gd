@@ -11,6 +11,7 @@ var active: Zone
 var frozen: Dictionary = {}  # zone id -> {"zone": Dictionary, "left_at": ticks}
 var dead: Dictionary = {}  # entity id -> {"name", "by", "zone", "turn"}
 var hero_data: Hero  # not saved here: the hero file holds it
+var talking: Dictionary = {}  # the open conversation {"npc", "node"}; not saved
 var db: ContentDB  # not saved
 
 

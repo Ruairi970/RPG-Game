@@ -30,6 +30,8 @@ var visited: PackedStringArray = []  # zones already entered; the first visit pa
 ## Standing with each faction, -600 to 600 (Caves of Qud's scale), and why it moved.
 var reputation: Dictionary = {}
 var reputation_log: Array = []  # [{"faction", "amount", "reason"}], oldest first
+var quests: Dictionary = {}  # quest id -> {"steps_done": [step ids], "done": bool} (see Quests)
+var flags: Dictionary = {}  # things the world remembers you did or were told, by name
 var level := 1
 
 ## Attributes (Attributes.ORDER). `unspent` points wait to be placed; `draft` holds
@@ -358,6 +360,10 @@ func visit(zone_id: String, db: ContentDB = null) -> int:
 	return FIRST_VISIT_XP
 
 
+func quest_state(quest_id: String) -> Dictionary:
+	return quests.get(quest_id, {})
+
+
 func reputation_with(faction: String) -> int:
 	return int(reputation.get(faction, 0))
 
@@ -409,6 +415,7 @@ func to_dict() -> Dictionary:
 		"attrs": attrs.duplicate(), "unspent": unspent, "draft": draft.duplicate(),
 		"archetype_id": archetype_id, "class_id": class_id, "form": form, "journal": journal.to_dict(),
 		"reputation": reputation.duplicate(), "reputation_log": reputation_log.duplicate(true),
+		"quests": quests.duplicate(true), "flags": flags.duplicate(),
 	}
 
 
@@ -428,6 +435,8 @@ static func from_dict(data: Dictionary) -> Hero:
 	for faction: String in data.get("reputation", {}):
 		hero.reputation[faction] = int(data["reputation"][faction])
 	hero.reputation_log = JsonUtil.decode(data.get("reputation_log", []))
+	hero.quests = JsonUtil.decode(data.get("quests", {}))
+	hero.flags = JsonUtil.decode(data.get("flags", {}))
 	hero.visited = PackedStringArray(data.get("visited", []))
 	hero.level = clampi(int(data.get("level", 1)), 1, LEVEL_CAP)
 	if not data.has("attrs"):
