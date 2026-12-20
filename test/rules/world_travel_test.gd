@@ -58,6 +58,8 @@ func test_travel_refused_with_hostile_in_sight() -> void:
 
 func test_travel_costs_30_turns_a_zone() -> void:
 	var w := World.new_game(_hero(), db, "brockley", 6 * 60)
+	w.active.entities["stone_warden"].pos = Vector2i(13, 19)  # down on the scree, out of sight
+	w.active.plan_all()
 	w.hero_data.visited.append_array(PackedStringArray(["east_light", "church_bay"]))
 	assert_int(int(_option(w, "east_light")["turns"])).is_equal(60)
 	assert_int(int(_option(w, "church_bay")["turns"])).is_equal(30)

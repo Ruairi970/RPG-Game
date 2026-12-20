@@ -15,6 +15,7 @@ var opinions: Array = []
 var intent: Dictionary = {}
 var attacks_made := 0
 var level := 1  # sets the experience a kill pays (Hero.kill_xp)
+var sight := 0  # how far it notices others, in tiles; 0 means Zone.SIGHT_RADIUS
 
 
 ## Orders it is carrying out, newest on top: {"kind": "follow", "leader": id} or

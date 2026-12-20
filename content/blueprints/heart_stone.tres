@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "heart_stone"
+inherits = "base_object"
+abstract = false
+display_name = "Heart stone"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "heart_stone", "name": "The heart"}}, {"type": "Description", "params": {"text": "A worn standing stone at the centre of the old axe-makers' ground, humming green-gold. The System's energy pools here. Beasts will not set foot on it. Stand on it with nothing hostile beside you to claim it."}}, {"type": "Physics", "params": {"weight": 500}}, {"type": "Sanctuary", "params": {}}])

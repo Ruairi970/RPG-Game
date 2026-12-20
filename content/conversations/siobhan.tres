@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ConversationDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/conversation_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "siobhan"
+nodes = {
+"start": {"text": "Siobhán. I ran the Boathouse when there were visitors. Now I trade what's useful.", "variants": [{"if": [{"is_dead": "cathal"}], "text": "Cathal's dead. We buried him by the church. If you had a hand in it I'll still take your aetherium, but don't expect a smile."}], "choices": [{"id": "light", "text": "What is the light up at Brockley?", "goto": "light"}, {"id": "spears", "text": "Why sell spears?", "goto": "spears"}]},
+"light": {"text": "Brockley. The old axe-makers' ground. Something woke up there, big as a byre and made of stone. It doesn't come down to the bay, thank God. It goes after noise, they say."},
+"spears": {"text": "Car springs make good blades. Better we have them than the beasts have us."}
+}

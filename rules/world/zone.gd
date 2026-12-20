@@ -257,6 +257,11 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("nothing_wielded")
 			inv.wielded = ""
 			cost = delay(h, ACTION_COST)
+		"claim":
+			var reason := _claim(h)
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
 		"examine":
 			var thing: Entity = entities.get(str(action.get("target", "")))
 			if thing == null or thing.pos == CARRIED:
@@ -282,6 +287,44 @@ func act(action: Dictionary) -> Dictionary:
 	_replan_harmless()
 	advance()
 	return {"ok": true, "reason": ""}
+
+
+## Claims the heart the hero stands on. Returns "" or why not.
+func _claim(h: Entity) -> String:
+	var heart: Sanctuary = null
+	for eid in at(h.pos):
+		var s := (entities[eid] as Entity).get_part("Sanctuary") as Sanctuary
+		if s != null:
+			heart = s
+	if heart == null:
+		return "no_heart_here"
+	if heart.claimed_by != "":
+		return "already_claimed"
+	for eid in actors():
+		var other: Entity = entities[eid]
+		if TileGrid.is_adjacent(other.pos, h.pos) and Factions.hostile(self, other, h):
+			return "hostile_beside_you"
+	heart.claimed_by = hero_id
+	deeds.record("claimed", turn(), {"actor": hero_id, "target": heart.entity.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	if hero_data != null:
+		hero_data.flags["claimed:" + heart.place] = true
+		hero_data.note("claimed_place_of_power", heart.place, {"target": heart.place, "site": id, "text": "You claimed the heart at %s." % Zones.MAP.get(heart.place, {}).get("name", heart.place)})
+		if Quests.started(hero_data, Zones.INTRO_QUEST):
+			Quests.advance(hero_data, Zones.INTRO_QUEST, str(Zones.INTRO_STEPS["claim"]))
+			Quests.finish(hero_data, db, Zones.INTRO_QUEST)
+	return ""
+
+
+## Tiles beasts will not step onto: hearts.
+func _barred_to(e: Entity) -> Dictionary:
+	var out := {}
+	if Factions.faction_of(self, e) != "beasts":
+		return out
+	for eid: String in entities:
+		var other: Entity = entities[eid]
+		if other.pos != CARRIED and other.has_part("Sanctuary"):
+			out[other.pos] = true
+	return out
 
 
 ## Someone picks up the best weapon they carry if it does more damage than what they
@@ -669,9 +712,10 @@ func _flee_step(e: Entity, threat: Entity) -> Vector2i:
 			return step
 	var best := e.pos
 	var best_d := TileGrid.distance(e.pos, threat.pos)
+	var barred := _barred_to(e)
 	for d in TileGrid.NEIGHBOURS:
 		var p: Vector2i = e.pos + d
-		if grid.can_step(e.pos, p) and blocker(p) == "" and TileGrid.distance(p, threat.pos) > best_d:
+		if grid.can_step(e.pos, p) and blocker(p) == "" and not barred.has(p) and TileGrid.distance(p, threat.pos) > best_d:
 			best = p
 			best_d = TileGrid.distance(p, threat.pos)
 	return best
@@ -701,9 +745,11 @@ func _nearest_threat(e: Entity, factions: PackedStringArray = []) -> Entity:
 
 func _nearest(e: Entity, threats: bool, factions: PackedStringArray = []) -> Entity:
 	var best: Entity = null
+	var brain := e.get_part("Brain") as Brain
+	var reach := brain.sight if brain != null and brain.sight > 0 else SIGHT_RADIUS
 	for eid in actors():
 		var other: Entity = entities[eid]
-		if other == e or TileGrid.distance(e.pos, other.pos) > SIGHT_RADIUS or not grid.can_see(e.pos, other.pos):
+		if other == e or TileGrid.distance(e.pos, other.pos) > reach or not grid.can_see(e.pos, other.pos):
 			continue
 		if not factions.is_empty() and not factions.has(Factions.faction_of(self, other)):
 			continue
@@ -715,7 +761,7 @@ func _nearest(e: Entity, threats: bool, factions: PackedStringArray = []) -> Ent
 
 
 func _next_step(e: Entity, goal: Vector2i) -> Vector2i:
-	var occupied := {}
+	var occupied := _barred_to(e)
 	for eid: String in entities:
 		var other: Entity = entities[eid]
 		if other != e and blocker(other.pos) != "":

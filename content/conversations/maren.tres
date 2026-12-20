@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConversationDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/conversation_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "maren"
+nodes = {
+"start": {"text": "Are they gone? Those dogs came up out of the rail cutting, I swear. I'm Maren. I fix the ferry engines. Fixed. Nothing runs now.", "variants": [{"if": [{"flag": "maren_freed"}], "text": "You got me out of there. I won't forget it."}], "choices": [{"id": "freed", "text": "The hounds are dead. You can come out.", "if": [{"is_dead": "terminal_hound"}, {"is_dead": "marina_hound"}, {"not_flag": "maren_freed"}], "do": [{"opinion": [60, "you got me out of the harbour"]}, {"set_flag": "maren_freed"}, {"allow_follow": true}], "goto": "freed"}, {"id": "light", "text": "What is that light over Rathlin?", "goto": "light"}, {"id": "currach", "text": "Is there any way across?", "goto": "currach"}]},
+"freed": {"text": "Thank God. If you're going over the Sound, I'm coming. Somebody has to keep you alive."},
+"light": {"text": "It went up when the System spoke. Green and gold, over the west of the island, Brockley way. Everyone on the quay saw it."},
+"currach": {"text": "The engines are dead, every one. There's a currach tied at the end of the slip. Oars still work, and so do arms."}
+}

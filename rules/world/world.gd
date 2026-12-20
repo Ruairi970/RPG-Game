@@ -21,6 +21,9 @@ static func new_game(hero: Hero, content: ContentDB, zone_id: String, minute: in
 	w.db = content
 	w.hero_data = hero
 	w.active = Zones.build(zone_id, hero, content, minute)
+	if zone_id == Zones.START_ZONE:
+		Quests.start(hero, Zones.INTRO_QUEST)
+		w.active.deeds.record("the_light", w.active.turn(), {"actor": "", "target": "brockley", "credit": DeedLog.CREDIT_NONE, "text": "The System speaks in every head at once. Across the Sound, a green-gold light rises over the west of Rathlin."})
 	return w
 
 
@@ -183,6 +186,8 @@ func _row(boat_id: String) -> Dictionary:
 	var t := int(active.next_at[active.hero_id]) + int(crossing["turns"]) * Zone.TICKS_PER_TURN
 	enter(to, mooring, t, seats - 1)
 	active.bring_in(hull, mooring)
+	if Quests.started(hero_data, Zones.INTRO_QUEST):
+		Quests.advance(hero_data, Zones.INTRO_QUEST, str(Zones.INTRO_STEPS["row"]))
 	active.deeds.record("crossed_the_sound", active.turn(), {"actor": active.hero_id, "target": to, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	return {"ok": true, "reason": "", "crossed": true}
 
@@ -232,6 +237,8 @@ func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99) -> void:
 	z.attach_hero(hero_data)
 	active = z
 	hero_data.visit(zone_id, db)
+	if Quests.started(hero_data, Zones.INTRO_QUEST) and Zones.INTRO_STEPS.has("enter:" + zone_id):
+		Quests.advance(hero_data, Zones.INTRO_QUEST, str(Zones.INTRO_STEPS["enter:" + zone_id]))
 	z.plan_all()
 	z.advance()
 

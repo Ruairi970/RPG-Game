@@ -54,7 +54,8 @@ const LAYOUTS := {
 		"################################",
 	],
 	# Church Bay on Rathlin: cottages above the harbour wall, a slip running into the sea,
-	# sheep fields to the north-east. Cathal mends nets on the slip in the mornings.
+	# sheep fields to the north-east, and Siobhán's Boathouse at the east end of the harbour.
+	# Cathal mends nets on the slip in the mornings. Brockley is west, the East Lighthouse east.
 	"church_bay": [
 		"................................",
 		"................................",
@@ -68,10 +69,10 @@ const LAYOUTS := {
 		"%%..#..#..#..#..#..#............",
 		"%%..##.#..##.#..##.#............",
 		"%%....i.........................",
-		"%%...........3......::..........",
-		"%%............2.................",
-		"%%..........===========.........",
-		"%%........o.....................",
+		"%%...........3......::.....####.",
+		"%%............2............#..#.",
+		"%%..........===========....##.#.",
+		"%%........o..................b..",
 		"%%....H.........................",
 		"%%%%%%.1%%%%%%%%%%%%%%%%%%%%%%%%",
 		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
@@ -141,7 +142,8 @@ const LAYOUTS := {
 
 const MARKERS := {
 	"H": "survivor", "h": "rail_hound", "s": "seal_bull", "f": "foghorn",
-	"i": "islander", "r": "system_ram", "o": "rock", "c": "currach",
+	"i": "islander", "r": "system_ram", "o": "rock", "c": "currach", "b": "islander",
+	"m": "mainlander", "n": "islander", "w": "stone_warden", "Y": "heart_stone", "x": "axe_mark",
 }
 ## Spots that schedules use; they are floor.
 const PLACES := {"1": "the slip", "2": "the harbour wall", "3": "the green above the harbour"}
@@ -173,9 +175,25 @@ const MOORINGS := {"ballycastle_harbour": Vector2i(6, 1), "church_bay": Vector2i
 ## Entity ids for named people, by zone and marker.
 ## A list names each of several things from one marker, in reading order.
 const NAMED := {
-	"church_bay": {"i": "cathal"},
-	"ballycastle_harbour": {"h": ["terminal_hound", "marina_hound"]},
+	"church_bay": {"i": "cathal", "b": "siobhan"},
+	"ballycastle_harbour": {"h": ["terminal_hound", "marina_hound"], "m": "maren"},
+	"east_light": {"n": "niamh"},
 }
+## The people, all invented: name, description, conversation, and what they carry to trade.
+const PEOPLE := {
+	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal"},
+	"siobhan": {"name": "Siobhán", "text": "Siobhán, who ran the Boathouse for visitors and now trades what is useful.", "conversation": "siobhan", "goods": ["spear", "sling_stone", "sling_stone"], "aetherium": 20},
+	"maren": {"name": "Maren", "text": "Maren, a ferry mechanic, shut in the harbour ticket office when the rail hounds came.", "conversation": "maren"},
+	"niamh": {"name": "Niamh", "text": "Niamh, the lighthouse keeper's assistant, kept inside by the seal bull.", "conversation": "niamh"},
+}
+## Where and when a new game starts: Ballycastle harbour at 07:50, the morning the System came.
+const START_ZONE := "ballycastle_harbour"
+const START_MINUTE := 7 * 60 + 50
+## The System's first gift: a pouch of aetherium.
+const START_AETHERIUM := 12
+## The introduction ("The light over Rathlin"): the steps the world marks as you go.
+const INTRO_QUEST := "light_over_rathlin"
+const INTRO_STEPS := {"row": "cross_the_sound", "enter:brockley": "reach_brockley", "claim": "claim_heart"}
 ## What the hero carries in: two rocks and a noisemaker.
 const KIT := ["rock", "rock", "noisemaker"]
 
@@ -201,6 +219,7 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 	for item_id: String in KIT:
 		z.give(h, db.blueprints.spawn(item_id, "kit_%s_%d" % [item_id, i]))
 		i += 1
+	Trade.add_aetherium(z, h, START_AETHERIUM)
 	_populate(z, zone_id, db)
 	hero.visit(zone_id, db)
 	return z
@@ -230,9 +249,31 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 				var named: Variant = NAMED[zone_id][mark]
 				eid = str(named[n]) if named is Array else str(named)
 			z.add(db.blueprints.spawn(blueprint, eid), spots[n])
+	for person: String in PEOPLE:
+		if z.entities.has(person):
+			_dress(z, z.entities[person], PEOPLE[person], db)
+	for eid: String in z.entities:
+		var sanctuary := (z.entities[eid] as Entity).get_part("Sanctuary") as Sanctuary
+		if sanctuary != null:
+			sanctuary.place = zone_id
 	if zone_id == "church_bay":
 		_people_of_church_bay(z)
 	z.plan_all()
+
+
+## Names a person, gives them their words and their goods.
+static func _dress(z: Zone, e: Entity, person: Dictionary, db: ContentDB) -> void:
+	(e.get_part("Render") as Render).name = str(person["name"])
+	(e.get_part("Description") as Description).text = str(person["text"])
+	var talk := PartRegistry.create("Conversation") as Conversation
+	talk.conversation = str(person["conversation"])
+	e.add_part(talk)
+	var n := 0
+	for good: String in person.get("goods", []):
+		z.give(e, db.blueprints.spawn(good, "%s_%s_%d" % [good, e.id, n]))
+		n += 1
+	if int(person.get("aetherium", 0)) > 0:
+		Trade.add_aetherium(z, e, int(person["aetherium"]))
 
 
 ## Cathal lives at the doorway of the west cottage: the slip at 06:00, the harbour wall at
@@ -240,8 +281,6 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 ## harbour from 08:30, and goes back up at 15:00; it charges whoever it sees on the way.
 static func _people_of_church_bay(z: Zone) -> void:
 	var cathal: Entity = z.entities["cathal"]
-	(cathal.get_part("Render") as Render).name = "Cathal"
-	(cathal.get_part("Description") as Description).text = "Cathal, who mends nets on the slip most mornings and knows every rock in the bay."
 	var schedule := PartRegistry.create("Schedule") as Schedule
 	schedule.home = cathal.pos
 	schedule.entries = [
@@ -259,3 +298,8 @@ static func _people_of_church_bay(z: Zone) -> void:
 		{"from": 15 * 60, "at": ram.pos, "activity": "grazing"},
 	]
 	ram.add_part(daily)
+	var siobhan: Entity = z.entities["siobhan"]
+	var minding := PartRegistry.create("Schedule") as Schedule
+	minding.home = siobhan.pos
+	minding.entries = [{"from": 0, "at": siobhan.pos, "activity": "minding the Boathouse"}]
+	siobhan.add_part(minding)

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/quest_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "light_over_rathlin"
+name = "The light over Rathlin"
+steps = PackedStringArray("cross_the_sound", "reach_brockley", "claim_heart")
+step_text = {"claim_heart": "Claim the heart at Brockley.", "cross_the_sound": "Cross the Sound to Rathlin.", "reach_brockley": "Find where the light rose: Brockley, in the west of the island."}
+xp = 100

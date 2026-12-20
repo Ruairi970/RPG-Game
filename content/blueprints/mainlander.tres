@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mainlander"
+inherits = "base_creature"
+abstract = false
+display_name = "Mainlander"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "mainlander", "name": "Mainlander"}}, {"type": "Description", "params": {"text": "Someone from Ballycastle, still in the clothes they wore the morning the System came."}}, {"type": "Brain", "params": {"faction": "mainlanders", "temperament": "neutral", "tags": ["flees"]}}])
