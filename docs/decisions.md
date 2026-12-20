@@ -57,3 +57,5 @@
 | 2026-12-20 | Islanders follow only when asked; party combat not a focus | Ruairi 02:54 | same |
 | 2026-12-20 | Functionally very close to Caves of Qud; optional story, no planned fights after the introduction, no railroading; art stays HD-2D, not Qud's | Ruairi 02:54, 02:56 | same; docs/research/caves-of-qud-deep-dive.md |
 | 2026-12-20 | Proposed: rebuild the rules core on Qud's entity, part, blueprint and event model (Bones 1) before the hub; milestones Q3-Q8 reordered | Qud's own architecture; port before adding; awaiting Ruairi | same, sections 5-6 |
+| 2026-12-20 | Experience follows Qud's mix: creatures by level gap (nothing far below you), quests, first visits, secrets; 100 XP a level, cap 12 | Ruairi chose "Approve, with Qud's mix" 03:14 | docs/superpowers/specs/2026-12-20-qud-bones-design.md section 4 |
+| 2026-12-20 | Q3 Bones 1 built natively in this session (no subagent per task), with one verify-implementation agent at the end | CLAUDE.md allows at most 4 agent consults per milestone; 2 used | docs/plans/q3-bones-1.md |
