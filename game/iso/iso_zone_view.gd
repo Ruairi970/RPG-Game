@@ -40,6 +40,11 @@ const REASONS := {
 	"not_a_light": "that doesn't give light",
 	"burnt_out": "that torch has burnt out",
 	"not_a_lure": "that makes no sound you can send",
+	"not_a_container": "that doesn't hold liquid",
+	"empty": "it's empty",
+	"nothing_to_fill": "there's nothing there to fill it with",
+	"holds_another_liquid": "it already holds something else; pour it out first",
+	"full": "it's already full",
 	"too_far": "that's too far away",
 	"out_of_bounds": "that's off the map",
 	"not_your_turn": "it isn't your turn yet",
@@ -107,6 +112,8 @@ var legacy_save_path := "user://game.json"  # where Q3 kept its single-file save
 var streams := RngStreams.new(1)
 var _confirm_strike := ""  # someone not hostile: a second click on them strikes
 
+const POOL_COLORS := {"water": Color(0.35, 0.6, 0.85), "seawater": Color(0.3, 0.55, 0.75), "lamp_oil": Color(0.55, 0.45, 0.15), "blood": Color(0.5, 0.08, 0.08)}
+var pour_item := ""  # the container P has chosen
 var _sun: DirectionalLight3D
 var _env: Environment
 var _camera: Camera3D
@@ -437,6 +444,10 @@ func _refresh() -> void:
 					_mark_tile(t, Color(0.95, 0.45, 0.1, 0.55))
 			"move", "flee":
 				_mark_tile(it["step"], Color(0.95, 0.85, 0.4, 0.25))
+	for p: Vector2i in zone.pools:
+		var tint: Color = POOL_COLORS.get(Liquids.main(zone, p), Color(0.5, 0.5, 0.5))
+		tint.a = clampf(0.25 + float(Liquids.drams(zone, p)) / 200.0, 0.25, 0.7)
+		_mark_tile(p, tint)
 	_shade_night()
 	var throw := _throw_preview()
 	if bool(throw.get("ok", false)):
@@ -544,6 +555,8 @@ func _actions_text() -> String:
 		"rock": "Throw a rock: click a tile in sight within 5.",
 		"noisemaker": "Throw a noisemaker: click a tile. Sound hunters go to it.",
 		"whistle": "Blow the bone whistle: click a tile within 6. The sound seems to come from there.",
+		"pour": _pour_words(),
+		"fill": "Fill a container: click a pool or the sea on or beside you.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you. They will remember it."}[mode]
@@ -602,6 +615,9 @@ func _hover_text() -> String:
 			lines.append(what + ".")
 	if zone.senses(hover):
 		lines.append("You sense something here. Search (S) to look closely.")
+	var pool := Liquids.describe(zone, hover)
+	if pool != "" and zone.pools.has(hover):
+		lines.append(pool)
 	var items := PackedStringArray()
 	for eid in zone.at(hover):
 		var e: Entity = zone.entities[eid]
@@ -700,6 +716,44 @@ func _notice_line(e: Entity) -> String:
 	return "Notices you within %d tile%s (%d while you sneak)." % [now, "" if now == 1 else "s", hushed]
 
 
+## P: choose a container to pour (P again for the next one), then click a tile beside you.
+func pour_key() -> void:
+	var options := PackedStringArray()
+	for item_id in (zone.hero().get_part("Inventory") as Inventory).items:
+		var held := (zone.entities[item_id] as Entity).get_part("LiquidContainer") as LiquidContainer
+		if held != null and held.drams > 0:
+			options.append(item_id)
+	if options.is_empty():
+		_say("Can't: you carry nothing to pour.")
+		return
+	var at := options.find(pour_item)
+	pour_item = options[(at + 1) % options.size()] if mode == "pour" and at >= 0 else options[0]
+	mode = "pour"
+
+
+## G: fill a container from a pool or the sea you click.
+func fill_key() -> void:
+	mode = "fill"
+
+
+func _pour_words() -> String:
+	var item: Entity = zone.entities.get(pour_item)
+	var held := item.get_part("LiquidContainer") as LiquidContainer if item != null else null
+	if held == null or held.drams <= 0 or not Liquids.KINDS.has(held.liquid):
+		return "Pour: choose a container with P."
+	return "Pour the %s (%s, %d drams): click your tile or one beside you. P again for the next container." % [zone.name_of(pour_item).to_lower(), str(Liquids.KINDS[held.liquid]["name"]), held.drams]
+
+
+## The first carried container that can take the liquid on tile p.
+func _fill_item(p: Vector2i) -> String:
+	var liquid := Liquids.main(zone, p)
+	for item_id in (zone.hero().get_part("Inventory") as Inventory).items:
+		var held := (zone.entities[item_id] as Entity).get_part("LiquidContainer") as LiquidContainer
+		if held != null and held.drams < held.capacity and (held.drams == 0 or held.liquid == liquid):
+			return item_id
+	return ""
+
+
 ## C: start or stop sneaking (free; each sneaking step takes twice as long).
 func sneak_key() -> void:
 	_do({"type": "sneak"})
@@ -754,6 +808,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_do({"type": "search"})
 			KEY_C:
 				sneak_key()
+			KEY_P:
+				pour_key()
+			KEY_G:
+				fill_key()
 			KEY_B:
 				mode = "whistle" if _carried_id("bone_whistle") != "" else mode
 			KEY_F:
@@ -831,6 +889,12 @@ func _click(p: Vector2i) -> void:
 			_do({"type": "fire", "to": p})
 		"whistle":
 			_do({"type": "blow", "item": _carried_id("bone_whistle"), "to": p})
+		"pour":
+			_do({"type": "pour", "item": pour_item, "to": p})
+			mode = ""
+		"fill":
+			_do({"type": "fill", "item": _fill_item(p), "from": p})
+			mode = ""
 		"archetype":
 			var verb: String = {"wildcaller": "mark", "artificer": "salvage"}.get(hero.archetype_id, "")
 			var target := creature.id if creature != null else (zone.at(p)[0] if not zone.at(p).is_empty() else "")

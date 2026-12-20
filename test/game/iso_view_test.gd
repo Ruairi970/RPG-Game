@@ -320,3 +320,28 @@ func test_edge_hover_warns_who_will_follow() -> void:
 	zone.plan_all()
 	view.hover = Vector2i(-1, 1)
 	assert_str(view._hover_text()).contains("Rail hound is next to you and will follow.")
+
+
+## Q6 Task 6: pools show on hover with what they will do; P then a click pours, G then a click fills.
+func test_pour_and_fill_from_the_screen() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	h.pos = Vector2i(10, 6)
+	zone.plan_all()
+	var flask := TestKit.hand(zone, ["lamp_oil_flask"])[0]
+	view.pour_key()
+	assert_str(view.mode).is_equal("pour")
+	assert_str(view.pour_item).is_not_equal(flask)  # the waterskin comes first in the pack
+	view.pour_key()  # P again: the next container
+	assert_str(view.pour_item).is_equal(flask)
+	assert_str(view._actions_text()).contains("Pour the flask of lamp oil (lamp oil, 32 drams)")
+	view._click(Vector2i(11, 6))
+	assert_int(Liquids.drams(zone, Vector2i(11, 6))).is_greater(0)
+	view.hover = Vector2i(11, 6)
+	assert_str(view._hover_text()).contains("Lamp oil (32 drams): it will burn.")
+	assert_int((zone.entities[flask].get_part("LiquidContainer") as LiquidContainer).drams).is_equal(0)
+	view.fill_key()
+	assert_str(view.mode).is_equal("fill")
+	view._click(Vector2i(11, 6))
+	assert_str((zone.entities[flask].get_part("LiquidContainer") as LiquidContainer).liquid).is_equal("lamp_oil")

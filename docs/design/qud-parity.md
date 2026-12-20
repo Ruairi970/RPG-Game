@@ -68,7 +68,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 ## Items and the physical world
 | Qud system | Status | Notes |
 | --- | --- | --- |
-| Liquids: drams, pools, pouring, coating, mixing | Not yet | Q6. |
+| Liquids: pools, pour, fill, coat, mix | In (Q6), small set | Water, seawater, lamp oil and blood, in drams (Qud). A tile holds 100; more spills north, east, south, west, then runs off. Sea and water tiles are endless seawater. Pour (P) and fill (G) cost an action; a thrown flask breaks and spills (a waterskin doesn't). Standing in a pool coats you wet, oily or bloody for 10 turns after you leave; water rinses oil off. Bleeding leaves 4 drams of blood a turn. A pool's properties come from whatever makes up a third of it. Waterskin 64 drams, flask 32. [diff] No fluidity spread over time, no wading depth, no mixing names. |
 | Temperature, fire, burning | Not yet | Q6. |
 | Electricity | Not yet | Q6, as lightning magic; mundane power barely works (Ruairi). |
 | Gas | Not yet | Unplanned; it would need deterministic spread. |

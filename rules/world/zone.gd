@@ -15,6 +15,7 @@ const CARRIED := Vector2i(-1, -1)  # where a carried item is: in someone's Inven
 const NO_LURE := Vector2i(-1, -1)
 const SIGHT_RADIUS := 8  # how far creatures notice others, in tiles
 const CARRY_PER_STRENGTH := 15  # Caves of Qud's carry capacity
+const BLEED_DRAMS := 4  # blood a bleeding wound leaves on the ground each turn
 
 var id := ""
 var grid: TileGrid
@@ -26,6 +27,7 @@ var next_at: Dictionary = {}  # entity id -> ticks
 var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
 var lure := NO_LURE  # the last noise that sound hunters go to
+var pools: Dictionary = {}  # Vector2i -> {liquid id: drams} (see Liquids)
 var fallen: Dictionary = {}  # entity id -> {"name", "by", "zone", "turn"}: who died here
 var db: ContentDB  # content; not saved
 var hero_data: Hero  # the hero behind hero_id, paid experience for kills; not saved
@@ -226,6 +228,52 @@ func step_delay(e: Entity, to: Vector2i) -> int:
 	return delay(e, cost)
 
 
+## Pours all of a carried container onto the hero's tile or one beside it.
+func _pour(h: Entity, item_id: String, to: Vector2i) -> String:
+	var item: Entity = entities.get(item_id)
+	if item == null or not (h.get_part("Inventory") as Inventory).items.has(item_id):
+		return "not_carried"
+	var held := item.get_part("LiquidContainer") as LiquidContainer
+	if held == null:
+		return "not_a_container"
+	if held.drams <= 0:
+		return "empty"
+	if to != h.pos and not TileGrid.is_adjacent(h.pos, to):
+		return "out_of_reach"
+	if not grid.in_bounds(to) or grid.terrain(to) == TileGrid.WALL:
+		return "blocked"
+	Liquids.pour(self, to, held.liquid, held.drams)
+	deeds.record("poured", turn(), {"actor": hero_id, "target": str(to), "item": held.liquid, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	held.drams = 0
+	held.liquid = ""
+	for eid in actors():
+		if (entities[eid] as Entity).pos == to:
+			Liquids.coat(self, entities[eid])
+	return ""
+
+
+## Fills a carried container from a pool or the sea on or beside the hero's tile.
+func _fill(h: Entity, item_id: String, from: Vector2i) -> String:
+	var item: Entity = entities.get(item_id)
+	if item == null or not (h.get_part("Inventory") as Inventory).items.has(item_id):
+		return "not_carried"
+	var held := item.get_part("LiquidContainer") as LiquidContainer
+	if held == null:
+		return "not_a_container"
+	if from != h.pos and not TileGrid.is_adjacent(h.pos, from):
+		return "out_of_reach"
+	var liquid := Liquids.main(self, from)
+	if liquid == "":
+		return "nothing_to_fill"
+	if held.drams > 0 and held.liquid != liquid:
+		return "holds_another_liquid"
+	if held.drams >= held.capacity:
+		return "full"
+	held.drams += Liquids.take(self, from, liquid, held.capacity - held.drams)
+	held.liquid = liquid
+	return ""
+
+
 ## A sneaking step takes twice as long as a walking one.
 func sneak_step_delay(e: Entity, to: Vector2i) -> int:
 	return step_delay(e, to) * 2
@@ -285,6 +333,7 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("overburdened")
 			cost = sneak_step_delay(h, to) if Stealth.sneaking(h) else step_delay(h, to)
 			h.pos = to
+			Liquids.coat(self, h)
 		"strike":
 			var target: Entity = entities.get(str(action.get("target", "")))
 			if target == null or target == h or not target.has_part("Anatomy") or not _alive(target):
@@ -320,6 +369,16 @@ func act(action: Dictionary) -> Dictionary:
 			if (h.get_part("Anatomy") as Anatomy).body.wield_hand() == "":
 				return _fail("no_hand")
 			inv.wielded = item_id
+			cost = delay(h, ACTION_COST)
+		"pour":
+			var reason := _pour(h, str(action.get("item", "")), action.get("to", h.pos))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"fill":
+			var reason := _fill(h, str(action.get("item", "")), action.get("from", h.pos))
+			if reason != "":
+				return _fail(reason)
 			cost = delay(h, ACTION_COST)
 		"sneak":
 			Stealth.toggle(h)
@@ -616,6 +675,12 @@ func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
 	var hit := str(preview["hit"])
 	inv.take_out(item_id)
 	item.pos = land
+	var held := item.get_part("LiquidContainer") as LiquidContainer
+	if held != null and held.breaks:
+		if held.drams > 0:
+			Liquids.pour(self, land, held.liquid, held.drams)
+		entities.erase(item_id)
+		arrival.erase(item_id)
 	var physics := item.get_part("Physics") as Physics
 	if hit != "" and physics.throw_damage > 0:
 		hurt(entities[hit], "head", physics.throw_damage + _bonus(h, hit), h)
@@ -917,11 +982,16 @@ func _tick_effects(e: Entity) -> void:
 		return
 	fx.ticked_at = int(next_at[e.id])
 	for effect: Dictionary in fx.list.duplicate():
+		if Liquids.COATS.has(str(effect["kind"])):
+			effect["turns"] = int(effect["turns"]) - 1
+			continue
 		if str(effect["kind"]) != "bleeding" or not _alive(e):
 			continue
 		effect["turns"] = int(effect["turns"]) - 1
 		hurt(e, str(effect["part"]), 1, entities.get(str(effect.get("by", ""))))
-	fx.list = fx.list.filter(func(effect: Dictionary) -> bool: return str(effect["kind"]) != "bleeding" or int(effect["turns"]) > 0)
+		Liquids.pour(self, e.pos, "blood", BLEED_DRAMS)
+	fx.list = fx.list.filter(func(effect: Dictionary) -> bool: return not (str(effect["kind"]) == "bleeding" or Liquids.COATS.has(str(effect["kind"]))) or int(effect["turns"]) > 0)
+	Liquids.coat(self, e)  # standing in a pool keeps you coated
 
 
 func _act_out(e: Entity) -> int:
@@ -957,6 +1027,7 @@ func _act_out(e: Entity) -> int:
 			if step != e.pos and grid.can_step(e.pos, step) and blocker(step) == "":
 				cost = step_delay(e, step)
 				e.pos = step
+				Liquids.coat(self, e)
 			if bool(it.get("lured", false)) and (e.pos == lure or TileGrid.is_adjacent(e.pos, lure)):
 				deeds.record("lured", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 				lure = NO_LURE
@@ -1206,6 +1277,7 @@ func _step_toward(e: Entity, goal: Vector2i) -> int:
 	if step != e.pos and blocker(step) == "":
 		var cost := step_delay(e, step)
 		e.pos = step
+		Liquids.coat(self, e)
 		return cost
 	return delay(e, ACTION_COST)
 
@@ -1347,6 +1419,7 @@ func to_dict() -> Dictionary:
 		"arrivals": _arrivals,
 		"lure": [lure.x, lure.y],
 		"ticked_turn": ticked_turn,
+		"pools": _pools_to_list(),
 		"deeds": deeds.to_dict(),
 		"fallen": fallen.duplicate(true),
 	}
@@ -1370,10 +1443,23 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 	z.ticked_turn = int(d.get("ticked_turn", -1))
 	var l: Array = d.get("lure", [-1, -1])
 	z.lure = Vector2i(int(l[0]), int(l[1]))
+	for entry: Array in d.get("pools", []):
+		var pool := {}
+		for liquid: String in (entry[2] as Dictionary):
+			pool[liquid] = int(entry[2][liquid])
+		z.pools[Vector2i(int(entry[0]), int(entry[1]))] = pool
 	z.deeds = DeedLog.from_dict(d.get("deeds", {}))
 	for eid: String in d.get("fallen", {}):
 		z.fallen[eid] = JsonUtil.decode(d["fallen"][eid])
 	return z
+
+
+## Pools as [x, y, {liquid: drams}] in the order they were made (a save keeps the order).
+func _pools_to_list() -> Array:
+	var out: Array = []
+	for p: Vector2i in pools:
+		out.append([p.x, p.y, (pools[p] as Dictionary).duplicate()])
+	return out
 
 
 func _is_actor(e: Entity) -> bool:

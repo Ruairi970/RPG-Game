@@ -8,4 +8,4 @@ id = "lamp_oil_flask"
 inherits = "base_item"
 abstract = false
 display_name = "Flask of lamp oil"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Flask of lamp oil"}}, {"type": "Description", "params": {"text": "A tin flask of paraffin from a lighthouse store. Poured, it coats a tile; a flame sets it burning."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Commerce", "params": {"value": 3}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Flask of lamp oil"}}, {"type": "Description", "params": {"text": "A tin flask of paraffin from a lighthouse store. Poured, it coats a tile; a flame sets it burning."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "LiquidContainer", "params": {"liquid": "lamp_oil", "drams": 32, "capacity": 32, "breaks": true}}, {"type": "Commerce", "params": {"value": 3}}])

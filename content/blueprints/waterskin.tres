@@ -8,4 +8,4 @@ id = "waterskin"
 inherits = "base_item"
 abstract = false
 display_name = "Waterskin"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Waterskin"}}, {"type": "Description", "params": {"text": "A stitched skin for water. Pour it to wet a tile or put out a fire; fill it at the sea or a pool."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Commerce", "params": {"value": 2}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Waterskin"}}, {"type": "Description", "params": {"text": "A stitched skin for water. Pour it to wet a tile or put out a fire; fill it at the sea or a pool."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "LiquidContainer", "params": {"liquid": "water", "drams": 64, "capacity": 64}}, {"type": "Commerce", "params": {"value": 2}}])
