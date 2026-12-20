@@ -8,6 +8,10 @@ const TICKS_PER_TURN := 1000
 const TURNS_PER_DAY := 1440
 const ACTION_COST := 1000
 const STEP_COST_BASE := 100000
+const THROW_RANGE := 5
+const MAX_THROW_WEIGHT := 5
+const CARRIED := Vector2i(-1, -1)  # where a carried item is: in someone's Inventory
+const NO_LURE := Vector2i(-1, -1)
 
 var id := ""
 var grid: TileGrid
@@ -18,6 +22,7 @@ var next_at: Dictionary = {}  # entity id -> ticks
 var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
 var marks: Dictionary = {}  # entity id -> true, set by the hero's mark power
+var lure := NO_LURE  # the last noise that sound hunters go to
 var db: ContentDB  # for spawning drops; not saved
 var _arrivals := 0
 
@@ -60,6 +65,44 @@ func add(e: Entity, at: Vector2i, is_hero := false) -> bool:
 
 func hero() -> Entity:
 	return entities.get(hero_id)
+
+
+## Puts an item in a holder's Inventory. The item joins the zone if it is new.
+func give(holder: Entity, item: Entity) -> bool:
+	var inv := holder.get_part("Inventory") as Inventory
+	if inv == null or inv.items.has(item.id):
+		return false
+	if not entities.has(item.id):
+		entities[item.id] = item
+		arrival[item.id] = _arrivals
+		_arrivals += 1
+	item.pos = CARRIED
+	inv.items.append(item.id)
+	return true
+
+
+## Light, loose things can be carried and thrown: Physics, not solid, weight <= 5.
+static func is_light(item: Entity) -> bool:
+	var physics := item.get_part("Physics") as Physics
+	return physics != null and not physics.solid and physics.weight <= MAX_THROW_WEIGHT and not item.has_part("Anatomy")
+
+
+## Where a throw from `from` at `to` comes down: on the first creature in the way, else on
+## the target, or on the last open tile before a wall or a solid thing.
+func landing(from: Vector2i, to: Vector2i) -> Vector2i:
+	var last := from
+	var line := grid.line_between(from, to)
+	line.append(to)
+	for p in line:
+		if grid.blocks_sight(p):
+			return last
+		var b := blocker(p)
+		if b != "":
+			return p if (entities[b] as Entity).has_part("Anatomy") else last
+		if p == to and grid.blocks_move(p):
+			return last
+		last = p
+	return last
 
 
 ## Entity ids on a tile, in insertion order.
@@ -139,7 +182,8 @@ func minute_of_day() -> int:
 	return (now / TICKS_PER_TURN) % TURNS_PER_DAY
 
 
-## One hero action: step{to}, strike{target, part} or wait. Returns {"ok", "reason"}.
+## One hero action: step{to}, strike{target, part}, throw{item, to}, pick_up{item} or wait.
+## Returns {"ok", "reason"}.
 ## Parts may veto it first through before_action; a veto spends no time.
 func act(action: Dictionary) -> Dictionary:
 	advance()
@@ -171,6 +215,22 @@ func act(action: Dictionary) -> Dictionary:
 				bonus += 2
 			var blow := Combat.strike(self, h, target, str(action.get("part", "torso")), bonus)
 			deeds.record("hero_struck", turn(), {"actor": hero_id, "target": target.id, "target_kind": target.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			_noise(h.pos)
+			cost = delay(h, ACTION_COST)
+		"throw":
+			var reason := _throw(h, str(action.get("item", "")), action.get("to", CARRIED))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"pick_up":
+			var item: Entity = entities.get(str(action.get("item", "")))
+			if item == null or item.pos == CARRIED:
+				return _fail("nothing_there")
+			if item.pos != h.pos and not TileGrid.is_adjacent(h.pos, item.pos):
+				return _fail("out_of_reach")
+			if not is_light(item):
+				return _fail("too_heavy")
+			give(h, item)
 			cost = delay(h, ACTION_COST)
 		"wait":
 			cost = delay(h, ACTION_COST)
@@ -180,6 +240,54 @@ func act(action: Dictionary) -> Dictionary:
 	_replan_harmless()
 	advance()
 	return {"ok": true, "reason": ""}
+
+
+func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
+	var inv := h.get_part("Inventory") as Inventory
+	if inv == null or not inv.items.has(item_id) or not entities.has(item_id):
+		return "not_carried"
+	var item: Entity = entities[item_id]
+	if not is_light(item):
+		return "too_heavy"
+	if not grid.in_bounds(to) or TileGrid.distance(h.pos, to) > THROW_RANGE:
+		return "out_of_range"
+	if not grid.can_see(h.pos, to):
+		return "no_clear_line"
+	var land := landing(h.pos, to)
+	inv.items.remove_at(inv.items.find(item_id))
+	item.pos = land
+	var physics := item.get_part("Physics") as Physics
+	var hit := ""
+	for eid in at(land):
+		var victim: Entity = entities[eid]
+		if victim != h and victim.has_part("Anatomy") and _alive(victim):
+			hit = eid
+			var damage := physics.throw_damage
+			if damage > 0 and marks.has(eid):
+				marks.erase(eid)
+				damage += 2
+			if damage > 0:
+				hurt(victim, "head", damage, h)
+			break
+	deeds.record("thrown", turn(), {"actor": hero_id, "target": str(land), "hit": hit, "item": item.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	if physics.noisy_on_land:
+		_noise(land)
+	return ""
+
+
+## A noise draws sound hunters to its tile; a noise where the hero stands calls them back.
+func _noise(p: Vector2i) -> void:
+	var hunters := PackedStringArray()
+	for eid in actors():
+		var brain := (entities[eid] as Entity).get_part("Brain") as Brain
+		if brain != null and brain.has_tag("hunts_sound"):
+			hunters.append(eid)
+	if hunters.is_empty():
+		return
+	lure = NO_LURE if hero() != null and p == hero().pos else p
+	for eid in hunters:
+		if str(intent_of(eid).get("kind", "")) == "move" or str(intent_of(eid).get("kind", "")) == "wait":
+			_plan(entities[eid])
 
 
 func turn() -> int:
@@ -225,6 +333,8 @@ func describe_intent(eid: String) -> String:
 				return "Moves toward the noise."
 			var target := str(it.get("target", ""))
 			return "Moves toward %s." % ("you" if target == hero_id else name_of(target))
+		"ranged":
+			return "Hits whoever is on the marked tile for %d (%s)." % [int(it["damage"]), str(it["part"]).replace("_", " ")]
 		"flee":
 			return "Flees toward home."
 	return "Waits."
@@ -277,12 +387,26 @@ func _execute(e: Entity) -> int:
 				deeds.record("enemy_struck", turn(), {"actor": e.id, "target": target.id, "target_kind": target.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_NONE})
 			elif target != null:
 				return _step_toward(e, target.pos)
+		"ranged":
+			brain.attacks_made += 1
+			for tile: Vector2i in it["tiles"]:
+				var b := blocker(tile)
+				var victim: Entity = entities.get(b) if b != "" else null
+				if victim != null and victim != e and victim.has_part("Anatomy"):
+					var blow := Combat.strike(self, e, victim, str(it["part"]), 0)
+					deeds.record("enemy_struck", turn(), {"actor": e.id, "target": victim.id, "target_kind": victim.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_NONE})
+				else:
+					deeds.record("enemy_missed", turn(), {"actor": e.id, "target": str(tile), "credit": DeedLog.CREDIT_NONE})
 		"move", "flee":
 			var step: Vector2i = it.get("step", e.pos)
+			var cost := delay(e, ACTION_COST)
 			if step != e.pos and grid.can_step(e.pos, step) and blocker(step) == "":
-				var cost := step_delay(e, step)
+				cost = step_delay(e, step)
 				e.pos = step
-				return cost
+			if bool(it.get("lured", false)) and (e.pos == lure or TileGrid.is_adjacent(e.pos, lure)):
+				deeds.record("lured", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+				lure = NO_LURE
+			return cost
 	return delay(e, ACTION_COST)
 
 
@@ -291,11 +415,17 @@ func _plan(e: Entity) -> void:
 	var brain := e.get_part("Brain") as Brain
 	if brain == null:
 		return
+	if brain.has_tag("hunts_sound") and lure != NO_LURE:
+		brain.intent = {"kind": "move", "target": "", "goal": lure, "lured": true, "step": _next_step(e, lure)}
+		return
 	var target := _nearest_hostile(e)
 	if target == null:
 		brain.intent = {"kind": "wait"}
 		return
-	if TileGrid.is_adjacent(e.pos, target.pos):
+	if brain.has_tag("ranged") and not TileGrid.is_adjacent(e.pos, target.pos) and TileGrid.distance(e.pos, target.pos) <= THROW_RANGE:
+		var shot := Combat.preview(e, target, "torso")
+		brain.intent = {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"]}
+	elif TileGrid.is_adjacent(e.pos, target.pos):
 		var part := "torso"
 		if not brain.aim_parts.is_empty():
 			part = brain.aim_parts[brain.attacks_made % brain.aim_parts.size()]
@@ -311,7 +441,7 @@ func _plan(e: Entity) -> void:
 ## Moves and waits are harmless, so they follow the hero at once; attacks stay as shown.
 func _replan_harmless() -> void:
 	for eid in actors():
-		if eid != hero_id and str(intent_of(eid).get("kind", "")) != "melee":
+		if eid != hero_id and not ["melee", "ranged"].has(str(intent_of(eid).get("kind", ""))):
 			_plan(entities[eid])
 
 
@@ -352,17 +482,11 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
 	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE})
 	var inv := victim.get_part("Inventory") as Inventory
-	if inv == null or db == null:
+	if inv == null:
 		return
-	var i := 0
 	for item_id in inv.items:
-		var item := db.blueprints.spawn(item_id, "%s_drop_%d" % [victim.id, i])
-		if item != null:
-			item.pos = victim.pos
-			entities[item.id] = item
-			arrival[item.id] = _arrivals
-			_arrivals += 1
-		i += 1
+		if entities.has(item_id):
+			(entities[item_id] as Entity).pos = victim.pos
 	inv.items = PackedStringArray()
 
 
@@ -380,6 +504,7 @@ func to_dict() -> Dictionary:
 		"arrival": arrival.duplicate(),
 		"arrivals": _arrivals,
 		"marks": marks.duplicate(),
+		"lure": [lure.x, lure.y],
 		"deeds": deeds.to_dict(),
 	}
 
@@ -400,6 +525,8 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 		z.arrival[key] = int(d["arrival"][key])
 	z._arrivals = int(d.get("arrivals", z.arrival.size()))
 	z.marks = JsonUtil.decode(d.get("marks", {}))
+	var l: Array = d.get("lure", [-1, -1])
+	z.lure = Vector2i(int(l[0]), int(l[1]))
 	z.deeds = DeedLog.from_dict(d.get("deeds", {}))
 	return z
 
