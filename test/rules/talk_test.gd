@@ -201,3 +201,26 @@ func test_conversation_mentions_the_dead() -> void:
 	assert_str(str(Talk.open(w, "siobhan")["text"])).is_equal("Morning.")
 	w.dead["cathal"] = {"name": "Cathal", "by": "hero", "zone": "church_bay", "turn": 400}
 	assert_str(str(Talk.open(w, "siobhan")["text"])).is_equal("Cathal's gone. They say who did it.")
+
+
+## Review fix I2: a conversation ends when they are no longer beside you or turn hostile.
+func test_talk_closes_when_they_move_away_or_turn_hostile() -> void:
+	var w := World.new_game(Hero.create(db, "h", "T", "butcher", "ordinary", PackedStringArray(), "coppervein", "breaker")["hero"], db, "church_bay", 7 * 60)
+	var z := w.active
+	var siobhan: Entity = z.entities["siobhan"]
+	z.hero().pos = siobhan.pos + Vector2i(-1, 0)
+	z.plan_all()
+	assert_bool(Talk.open(w, "siobhan")["ok"]).is_true()
+	Talk.choose(w, "base_trade")
+	z.hero().pos = siobhan.pos + Vector2i(-5, 0)
+	var v := Talk.choose(w, "buy:spear")
+	assert_bool(v["ok"]).is_false()
+	assert_bool(v["closed"]).is_true()
+	assert_str(str(v["reason"])).is_equal("out_of_reach")
+	assert_bool(w.talking.is_empty()).is_true()
+	z.hero().pos = siobhan.pos + Vector2i(-1, 0)
+	assert_bool(Talk.open(w, "siobhan")["ok"]).is_true()
+	z.hurt(siobhan, "torso", 1, z.hero())
+	v = Talk.choose(w, "base_trade")
+	assert_bool(v["closed"]).is_true()
+	assert_str(str(v["reason"])).is_equal("hostile")

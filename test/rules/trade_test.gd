@@ -112,3 +112,33 @@ func test_aetherium_merges_into_one_stack() -> void:
 	z.give(z.hero(), loose)
 	assert_int(Trade.aetherium(z, z.hero())).is_equal(15)
 	assert_bool(z.entities.has("found_pouch")).is_false()
+
+
+## Review fix I1: giving your aetherium merges it into theirs, and no item ends up in two hands.
+func test_giving_aetherium_merges_and_never_shares_an_item() -> void:
+	var w := _world(12)
+	var z := w.active
+	var siobhan: Entity = z.entities["siobhan"]
+	var pouch := ""
+	for item_id in (z.hero().get_part("Inventory") as Inventory).items:
+		if (z.entities[item_id] as Entity).blueprint == Trade.CURRENCY:
+			pouch = item_id
+	assert_bool(Talk.give(w, siobhan, pouch)).is_true()
+	assert_int(Trade.aetherium(z, siobhan)).is_equal(32)
+	assert_int(Trade.aetherium(z, z.hero())).is_equal(0)
+	assert_str((siobhan.get_part("Inventory") as Inventory).wielded).is_equal("")  # coin doesn't arm her
+	z.give(z.hero(), db.blueprints.spawn("spear", "spear_2"))
+	Talk.open(w, "siobhan")
+	Talk.choose(w, "base_trade")
+	var sold := Talk.choose(w, "sell:spear_2")
+	assert_bool(sold["ok"]).override_failure_message(str(sold)).is_true()
+	assert_int(Trade.aetherium(z, z.hero())).is_equal(3)
+	assert_int(Trade.aetherium(z, siobhan)).is_equal(29)
+	var seen := {}
+	for eid: String in z.entities:
+		var inv := (z.entities[eid] as Entity).get_part("Inventory") as Inventory
+		if inv == null:
+			continue
+		for item_id in inv.items:
+			assert_bool(seen.has(item_id)).override_failure_message("%s held twice" % item_id).is_false()
+			seen[item_id] = eid

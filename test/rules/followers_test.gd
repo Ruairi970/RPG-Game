@@ -116,3 +116,12 @@ func test_followers_cross_edges_and_the_sound_with_the_hero() -> void:
 	assert_str(w.active.id).is_equal("brockley")
 	assert_bool(w.active.entities.has("ferry_hand")).is_true()
 	assert_object(far).is_not_null()
+
+
+## Review fix I4: strike your own follower and they stop following you, and can turn on you.
+func test_a_struck_follower_leaves_you() -> void:
+	var z := _zone(["Hm.."])
+	var maren := _follower(z, Vector2i(1, 0))
+	_ok(z, {"type": "strike", "target": "maren", "part": "torso"})
+	assert_str((maren.get_part("Brain") as Brain).leader()).is_equal("")
+	assert_bool(Factions.hostile(z, maren, z.hero())).is_true()

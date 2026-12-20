@@ -19,7 +19,12 @@ static func add_aetherium(zone: Zone, holder: Entity, amount: int) -> void:
 	if pouch == null:
 		if amount <= 0:
 			return
-		pouch = zone.db.blueprints.spawn(CURRENCY, "%s_%s" % [CURRENCY, holder.id])
+		var pouch_id := "%s_%s" % [CURRENCY, holder.id]
+		var n := 2
+		while zone.entities.has(pouch_id):  # their old pouch may be in someone else's hands
+			pouch_id = "%s_%s_%d" % [CURRENCY, holder.id, n]
+			n += 1
+		pouch = zone.db.blueprints.spawn(CURRENCY, pouch_id)
 		(pouch.get_part("Stack") as Stack).count = 0
 		zone.give(holder, pouch)
 	var stack := pouch.get_part("Stack") as Stack

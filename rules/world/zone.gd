@@ -451,6 +451,8 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 	var anatomy := victim.get_part("Anatomy") as Anatomy
 	var brain := victim.get_part("Brain") as Brain
 	if brain != null and attacker != null and attacker != victim:
+		if brain.leader() == attacker.id:
+			brain.clear_goals()  # strike the one you follow and you stop following them
 		var provoked := Factions.hostile(self, victim, attacker)
 		var until := now + Brain.OPINION_DAYS * TURNS_PER_DAY * TICKS_PER_TURN
 		brain.add_opinion(attacker.id, -100, "you hurt them" if attacker.id == hero_id else "%s hurt them" % name_of(attacker.id), until)

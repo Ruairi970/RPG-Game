@@ -2,7 +2,7 @@
 
 **Milestone:** Q4 Bones 2 (many zones, factions and talk), built 2026-12-20 from docs/plans/q4-bones-2.md
 after Ruairi's go-ahead (10:21). Q3 Bones 1 merged in PR 6. Waiting for Ruairi to try Q4.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 148 tests, 0 failures (before the final review).
+**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 152 tests, 0 failures (after the review fixes).
 
 ## New in Bones 2
 - **World** (`rules/world/world.gd`): one active zone, others frozen with the time they were left

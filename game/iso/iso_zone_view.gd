@@ -81,6 +81,7 @@ var aim_part := "torso"
 var hover := Vector2i(-1, -1)
 var log_lines: PackedStringArray = []
 var save_path := "user://save"
+var legacy_save_path := "user://game.json"  # where Q3 kept its single-file save
 var streams := RngStreams.new(1)
 var _confirm_strike := ""  # someone not hostile: a second click on them strikes
 
@@ -745,6 +746,9 @@ func _do(action: Dictionary) -> void:
 	if str(action["type"]) == "wield":
 		_say("You take up the %s." % zone.name_of(str(action["item"])).to_lower())
 	_report(was, before)
+	if not world.talking.is_empty() and Talk.still_open(world) != "":
+		world.talking = {}
+		talk_view = {}
 	if str(action["type"]) == "row":
 		_say("You row the currach across the Sound. It takes an hour and a half.")
 	_after(quests_before, xp_before)
@@ -820,6 +824,8 @@ func save_game(path: String) -> Error:
 
 ## Loads the hero and the world and redraws. False if there is no usable save.
 func load_game(path: String) -> bool:
+	if not DirAccess.dir_exists_absolute(path) and FileAccess.file_exists(legacy_save_path):
+		path = legacy_save_path
 	var loaded := SaveStore.load_world(path, db)
 	if not loaded["ok"]:
 		return false
@@ -881,8 +887,8 @@ func _choose(choice_id: String) -> void:
 			"recruited":
 				_say("%s comes with you." % _name(str(d["target"])))
 	talk_view = {} if bool(v.get("closed", false)) else v
-	if bool(v.get("closed", false)) and str(v["reason"]) == "they_are_dead":
-		_say("They are dead.")
+	if bool(v.get("closed", false)) and str(v["reason"]) != "":
+		_say("The talk ends: %s." % REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
 	_after(quests_before, xp_before)
 	_refresh()
 

@@ -43,6 +43,25 @@ static func open(w: World, npc_id: String) -> Dictionary:
 	return view(w)
 
 
+## Why the open conversation can't go on ("" if it can): they must still be alive, beside you
+## and not hostile, and you alive.
+static func still_open(w: World) -> String:
+	if w.talking.is_empty():
+		return "not_talking"
+	var z := w.active
+	var h := z.hero()
+	var npc: Entity = z.entities.get(str(w.talking["npc"]))
+	if npc == null or not z.is_alive(npc):
+		return "they_are_dead"
+	if h == null or not z.is_alive(h):
+		return "no_hero"
+	if npc.pos == Zone.CARRIED or not TileGrid.is_adjacent(h.pos, npc.pos):
+		return "out_of_reach"
+	if Factions.hostile(z, npc, h):
+		return "hostile"
+	return ""
+
+
 ## Picks a choice of the open node. Returns the next view, or {closed: true, reason}.
 static func choose(w: World, choice_id: String) -> Dictionary:
 	if w.talking.is_empty():
@@ -52,6 +71,10 @@ static func choose(w: World, choice_id: String) -> Dictionary:
 	if npc == null or not z.is_alive(npc):
 		w.talking = {}
 		return {"ok": false, "closed": true, "reason": "they_are_dead"}
+	var still := still_open(w)
+	if still != "":
+		w.talking = {}
+		return {"ok": false, "closed": true, "reason": still}
 	var picked: Dictionary = {}
 	for c: Dictionary in view(w)["choices"]:
 		if str(c["id"]) == choice_id:
@@ -192,10 +215,12 @@ static func give(w: World, npc: Entity, item_id: String) -> bool:
 		return false
 	if inv.wielded == item_id:
 		inv.wielded = ""
+	var item: Entity = z.entities[item_id]
 	inv.items.remove_at(inv.items.find(item_id))
-	(npc.get_part("Inventory") as Inventory).items.append(item_id)
-	z.deeds.record("gave", z.turn(), {"actor": z.hero_id, "target": npc.id, "item": (z.entities[item_id] as Entity).blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
-	z.consider_wielding(npc)
+	z.deeds.record("gave", z.turn(), {"actor": z.hero_id, "target": npc.id, "item": item.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	z.give(npc, item)  # stacks such as aetherium merge into theirs
+	if item.has_part("MeleeWeapon"):
+		z.consider_wielding(npc)  # a gift of coin doesn't make a trader arm herself from her stock
 	return true
 
 

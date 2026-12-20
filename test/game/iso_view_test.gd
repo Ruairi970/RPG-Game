@@ -185,3 +185,16 @@ func test_the_game_saves_and_loads_from_the_screen() -> void:
 	for f in ["hero.json", "world.json"]:
 		DirAccess.remove_absolute(path + "/" + f)
 	DirAccess.remove_absolute(path)
+
+
+## Review fix I3: a Q3 save (one file at user://game.json) still loads from the screen.
+func test_the_screen_loads_a_q3_save() -> void:
+	var view := _view()
+	var folder := "user://test_no_save_here"
+	view.save_path = folder
+	var legacy := "user://game.json"
+	assert_int(SaveStore.save_game(legacy, view.hero, view.streams, view.zone)).is_equal(OK)
+	view.legacy_save_path = legacy
+	assert_bool(view.load_game(folder)).is_true()
+	assert_str((view.zone as Zone).id).is_equal("church_bay")
+	DirAccess.remove_absolute(legacy)
