@@ -11,6 +11,15 @@ func setup() -> void:
 	body = Body.from_shape(shape, sizes)
 
 
+func wants(event_id: StringName) -> bool:
+	return event_id == &"before_action"
+
+
+func handle(ev: GameEvent) -> void:
+	if str((ev.data as Dictionary).get("action", {}).get("type", "")) == "step" and not body.can_walk():
+		ev.veto("cannot_walk")
+
+
 func to_dict() -> Dictionary:
 	return {"type": type, "shape": shape, "sizes": sizes.duplicate(), "body": body.to_dict()}
 

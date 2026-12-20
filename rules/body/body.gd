@@ -91,6 +91,14 @@ func can_walk() -> bool:
 	return legs == 0 or working > 0
 
 
+## True when any leg or flipper is crippled: every step then costs double.
+func mobility_crippled() -> bool:
+	for part_id: String in parts:
+		if (part_id.begins_with("leg") or part_id.begins_with("flipper")) and (parts[part_id] as BodyPart).is_crippled():
+			return true
+	return false
+
+
 func to_dict() -> Dictionary:
 	var out: Array = []
 	for part_id: String in parts:

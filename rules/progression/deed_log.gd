@@ -38,3 +38,14 @@ func of_type(type: String) -> Array[Dictionary]:
 		if entry["type"] == type:
 			out.append(entry)
 	return out
+
+
+func to_dict() -> Dictionary:
+	return {"encounter_id": encounter_id, "entries": JsonUtil.encode(entries)}
+
+
+static func from_dict(d: Dictionary) -> DeedLog:
+	var log := DeedLog.new(str(d.get("encounter_id", "")))
+	for entry: Dictionary in JsonUtil.decode(d.get("entries", [])):
+		log.entries.append(entry)
+	return log
