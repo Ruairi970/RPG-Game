@@ -27,3 +27,6 @@ there. You claim it in the introduction and become its guardian. You cultivate t
 (Loop Hero camp on a city-builder map) and islanders come to it. It grows as you build, and it draws
 trouble. It is its own zone, walked to like Church Bay. Slieveard, Bruce's Cave and the East Lighthouse
 stay as places in the world; Bruce's Cave is a good candidate for a secret.
+
+**Currency: ethereum** (Ruairi, 2026-12-20 10:04), the name Path of Dragons uses. Nothing spends it yet;
+trade arrives in Q4 Bones 2.

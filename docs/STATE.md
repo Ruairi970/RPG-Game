@@ -49,5 +49,5 @@ approved by Ruairi 03:14 with Qud's XP mix). Waiting for Ruairi to walk Church B
       throw a rock, every number shows on hover
 
 ## Next action
-Ruairi walks Church Bay and confirms the currency name (the Path of Dragons one). The place of power is Brockley. Then,
+Ruairi walks Church Bay. The place of power is Brockley and the currency is ethereum. Then,
 with his go-ahead, plan Q4 Bones 2 (many zones, factions and talk).
