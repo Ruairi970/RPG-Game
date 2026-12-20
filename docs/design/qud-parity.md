@@ -72,7 +72,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Temperature, fire, burning | Not yet | Q6. |
 | Electricity | Not yet | Q6, as lightning magic; mundane power barely works (Ruairi). |
 | Gas | Not yet | Unplanned; it would need deterministic spread. |
-| Light radius and darkness | Not yet | Q6. |
+| Light radius and darkness | In (Q6) | Day 06:00-20:59, dusk to 21:59, night to 05:59. Outside light nobody sees past 4 tiles at dusk or 2 at night; Night-eyed +2, Night-blind -1 (the hero's traits). A lit torch (an action to light, 300 turns) lights 4 tiles in its line of sight, carried or lying down (Qud's torch radius). The view dims and shades what you can't make out. |
 | Destructible walls, digging | Not yet | Q6. |
 | Containers, weight, carry limit | In (Q6) | Capacity is Qud's 15 x Strength (Pack mule +15); held and worn things count, and a stack weighs as one thing. Over it you can't move but can still act and drop (D). Chests hold things; take and put cost an action. Taking from an owned chest while the owner sees you is theft: their opinion -25 and -50 standing with their people, without making them hostile. Only the hero has a limit for now. |
 | Stealth and noticing | Partly (sneaking in Q6) | A creature is unaware of you until it sees you (its own sight radius; the seal bull sees 2) or you hurt it; unaware blows crit. Ruairi (17:29) wants sneaking. Qud has no player stealth, so this is [diff] on purpose, borrowed from Cataclysm: a sneak mode that slows and quiets you, sight cut by light and cover, noise that draws creatures. Deterministic and shown on hover. |

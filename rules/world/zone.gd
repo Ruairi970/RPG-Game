@@ -316,6 +316,18 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("no_hand")
 			inv.wielded = item_id
 			cost = delay(h, ACTION_COST)
+		"light":
+			var item: Entity = entities.get(str(action.get("item", "")))
+			var inv := h.get_part("Inventory") as Inventory
+			if item == null or not inv.items.has(item.id):
+				return _fail("not_carried")
+			var flame := item.get_part("LightSource") as LightSource
+			if flame == null:
+				return _fail("not_a_light")
+			if flame.turns_left <= 0:
+				return _fail("burnt_out")
+			flame.lit = not flame.lit
+			cost = delay(h, ACTION_COST)
 		"drop":
 			var inv := h.get_part("Inventory") as Inventory
 			var item_id := str(action.get("item", ""))

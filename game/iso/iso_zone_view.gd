@@ -37,6 +37,8 @@ const REASONS := {
 	"no_slot": "you have nowhere to wear that",
 	"already_worn": "you're already wearing that",
 	"not_worn": "you aren't wearing that",
+	"not_a_light": "that doesn't give light",
+	"burnt_out": "that torch has burnt out",
 	"not_your_turn": "it isn't your turn yet",
 	"cannot_walk": "both legs are crippled",
 	"blocked": "you can't step there (walls, water, someone in the way, or a wall's corner)",
@@ -102,6 +104,8 @@ var legacy_save_path := "user://game.json"  # where Q3 kept its single-file save
 var streams := RngStreams.new(1)
 var _confirm_strike := ""  # someone not hostile: a second click on them strikes
 
+var _sun: DirectionalLight3D
+var _env: Environment
 var _camera: Camera3D
 var _sprites: Dictionary = {}  # entity id -> Sprite3D
 var _marks_root: Node3D
@@ -209,6 +213,7 @@ func _build_world() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color("2a3140")
 	env.fog_density = 0.012
+	_env = env
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
@@ -219,6 +224,7 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	sun.rotation_degrees = Vector3(-55, -35, 0)
 	add_child(sun)
+	_sun = sun
 
 	_camera = Camera3D.new()
 	_camera.fov = 28
@@ -428,6 +434,7 @@ func _refresh() -> void:
 					_mark_tile(t, Color(0.95, 0.45, 0.1, 0.55))
 			"move", "flee":
 				_mark_tile(it["step"], Color(0.95, 0.85, 0.4, 0.25))
+	_shade_night()
 	var throw := _throw_preview()
 	if bool(throw.get("ok", false)):
 		_mark_tile(throw["land"], Color(0.4, 0.9, 1.0, 0.45))
@@ -447,6 +454,27 @@ func _refresh() -> void:
 		_frame_camera()
 
 
+## Dusk and night (Q6): the sun dims and turns blue, and every tile the hero can't make out
+## (outside light, past the dark's cap) is shaded. Torchlight shows as warm tiles.
+func _shade_night() -> void:
+	var phase := Light.phase(zone.minute_of_day())
+	if _sun != null:
+		_sun.light_energy = {"day": 1.1, "dusk": 0.45, "night": 0.12}[phase]
+		_sun.light_color = Color("ffd9a8") if phase == "day" else Color("8fa6d6")
+	if _env != null:
+		_env.ambient_light_energy = {"day": 0.55, "dusk": 0.35, "night": 0.2}[phase]
+	if phase == "day" or zone.hero() == null:
+		return
+	var h := zone.hero()
+	for y in zone.grid.height:
+		for x in zone.grid.width:
+			var p := Vector2i(x, y)
+			if Light.is_lit(zone, p):
+				_mark_tile(p, Color(1.0, 0.7, 0.3, 0.12))
+			elif TileGrid.distance(h.pos, p) > Light.sight_to(zone, h, p, Zone.SIGHT_RADIUS):
+				_mark_tile(p, Color(0.02, 0.03, 0.08, 0.55))
+
+
 func _mark_tile(p: Vector2i, color: Color) -> void:
 	var q := _flat_quad(color)
 	q.position = _world(p) + Vector3(0, 0.015, 0)
@@ -459,7 +487,8 @@ func _powers() -> SystemPowers:
 
 func _clock() -> String:
 	var m := zone.minute_of_day()
-	return "%02d:%02d" % [m / 60, m % 60]
+	var phase := Light.phase(m)
+	return "%02d:%02d%s" % [m / 60, m % 60, "" if phase == "day" else " (%s)" % phase]
 
 
 func _carried_count(blueprint: String) -> int:
