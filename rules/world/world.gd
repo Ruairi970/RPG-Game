@@ -41,7 +41,14 @@ func act(action: Dictionary) -> Dictionary:
 			return _step_off(to)
 	var result := active.act(action)
 	result["crossed"] = false
+	_remember_dead()
 	return result
+
+
+## Copies who died in the active zone into the world's memory.
+func _remember_dead() -> void:
+	for eid: String in active.fallen:
+		dead[eid] = (active.fallen[eid] as Dictionary).duplicate()
 
 
 ## Which edge a tile just outside the grid lies past ("" if inside).
@@ -197,6 +204,7 @@ func _arrival(side: String, to: Vector2i, next: String) -> Vector2i:
 ## `at` and acting at time `t`. The zone left is frozen; the zone entered thaws and catches up,
 ## or is built fresh on a first visit.
 func enter(zone_id: String, at: Vector2i, t: int) -> void:
+	_remember_dead()
 	var moving := active.remove_entity(active.hero_id)
 	frozen[active.id] = {"zone": active.to_dict(), "left_at": t}
 	var z: Zone

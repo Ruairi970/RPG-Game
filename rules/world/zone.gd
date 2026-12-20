@@ -23,6 +23,7 @@ var next_at: Dictionary = {}  # entity id -> ticks
 var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
 var lure := NO_LURE  # the last noise that sound hunters go to
+var fallen: Dictionary = {}  # entity id -> {"name", "by", "zone", "turn"}: who died here
 var db: ContentDB  # content; not saved
 var hero_data: Hero  # the hero behind hero_id, paid experience for kills; not saved
 var _arrivals := 0
@@ -349,7 +350,11 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 	var anatomy := victim.get_part("Anatomy") as Anatomy
 	var brain := victim.get_part("Brain") as Brain
 	if brain != null and attacker != null and attacker != victim:
-		brain.feelings[attacker.id] = -100
+		var provoked := Factions.hostile(self, victim, attacker)
+		var until := now + Brain.OPINION_DAYS * TURNS_PER_DAY * TICKS_PER_TURN
+		brain.add_opinion(attacker.id, -100, "you hurt them" if attacker.id == hero_id else "%s hurt them" % name_of(attacker.id), until)
+		if attacker.id == hero_id and not provoked:
+			_unprovoked(victim, until)
 	var powers := victim.get_part("SystemPowers") as SystemPowers
 	if powers != null and attacker != victim:
 		amount = powers.absorb(amount)
@@ -362,6 +367,22 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 	anatomy.body.take_damage(part, amount)
 	if was_alive and anatomy.body.is_dead():
 		_on_killed(victim, attacker)
+
+
+## You struck someone who meant you no harm. Others of their faction who see them sour on
+## you, and, if they have standing with you, it drops (they tell the rest).
+func _unprovoked(victim: Entity, until: int) -> void:
+	var faction := Factions.faction_of(self, victim)
+	if faction == "" or not Factions.REPUTATION_FACTIONS.has(faction):
+		return
+	for eid in actors():
+		var other: Entity = entities[eid]
+		if other == victim or eid == hero_id or Factions.faction_of(self, other) != faction:
+			continue
+		if TileGrid.distance(other.pos, victim.pos) <= SIGHT_RADIUS and grid.can_see(other.pos, victim.pos):
+			(other.get_part("Brain") as Brain).add_opinion(hero_id, Factions.WITNESS_OPINION, "you attacked %s" % name_of(victim.id), until)
+	if hero_data != null:
+		hero_data.change_reputation(faction, -Factions.STRIKE_COST, "you struck %s" % name_of(victim.id))
 
 
 func intent_of(eid: String) -> Dictionary:
@@ -625,6 +646,10 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
 	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
 	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
+	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "zone": id, "turn": turn()}
+	var faction := Factions.faction_of(self, victim)
+	if credit == DeedLog.CREDIT_PLAYER and hero_data != null and Factions.REPUTATION_FACTIONS.has(faction):
+		hero_data.change_reputation(faction, -Factions.KILL_COST, "you killed %s" % name_of(victim.id))
 	var brain := victim.get_part("Brain") as Brain
 	if credit == DeedLog.CREDIT_PLAYER and hero_data != null and brain != null:
 		hero_data.gain_xp(hero_data.kill_xp(brain.level), db)
@@ -747,6 +772,7 @@ func to_dict() -> Dictionary:
 		"arrivals": _arrivals,
 		"lure": [lure.x, lure.y],
 		"deeds": deeds.to_dict(),
+		"fallen": fallen.duplicate(true),
 	}
 
 
@@ -768,6 +794,8 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 	var l: Array = d.get("lure", [-1, -1])
 	z.lure = Vector2i(int(l[0]), int(l[1]))
 	z.deeds = DeedLog.from_dict(d.get("deeds", {}))
+	for eid: String in d.get("fallen", {}):
+		z.fallen[eid] = JsonUtil.decode(d["fallen"][eid])
 	return z
 
 

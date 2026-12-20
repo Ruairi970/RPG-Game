@@ -123,7 +123,7 @@ func test_islanders_are_not_hostile_until_you_hurt_one() -> void:
 	assert_str(str(z.intent_of("islander")["kind"])).is_not_equal("melee")
 	_ok(z, {"type": "strike", "target": "islander", "part": "torso"})
 	var brain := islander.get_part("Brain") as Brain
-	assert_int(int(brain.feelings[z.hero_id])).is_equal(-100)
+	assert_int(brain.opinion_of(z.hero_id, z.now)).is_equal(-100)
 	assert_bool(Factions.hostile(z, islander, z.hero())).is_true()
 	assert_str(str(z.intent_of("islander")["kind"])).is_equal("melee")
 

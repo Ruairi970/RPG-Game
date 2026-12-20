@@ -27,6 +27,9 @@ const SPECIALISATION_LEVEL := 9
 const EVOLUTION_LEVEL := 12
 var xp := 0
 var visited: PackedStringArray = []  # zones already entered; the first visit pays once
+## Standing with each faction, -600 to 600 (Caves of Qud's scale), and why it moved.
+var reputation: Dictionary = {}
+var reputation_log: Array = []  # [{"faction", "amount", "reason"}], oldest first
 var level := 1
 
 ## Attributes (Attributes.ORDER). `unspent` points wait to be placed; `draft` holds
@@ -355,6 +358,16 @@ func visit(zone_id: String, db: ContentDB = null) -> int:
 	return FIRST_VISIT_XP
 
 
+func reputation_with(faction: String) -> int:
+	return int(reputation.get(faction, 0))
+
+
+## Moves your standing with a faction (clamped to -600..600) and remembers why.
+func change_reputation(faction: String, amount: int, reason: String) -> void:
+	reputation[faction] = clampi(reputation_with(faction) + amount, -600, 600)
+	reputation_log.append({"faction": faction, "amount": amount, "reason": reason})
+
+
 func xp_to_next() -> int:
 	if level >= LEVEL_CAP:
 		return 0
@@ -395,6 +408,7 @@ func to_dict() -> Dictionary:
 		"skill_uses": skill_uses.duplicate(), "line_points": line_points, "awakening": awakening,
 		"attrs": attrs.duplicate(), "unspent": unspent, "draft": draft.duplicate(),
 		"archetype_id": archetype_id, "class_id": class_id, "form": form, "journal": journal.to_dict(),
+		"reputation": reputation.duplicate(), "reputation_log": reputation_log.duplicate(true),
 	}
 
 
@@ -411,6 +425,9 @@ static func from_dict(data: Dictionary) -> Hero:
 	hero.line_points = int(data.get("line_points", 0))
 	hero.awakening = str(data.get("awakening", ""))
 	hero.xp = int(data.get("xp", 0))
+	for faction: String in data.get("reputation", {}):
+		hero.reputation[faction] = int(data["reputation"][faction])
+	hero.reputation_log = JsonUtil.decode(data.get("reputation_log", []))
 	hero.visited = PackedStringArray(data.get("visited", []))
 	hero.level = clampi(int(data.get("level", 1)), 1, LEVEL_CAP)
 	if not data.has("attrs"):
