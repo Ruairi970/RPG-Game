@@ -41,7 +41,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | Genotype, calling and caste | Different on purpose | Origins, Aspects and archetypes (Ruairi's progression brief). |
-| Point-buy attributes | Partly | Five attributes (S, D, C, E, R); point-buy at creation is not on screen yet. |
+| Point-buy attributes | In (Q5) | Five attributes (S, D, C, E, R); 5 points at creation, each attribute from 2 to 8 (lowering one gives its point back). The creation screen walks Qud's order: origin, archetype, body and traits, attributes, name, summary. |
 | XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
 | Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
 | Skill trees bought with points, faction trainers | Partly | Ruairi (11:27): skills grow by use and trainers can teach a rank (Cathal throwing, Maren mechanics, Niamh first aid) for rite balance. Each taught rank records its source, so the System can grant skills later, as in Path of Dragons. Skill trees (prerequisites, techniques) are not built yet. |
@@ -74,6 +74,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Light radius and darkness | Not yet | Q6. |
 | Destructible walls, digging | Not yet | Q6. |
 | Containers, weight, carry limit | Not yet | Q6. |
+| Stealth and noticing | Partly | A creature is unaware of you until it sees you (its own sight radius; the seal bull sees 2) or you hurt it; unaware blows crit. No sneaking mode or perception stat yet. **Ask Ruairi** before adding Qud's sneak. |
 | Hidden things and searching | In (Q5), different on purpose | No roll: a hidden thing is found when you stand next to it and Dexterity + Ethera reaches its difficulty, or by Search (S, one turn, +2), or by learning the secret that names it. Hover beside one says "You sense something here." Qud rolls Intelligence. Siobhán's Boathouse cache (11) and a seafront cellar hatch (8). |
 | Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
 | Tinkering: bits, disassembly, schematics, item mods | Not yet | Q6 (salvage, one recipe, mods). |

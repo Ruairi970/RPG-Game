@@ -1,44 +1,38 @@
 # STATE
 
-**Milestone:** Q4 Bones 2 (many zones, factions and talk), built 2026-12-20 from docs/plans/q4-bones-2.md
-after Ruairi's go-ahead (10:21). Q3 Bones 1 merged in PR 6. Waiting for Ruairi to try Q4.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 152 tests, 0 failures (after the review fixes).
+**Milestone:** Q5 Bones 3 (closing the Caves of Qud gaps), built 2026-12-20 from
+docs/plans/q5-bones-3.md after Ruairi's go-ahead (11:19) and scope call (11:23). Q4 Bones 2 and Q5
+are both on PR 7 (not merged). Waiting for Ruairi to look at Q5.
+**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 192 tests, 0 failures.
 
-## New in Bones 2
-- **World** (`rules/world/world.gd`): one active zone, others frozen with the time they were left
-  and caught up on return (scheduled people go where their day says). Edges link Ballycastle harbour
-  and seafront, and on Rathlin Church Bay, Brockley (west) and the East Lighthouse (east). The world
-  map travels to visited places on the same land at 30 turns a zone, never with a hostile in sight.
-  The Sound is crossed only by rowing the currach (90 turns); it stays on the far side.
-- **Reputation and opinions** (`factions.gd`, `brain.gd`): islanders and mainlanders keep a standing
-  with you (-600..600, /6 into feeling); each person keeps opinions with reasons for 7 days. An
-  unprovoked blow costs 50, a kill 150; witnesses think less of you; the dead are remembered.
-- **Goal stack and followers:** follow and stay goals; a follower fights what threatens its leader
-  and crosses edges and the Sound with you if within 6 tiles. People wield the best weapon they carry.
-- **Talk, quests and trade** (`talk.gd`, `quests.gd`, `trade.gd`, `content/conversations`,
-  `content/quests`): conversations with conditions and actions plus trade, give, follow/stay/go home
-  and goodbye. Quests pay once by any route; secrets pay 25 once. Aetherium is a stacking currency;
-  prices move with feeling and each says why; traders pay from their own purse.
-- **The introduction:** start at Ballycastle harbour at 07:50 with 12 aetherium and the light over
-  Rathlin; free Maren from the ticket office, row across, reach Brockley and claim the heart (100 XP).
-  Beasts cannot enter the heart.
-- **Saves:** a folder with hero.json and world.json; Q3 single-file saves still load.
-- **Screen:** walk off an edge to cross; click a friendly person to talk (numbered panel, 1-9 keys);
-  X then click to strike; W wields; M opens the map. Evidence: docs/evidence/q4 (automated only).
-
-## From Bones 1
-- Entity/Part/Blueprint/GameEvent core, Zone energy timeline and clock, shown intents (an attack is
-  shown a turn before it lands), sight 8, penetration against per-part armour, throw anything, System
-  powers, schedules and fleeing, Qud's XP mix, growth rules in `rules/progression/` and `rules/hero/`.
-  Main scene `scenes/iso_zone.tscn` (`--zone=`, `--minute=`, `--actions=` for captures).
+## New in Bones 3 (docs/design/qud-parity.md tracks each against Qud)
+- **Goal stack** (`zone.gd` `_perceive`, `_goal_intent`): standing goals (follow, stay, guard,
+  wander, hunt) under reactive ones (flee, kill, investigate); a lost target is hunted for 5 turns;
+  a creature you hurt hunts you.
+- **Crits and riders** (`combat.gd`, `parts/effects.gd`): a blow on an unaware or flanked creature
+  crits (+1 PV, shown before you strike); weapon classes add bleed, cleave, daze or pierce.
+- **Slings and bows** (`parts/missile_weapon.gd`): F takes up and aims, L loads; the first creature
+  or wall on the line takes it; the hover says what it would hit. Every survivor starts with a sling.
+- **Severing:** a cleave on a ruined limb takes it off; no hand, no wielding; one leg, half speed.
+- **Salt rite** (`rite.gd`): Qud's water ritual. Rite balance buys secrets, skills and company;
+  true gossip from the world's dead; killing someone you shared salt with makes you an oathbreaker.
+- **Trade** (`trade.gd`): price multiplier from presence (Ethera plus standing bands),
+  0.20 + 0.04 x presence; feeling only gates trade; merchants restock at dawn. Start purse 20.
+- **Hidden things** (`parts/hidden.gd`): found by walking past (Dexterity + Ethera), Search (S, +2) or a
+  secret; Siobhán's Boathouse cache and a seafront cellar hatch.
+- **Travel by terrain:** road 20, grass 30, moor 40, cliff 60 turns per place passed into.
+- **Creation** (`rules/hero/creation_draft.gd`, `scenes/creation.tscn`, now the main scene): Qud's
+  order with point-buy (2 to 8).
+- **Hooks for Q6:** body slots, `Inventory.worn`, `turn_tick`, `World.companions_for_crossing`,
+  reserved event names. A real Q4 save loads (test/fixtures/q4_save).
 
 ## Gates
-- [x] Q3: every Q1 test ported; byte-for-byte saves; 40-action replay; everything explains itself
-- [x] Q4 gate run as an automated test (test/rules/q4_gate_test.gd): escape the harbour with Maren,
-      cross, anger an islander and see the faction shift, trade, give a follower a spear she wields,
-      kill an NPC and see it remembered across zones and a save, claim the heart
-- [ ] Ruairi plays Q4 (Ruairi watched Q3 clips on 10:20: the ram killing Cathal is fine for a testing build)
+- [x] Q3 and Q4 gates (test/rules/q4_gate_test.gd still passes)
+- [x] Q5 gate run as an automated test (test/rules/q5_gate_test.gd): creation with point-buy, a sling
+      shot, the rite and a bought secret finding the cache, an unaware cleave severing a leg, an
+      unaware sling crit, terrain travel, a dawn restock
+- [ ] Ruairi looks at Q5 (stills and clip: docs/evidence/q5, /mnt/project-files/evidence/q5/)
 
 ## Next action
-Ruairi tries Q4 (or watches the clips). Then, with his go-ahead, plan Q5 Bones 3 (materials and
-interactions).
+Ruairi reviews Q5 (and answers the open Qud questions in qud-parity.md: sneaking, getting lost).
+Then, with his go-ahead, plan Q6 Bones 4 (materials, equipment slots, hostiles following you).
