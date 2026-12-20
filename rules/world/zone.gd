@@ -21,7 +21,6 @@ var now := 0  # ticks
 var next_at: Dictionary = {}  # entity id -> ticks
 var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
-var marks: Dictionary = {}  # entity id -> true, set by the hero's mark power
 var lure := NO_LURE  # the last noise that sound hunters go to
 var db: ContentDB  # for spawning drops; not saved
 var _arrivals := 0
@@ -41,6 +40,7 @@ static func hero_entity(hero: Hero, content: ContentDB, entity_id := "hero") -> 
 	fists.max_pv = 3
 	e.add_part(fists)
 	e.add_part(PartRegistry.create("CriticalCondition"))
+	e.add_part(SystemPowers.from_hero(hero, content))
 	return e
 
 
@@ -192,7 +192,7 @@ func act(action: Dictionary) -> Dictionary:
 		return _fail("no_hero")
 	if current() != hero_id:
 		return _fail("not_your_turn")
-	var ev := h.fire(GameEvent.new(&"before_action", {"action": action}))
+	var ev := h.fire(GameEvent.new(&"before_action", {"action": action, "zone": self}))
 	if ev.vetoed:
 		return _fail(ev.reason)
 	var cost := 0
@@ -209,11 +209,7 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("no_target_there")
 			if not TileGrid.is_adjacent(h.pos, target.pos):
 				return _fail("out_of_reach")
-			var bonus := 0
-			if marks.has(target.id):
-				marks.erase(target.id)
-				bonus += 2
-			var blow := Combat.strike(self, h, target, str(action.get("part", "torso")), bonus)
+			var blow := Combat.strike(self, h, target, str(action.get("part", "torso")), _bonus(h, target.id))
 			deeds.record("hero_struck", turn(), {"actor": hero_id, "target": target.id, "target_kind": target.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 			_noise(h.pos)
 			cost = delay(h, ACTION_COST)
@@ -232,14 +228,45 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("too_heavy")
 			give(h, item)
 			cost = delay(h, ACTION_COST)
+		"mark", "hold", "salvage":
+			_use_power(h, str(action["type"]), str(action.get("target", "")))
+			cost = delay(h, ACTION_COST)
 		"wait":
 			cost = delay(h, ACTION_COST)
 		_:
 			return _fail("unknown_action")
+	var powers := h.get_part("SystemPowers") as SystemPowers
+	if powers != null and str(action["type"]) != "hold":
+		powers.hold = 0
 	next_at[hero_id] = int(next_at[hero_id]) + cost
 	_replan_harmless()
 	advance()
 	return {"ok": true, "reason": ""}
+
+
+## A power the hero's SystemPowers already allowed in before_action.
+func _use_power(h: Entity, kind: String, target_id: String) -> void:
+	var powers := h.get_part("SystemPowers") as SystemPowers
+	powers.spend(kind)
+	match kind:
+		"mark":
+			var target: Entity = entities[target_id]
+			powers.marks[target_id] = true
+			hurt(target, "torso", 1, h)
+			deeds.record("marked", turn(), {"actor": hero_id, "target": target_id, "target_kind": target.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			if not is_alive(target):
+				powers.marks.erase(target_id)
+		"hold":
+			powers.hold = powers.hold_value
+		"salvage":
+			powers.salvaged[target_id] = true
+			powers.scrap += 1
+			deeds.record("salvaged", turn(), {"actor": hero_id, "target": target_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+
+
+func _bonus(attacker: Entity, target_id: String) -> int:
+	var powers := attacker.get_part("SystemPowers") as SystemPowers
+	return powers.take_bonus(target_id) if powers != null else 0
 
 
 func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
@@ -263,10 +290,8 @@ func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
 		if victim != h and victim.has_part("Anatomy") and _alive(victim):
 			hit = eid
 			var damage := physics.throw_damage
-			if damage > 0 and marks.has(eid):
-				marks.erase(eid)
-				damage += 2
 			if damage > 0:
+				damage += _bonus(h, eid)
 				hurt(victim, "head", damage, h)
 			break
 	deeds.record("thrown", turn(), {"actor": hero_id, "target": str(land), "hit": hit, "item": item.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
@@ -301,6 +326,9 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 	var brain := victim.get_part("Brain") as Brain
 	if brain != null and attacker != null and attacker != victim:
 		brain.feelings[attacker.id] = -100
+	var powers := victim.get_part("SystemPowers") as SystemPowers
+	if powers != null and attacker != victim:
+		amount = powers.absorb(amount)
 	var ev := victim.fire(GameEvent.new(&"before_damage", {"part": part, "amount": amount}))
 	if ev.vetoed:
 		if ev.reason == CriticalCondition.WOUND:
@@ -367,6 +395,9 @@ func advance() -> void:
 			return
 		now = maxi(now, int(next_at[next_id]))
 		if next_id == hero_id:
+			var powers := hero().get_part("SystemPowers") as SystemPowers
+			if powers != null:
+				powers.restore(int(next_at[next_id]))
 			return
 		var e: Entity = entities[next_id]
 		next_at[next_id] = int(next_at[next_id]) + _execute(e)
@@ -503,7 +534,6 @@ func to_dict() -> Dictionary:
 		"next_at": next_at.duplicate(),
 		"arrival": arrival.duplicate(),
 		"arrivals": _arrivals,
-		"marks": marks.duplicate(),
 		"lure": [lure.x, lure.y],
 		"deeds": deeds.to_dict(),
 	}
@@ -524,7 +554,6 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 	for key: String in d.get("arrival", {}):
 		z.arrival[key] = int(d["arrival"][key])
 	z._arrivals = int(d.get("arrivals", z.arrival.size()))
-	z.marks = JsonUtil.decode(d.get("marks", {}))
 	var l: Array = d.get("lure", [-1, -1])
 	z.lure = Vector2i(int(l[0]), int(l[1]))
 	z.deeds = DeedLog.from_dict(d.get("deeds", {}))
@@ -533,6 +562,10 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 
 func _is_actor(e: Entity) -> bool:
 	return e.has_part("Anatomy") and e.has_part("Speed")
+
+
+func is_alive(e: Entity) -> bool:
+	return _alive(e)
 
 
 func _alive(e: Entity) -> bool:

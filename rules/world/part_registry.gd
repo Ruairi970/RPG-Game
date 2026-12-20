@@ -9,7 +9,7 @@ static func _builtin() -> Dictionary:
 	return {
 		"Render": Render, "Description": Description, "Physics": Physics, "Speed": Speed,
 		"MeleeWeapon": MeleeWeapon, "Armor": Armor, "Inventory": Inventory, "Anatomy": Anatomy,
-		"Brain": Brain, "CriticalCondition": CriticalCondition,
+		"Brain": Brain, "CriticalCondition": CriticalCondition, "SystemPowers": SystemPowers,
 	}
 
 
