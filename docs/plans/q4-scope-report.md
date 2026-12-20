@@ -48,3 +48,15 @@ Liquids, fire and lightning (Q5); building at Brockley (Q6); classes on the grid
 - Thawed zones lose their layout markers; nothing reads them after build today.
 - The `platform` zone stays as a test-only zone for the ported Q1 brawl test; it is not on the map.
 - Hover still describes a creature on a tile you can't see (from Q3).
+
+## Review (verify-implementation, 1 of 4 agent consults for Q4)
+Verdict: ready with fixes. Four important findings were fixed test-first: giving coin corrupted
+purses, talk and trade stayed open after the person walked away or turned hostile, the screen could
+not find a Q3 save, and a follower you struck kept following you. Deferred minors:
+- Followers left behind (more than 6 tiles away, or the boat is full) silently stop following.
+- "Go home" only clears goals; no home zone is recorded.
+- The seafront's closed east edge says "blocked" instead of "no way on".
+- A Q3 save's old feelings still override and aren't listed in the reasons.
+- Combat trusts the wielded weapon even if it is no longer carried.
+- A two-file save can be half-swapped if the second rename fails.
+- `Boat.moored_at` from the plan was never added (harmless).
