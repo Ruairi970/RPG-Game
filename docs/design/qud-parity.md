@@ -44,7 +44,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Point-buy attributes | Partly | Five attributes (S, D, C, E, R); point-buy at creation is not on screen yet. |
 | XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
 | Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
-| Skill trees bought with points, faction trainers | Partly | Skills improve by use (Ruairi's brief); no trainers yet. |
+| Skill trees bought with points, faction trainers | Partly | Ruairi (11:27): skills grow by use and trainers can also teach them (for salt-rite balance or aetherium). Keep the skill source open so the System can grant skills, as in Path of Dragons, later. Trainers are planned for Q5 Task 5. |
 | Cybernetics | Different on purpose | Technology fails (Ruairi). It could come back as System-bonded runes. **Ask Ruairi** when Q8 is planned. |
 | Glimmer (psychic power draws hunters) | Not yet | Unplanned. |
 
