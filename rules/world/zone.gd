@@ -12,6 +12,7 @@ const THROW_RANGE := 5
 const MAX_THROW_WEIGHT := 5
 const CARRIED := Vector2i(-1, -1)  # where a carried item is: in someone's Inventory
 const NO_LURE := Vector2i(-1, -1)
+const SIGHT_RADIUS := 8  # how far creatures notice others, in tiles
 
 var id := ""
 var grid: TileGrid
@@ -359,12 +360,20 @@ func describe_intent(eid: String) -> String:
 		"move":
 			if bool(it.get("lured", false)):
 				return "Moves toward the noise."
+			if it.has("activity"):
+				return "On the way: %s." % it["activity"]
 			var target := str(it.get("target", ""))
 			return "Moves toward %s." % ("you" if target == hero_id else name_of(target))
 		"ranged":
 			return "Hits whoever is on the marked tile for %d (%s)." % [int(it["damage"]), str(it["part"]).replace("_", " ")]
 		"flee":
 			return "Flees toward home."
+		"wait":
+			if bool(it.get("blocked", false)):
+				return "Waits: the way is blocked."
+			if it.has("activity"):
+				var activity := str(it["activity"])
+				return "%s%s." % [activity.substr(0, 1).to_upper(), activity.substr(1)]
 	return "Waits."
 
 
@@ -451,7 +460,11 @@ func _plan(e: Entity) -> void:
 		return
 	var target := _nearest_hostile(e)
 	if target == null:
-		brain.intent = {"kind": "wait"}
+		var threat := _nearest_threat(e) if brain.has_tag("flees") else null
+		if threat != null:
+			brain.intent = {"kind": "flee", "from": threat.id, "step": _flee_step(e, threat)}
+		else:
+			brain.intent = _scheduled(e)
 		return
 	if brain.has_tag("ranged") and not TileGrid.is_adjacent(e.pos, target.pos) and TileGrid.distance(e.pos, target.pos) <= THROW_RANGE:
 		var shot := Combat.preview(e, target, "torso")
@@ -469,6 +482,42 @@ func _plan(e: Entity) -> void:
 		brain.intent = {"kind": "move", "target": target.id, "goal": target.pos, "lured": false, "step": _next_step(e, target.pos)}
 
 
+## With nothing hostile in sight: go where the schedule says, or wait there.
+func _scheduled(e: Entity) -> Dictionary:
+	var schedule := e.get_part("Schedule") as Schedule
+	if schedule == null:
+		return {"kind": "wait"}
+	var entry := schedule.entry_at(minute_of_day())
+	if entry.is_empty():
+		return {"kind": "wait"}
+	var goal: Vector2i = entry["at"]
+	var activity := str(entry["activity"])
+	if e.pos == goal:
+		return {"kind": "wait", "activity": activity}
+	var step := _next_step(e, goal)
+	if step == e.pos or blocker(step) != "":
+		return {"kind": "wait", "blocked": true, "activity": activity}
+	return {"kind": "move", "target": "", "goal": goal, "lured": false, "step": step, "activity": activity}
+
+
+## One step toward home, or, at home or with no way there, the step that gets furthest
+## from the threat (ties by neighbour order). Standing still if cornered.
+func _flee_step(e: Entity, threat: Entity) -> Vector2i:
+	var schedule := e.get_part("Schedule") as Schedule
+	if schedule != null and schedule.home != Vector2i(-1, -1) and e.pos != schedule.home:
+		var step := _next_step(e, schedule.home)
+		if step != e.pos and blocker(step) == "":
+			return step
+	var best := e.pos
+	var best_d := TileGrid.distance(e.pos, threat.pos)
+	for d in TileGrid.NEIGHBOURS:
+		var p: Vector2i = e.pos + d
+		if grid.can_step(e.pos, p) and blocker(p) == "" and TileGrid.distance(p, threat.pos) > best_d:
+			best = p
+			best_d = TileGrid.distance(p, threat.pos)
+	return best
+
+
 ## Moves and waits are harmless, so they follow the hero at once; attacks stay as shown.
 func _replan_harmless() -> void:
 	for eid in actors():
@@ -476,12 +525,23 @@ func _replan_harmless() -> void:
 			_plan(entities[eid])
 
 
-## The nearest hostile actor in sight: by distance, then insertion order.
+## The nearest actor in sight that e would attack: by distance, then insertion order.
 func _nearest_hostile(e: Entity) -> Entity:
+	return _nearest(e, false)
+
+
+## The nearest actor in sight that would attack e.
+func _nearest_threat(e: Entity) -> Entity:
+	return _nearest(e, true)
+
+
+func _nearest(e: Entity, threats: bool) -> Entity:
 	var best: Entity = null
 	for eid in actors():
 		var other: Entity = entities[eid]
-		if other == e or not Factions.hostile(self, e, other) or not grid.can_see(e.pos, other.pos):
+		if other == e or TileGrid.distance(e.pos, other.pos) > SIGHT_RADIUS or not grid.can_see(e.pos, other.pos):
+			continue
+		if not (Factions.hostile(self, other, e) if threats else Factions.hostile(self, e, other)):
 			continue
 		if best == null or TileGrid.distance(e.pos, other.pos) < TileGrid.distance(e.pos, best.pos):
 			best = other
