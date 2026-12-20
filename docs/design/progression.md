@@ -31,7 +31,7 @@ with techniques (counts as training), traits (point-buy quirks), wounds on body 
 
 ## Clock (short campaign, all in one config)
 - 100 XP per resolved site, 100 XP a level, cap 12. A site resolves once, for good: a fight won, a
-  curio searched, the sluice opened, the shortcut unchained. Retreat, death, reload and repeated menu
+  person rescued, a place of power claimed. Retreat, death, reload and repeated menu
   actions never pay twice.
 - Level 5: class gate (XP paused until a class is chosen). Level 9: specialisation. Level 12:
   evolution, then the finale. A long-form config (class 10, specialisation 100) stays documented only.

@@ -13,4 +13,4 @@ effects = PackedStringArray("verb:recall")
 gear = PackedStringArray()
 skills = PackedStringArray()
 price = "A hostile echo of you strikes the slot you left."
-awakenings = PackedStringArray("ferry|Ferry|intercepted|ferry|Your echo no longer strikes.", "lag|Lag|lured_strike|lag|Your echo strikes their rank 1 instead.")
+awakenings = PackedStringArray("ferry|Ferry|ally_protected|ferry|Your echo no longer strikes.", "lag|Lag|lured|lag|Your echo strikes their rank 1 instead.")

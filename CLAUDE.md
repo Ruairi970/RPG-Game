@@ -59,7 +59,8 @@ monetisation, percentage-bonus progression. Heir/succession UI is postponed: res
 ## Where things are
 - docs/STATE.md        current milestone, last verified checkpoint, next action (read every session; keep < 60 lines)
 - docs/design/         milestones.md, progression.md, tactics.md, hub.md, art-direction.md, bloodlines.md,
-                       plugins.md (combat.md, growth.md, loop.md describe the retired side-view build)
+                       plugins.md
+- docs/superpowers/specs/  milestone designs (Q3: 2026-12-20-island-hub-design.md)
 - Full pre-production pitch: Ruairi's "RPG pre-production direction" doc (ask Ruairi for access)
 - docs/decisions.md    one line per decision: date, decision, reason, evidence path
 - docs/research-log.md dependency and tool research: source, version, licence, risk, decision
@@ -70,11 +71,11 @@ monetisation, percentage-bonus progression. Heir/succession UI is postponed: res
   angled camera and pixel-art Sprite3D billboards (HD-2D style).
 - rules/ is a scene-free core: grid, line of sight, timeline, intents, body parts, actions, journal,
   progression, saves. Presentation reads results and never changes rules or randomness.
-- The old side-view build (rules/combat, rules/expedition, rules/settlement, rules/growth, game/) is
-  retired and being removed (Ruairi 2026-12-20: drop the Darkest Dungeon leftovers); do not extend it.
+- The old side-view build was removed on 2026-12-20 (Ruairi: drop the Darkest Dungeon leftovers). Its
+  body rules now live in rules/body/ and the deed log in rules/progression/.
 - Content is Resources with stable string IDs, validated on load and in tests.
 - Separate seeded RNG streams: encounters, loot, mutations, offers, cosmetics.
-- Saves: versioned JSON split into hero, lineage, settlement, expedition, settings. Never overwrite a
+- Saves: versioned JSON split into hero, lineage, settlement, world, settings. Never overwrite a
   good save with a failed write.
 - Add abstractions only for variation that already exists.
 

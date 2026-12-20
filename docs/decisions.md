@@ -50,3 +50,6 @@
 | 2026-12-20 | Survivors are full NPCs (schedules, talk, trade, can die); one seamless Qud/Cataclysm-style simulation, no modes | Ruairi 02:35 | same spec, sections 5-6 |
 | 2026-12-20 | Tone: System-made medieval fantasy over modern Earth, not a zombie apocalypse | Ruairi 02:38 | same spec, section 2 |
 | 2026-12-20 | Proposed: split Q3 into the world's bones (Q3) and the hub building (Q4); later milestones shift by one | Keeps each milestone buildable; awaiting Ruairi | same spec, section 9 |
+| 2026-12-20 | Removed the side-view build (M1-M4 encounters, expedition, settlement, evolution offers, scenarios, graybox) and its tests; kept body rules (rules/body), deed log (rules/progression), creator, bloodlines, skills; ported their tests | Ruairi 02:35: drop the Darkest Dungeon leftovers; the build was retired | test/rules/creation_test.gd, test/rules/save_test.gd |
+| 2026-12-20 | Bell garden replaced by Rathlin's East Lighthouse yard (seal bull, foghorn); Death's Door renamed critical condition | Ruairi 02:35 | docs/evidence/q2/east_light_lure.png |
+| 2026-12-20 | Bloodline awakenings read the journal (lured, ally_protected, moulted, retreated) instead of the removed evidence ledger | The ledger belonged to the side-view build | test/rules/creation_test.gd |

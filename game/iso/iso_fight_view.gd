@@ -369,7 +369,8 @@ func _name(actor_id: String) -> String:
 	var a: TacticsActor = fight.actors.get(actor_id)
 	if a == null:
 		return actor_id
-	var suffix := actor_id.get_slice("_", 1) if actor_id.contains("_") else ""
+	var tail := actor_id.get_slice("_", actor_id.get_slice_count("_") - 1)
+	var suffix := tail if tail.is_valid_int() else ""
 	return ("%s %s" % [NAMES.get(a.kind, a.kind), suffix]).strip_edges()
 
 

@@ -4,7 +4,8 @@ extends RefCounted
 ## only when the write succeeded, so a failed write never destroys a good save.
 
 const VERSION := 2
-## Version 1 held only a hero (M1). Version 2 adds settlement and district.
+## Version 1 held only a hero (M1). Version 2 is the current hero file; the retired side-view
+## build also wrote settlement and district sections here, which are now ignored.
 
 
 static func save_hero(path: String, hero: Hero, streams: RngStreams) -> Error:
