@@ -20,7 +20,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Depth and strata (caves under zones) | Not yet | Unplanned. Candidates: Bruce's Cave, sea caves. |
 | Procedurally generated zones, villages, quests and history (sultans) | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |
 | Energy timeline: quickness, move speed, action costs | In (Q3) | No ±10% jitter; fixed tie-break; the order of who acts next is shown. |
-| Day and night clock | Partly | Clock and schedules exist; no darkness yet (Q5). |
+| Day and night clock | Partly | Clock and schedules exist; no darkness yet (Q6). |
 
 ## Combat and body
 | Qud system | Status | Notes |
@@ -28,13 +28,13 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | To-hit roll against DV | Different on purpose | No dice (pillar 3, Ruairi). Dodging is done by moving out of a shown attack. |
 | Penetration against AV | In (Q3) | A deterministic count of penetrations. |
 | Shown enemy intent | Different on purpose | An addition (pillar 3). |
-| Critical hits, weapon-class riders (bleed, daze, cleave) | Not yet | Q5 or later; they will need fixed conditions instead of rolls. |
+| Critical hits, weapon-class riders (bleed, daze, cleave) | Not yet | Q5, with crits triggered by fixed conditions instead of rolls. |
 | Missile weapons (bows, slings) with an exact path | Partly | Throwing works, and beasts can make ranged attacks; there are no bows or slings to fire yet. |
 | Throw anything | In (Q3) | |
 | Single HP pool | Different on purpose | Wounds per body part with a critical condition (Ruairi). |
 | Anatomy with body parts and slots | Partly | Per-part wounds and armour work; only one wielded weapon, no equipment slots. |
 | Dismemberment and severed parts | Not yet | Unplanned. |
-| Regrowing limbs | Not yet | Planned through cultivation (Q7). |
+| Regrowing limbs | Not yet | Planned through cultivation (Q8). |
 | Permadeath | Partly | The hero can die; the bloodline carrying on is reserved for later. |
 
 ## Character and growth
@@ -45,7 +45,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
 | Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
 | Skill trees bought with points, faction trainers | Partly | Skills improve by use (Ruairi's brief); no trainers yet. |
-| Cybernetics | Different on purpose | Technology fails (Ruairi). It could come back as System-bonded runes. **Ask Ruairi** when Q7 is planned. |
+| Cybernetics | Different on purpose | Technology fails (Ruairi). It could come back as System-bonded runes. **Ask Ruairi** when Q8 is planned. |
 | Glimmer (psychic power draws hunters) | Not yet | Unplanned. |
 
 ## People and society
@@ -67,16 +67,16 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 ## Items and the physical world
 | Qud system | Status | Notes |
 | --- | --- | --- |
-| Liquids: drams, pools, pouring, coating, mixing | Not yet | Q5. |
-| Temperature, fire, burning | Not yet | Q5. |
-| Electricity | Not yet | Q5, as lightning magic; mundane power barely works (Ruairi). |
+| Liquids: drams, pools, pouring, coating, mixing | Not yet | Q6. |
+| Temperature, fire, burning | Not yet | Q6. |
+| Electricity | Not yet | Q6, as lightning magic; mundane power barely works (Ruairi). |
 | Gas | Not yet | Unplanned; it would need deterministic spread. |
-| Light radius and darkness | Not yet | Q5. |
-| Destructible walls, digging | Not yet | Q5. |
-| Containers, weight, carry limit | Not yet | Q5. |
+| Light radius and darkness | Not yet | Q6. |
+| Destructible walls, digging | Not yet | Q6. |
+| Containers, weight, carry limit | Not yet | Q6. |
 | Hidden things and searching | Not yet | Unplanned; it would need a deterministic reveal. |
 | Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
-| Tinkering: bits, disassembly, schematics, item mods | Not yet | Q5 (salvage, one recipe, mods). |
+| Tinkering: bits, disassembly, schematics, item mods | Not yet | Q6 (salvage, one recipe, mods). |
 | Cooking and meal effects | Not yet | Unplanned. |
 | Hunger and thirst | Different on purpose | Not now (CLAUDE.md non-goal, Ruairi 2026-12-20); possibly later. |
 | Water as currency | Different on purpose | Aetherium (Ruairi 10:05). |
