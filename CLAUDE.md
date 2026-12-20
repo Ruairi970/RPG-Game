@@ -12,6 +12,14 @@ live their own lives, can be talked to, traded with and hurt, and can die. The h
 bloodline and the hub carry on. Big powers arrive only at milestone levels and trace to recorded deeds.
 The hero is no chosen saviour: everyone got the same System and the same potential. Grit,
 determination and some luck make the difference. All characters are invented.
+Functionally the game should be very close to Caves of Qud, almost a mod overhaul (Ruairi
+2026-12-20): copy Qud's systems unless a deliberate difference applies (no dice, shown intents,
+hand-built zones, per-part wounds, LitRPG growth, gentle first hour, HD-2D look, failing technology).
+The story is optional; no planned fights beyond the introduction; no railroading. Combustion,
+electricity and explosions barely work since the System arrived; magic and classes carry people.
+Islanders follow you only if you ask; party combat is not a focus. The art direction is NOT Qud's:
+a less cartoony Octopath-like HD-2D look. See docs/superpowers/specs/2026-12-20-qud-bones-design.md
+and docs/research/caves-of-qud-deep-dive.md.
 Pitch: "Everyone is unique, and your actions shape what you become."
 Creative director: Ruairi. Their latest message overrides anything here.
 
@@ -50,7 +58,8 @@ level 5 gate. Cultivation (Body, Mind, Soul, Core) changes how existing power wo
 own layers. An upgrade that fits none of these is cut.
 
 ## Non-goals (until Ruairi says otherwise)
-Deckbuilding, party rosters (one main character, Ruairi 2026-12-19), node-map ladders, procedural level
+Deckbuilding, party combat as a focus (one main character; followers only when the player asks, Ruairi
+2026-12-20), planned fights or a railroaded story beyond the introduction, node-map ladders, procedural level
 layouts (hand-built sites for now), side or top-down views (isometric 2.5D, Ruairi 2026-12-20),
 real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20),
 regular raids on the hub (a possible future goal, Ruairi 2026-12-20), multiplayer,

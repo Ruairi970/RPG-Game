@@ -1,7 +1,8 @@
 # STATE
 
-**Milestone:** Q3, design revision 3 waiting for Ruairi's approval
-(docs/superpowers/specs/2026-12-20-island-hub-design.md). It covers Rathlin, one seamless Qud and
+**Milestone:** Q3, design revision 4 ("Qud bones", docs/superpowers/specs/2026-12-20-qud-bones-design.md)
+waiting for Ruairi's approval and his choice of XP sources. Revision 3 (island-hub-design.md) holds the
+setting and the later hub. It covers Rathlin, one seamless Qud and
 Cataclysm-style world, NPCs who live lives and can die, and a System-made medieval fantasy tone. Q2
 is built, but Ruairi has not played it yet.
 **Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 50 tests, 0 failures. This is after
@@ -42,8 +43,8 @@ the side-view build was removed.
 - [x] The same trace replays identically
 - [x] Every tile explains itself on hover (tested)
 - [ ] Ruairi plays a fight and says whether it reads clearly
-- [ ] Ruairi approves the Q3 design (revision 3)
+- [ ] Ruairi approves the Q3 design (revision 4, Qud bones) and picks XP sources
 
 ## Next action
 Once Ruairi approves: write the Q3 plan with superpowers:writing-plans in docs/plans/, then build it
-test-first. The Zone simulation refactor comes first, keeping every grid test green.
+test-first. Bones 1 first: the entity, part, blueprint and event core, porting every Q1 test before adding anything.

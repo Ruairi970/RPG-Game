@@ -1,6 +1,7 @@
 # Q3 design: one seamless world, and Rathlin (revision 3)
 
-Status: revision 3, for Ruairi's approval (2026-12-20). Nothing in this document is built yet.
+Status: revision 3, superseded as the Q3 plan by docs/superpowers/specs/2026-12-20-qud-bones-design.md (revision 4).
+Kept for the Rathlin setting, the tone (section 2) and the later hub milestone. Nothing here is built yet.
 
 Ruairi's direction, in his words:
 - 02:27 "The island as a grid map just like anywhere else in the world, again take inspiration from

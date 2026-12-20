@@ -20,3 +20,11 @@ docs/superpowers/specs/2026-12-20-island-hub-design.md.
 Ballycastle. Survivors are NPCs who live lives and can die. Qud and Cataclysm are the bones, with
 interconnection and seamlessness as the goal. The tone is a System-made medieval fantasy over modern
 Earth, not a Walking Dead apocalypse. Current design: revision 3 of the spec above.
+
+**The place of power: undecided (Ruairi, 02:54: "I'm not sure what the place of power is").**
+Candidates on Rathlin, for Ruairi to pick from later:
+- Brockley, the Neolithic stone-axe working site (people shaped stone there for thousands of years);
+- Slieveard, the island's highest point (134 m), seen from everywhere;
+- Bruce's Cave, a sea cave under the East Lighthouse tied to the Robert the Bruce legend;
+- the East Lighthouse itself, a light that now burns with System power instead of electricity.
+Placeholder until then: Brockley. Nothing in Q3 depends on the choice.

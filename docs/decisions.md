@@ -53,3 +53,7 @@
 | 2026-12-20 | Removed the side-view build (M1-M4 encounters, expedition, settlement, evolution offers, scenarios, graybox) and its tests; kept body rules (rules/body), deed log (rules/progression), creator, bloodlines, skills; ported their tests | Ruairi 02:35: drop the Darkest Dungeon leftovers; the build was retired | test/rules/creation_test.gd, test/rules/save_test.gd |
 | 2026-12-20 | Bell garden replaced by Rathlin's East Lighthouse yard (seal bull, foghorn); Death's Door renamed critical condition | Ruairi 02:35 | docs/evidence/q2/east_light_lure.png |
 | 2026-12-20 | Bloodline awakenings read the journal (lured, ally_protected, moulted, retreated) instead of the removed evidence ledger | The ledger belonged to the side-view build | test/rules/creation_test.gd |
+| 2026-12-20 | Combustion, electricity and explosions barely work since the System; magic and classes carry people | Ruairi 02:54 | docs/superpowers/specs/2026-12-20-qud-bones-design.md |
+| 2026-12-20 | Islanders follow only when asked; party combat not a focus | Ruairi 02:54 | same |
+| 2026-12-20 | Functionally very close to Caves of Qud; optional story, no planned fights after the introduction, no railroading; art stays HD-2D, not Qud's | Ruairi 02:54, 02:56 | same; docs/research/caves-of-qud-deep-dive.md |
+| 2026-12-20 | Proposed: rebuild the rules core on Qud's entity, part, blueprint and event model (Bones 1) before the hub; milestones Q3-Q8 reordered | Qud's own architecture; port before adding; awaiting Ruairi | same, sections 5-6 |
