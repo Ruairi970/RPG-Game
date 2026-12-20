@@ -14,3 +14,4 @@ gear = PackedStringArray()
 skills = PackedStringArray("melee:3")
 price = ""
 awakenings = PackedStringArray()
+aspects = PackedStringArray("martial", "wild", "learned")

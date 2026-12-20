@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chain_guard"
+archetype = "breaker"
+display_name = "Chain Guard"
+description = "Every blow you stop, you keep. Counter (2 energy): strike for your strike damage plus everything Hold and Brace have stopped this fight, then the store empties."
+baseline = true
+requirements = PackedStringArray()
+growth = PackedInt32Array(2, 1, 2, 0, 0)
+actions = PackedStringArray("counter")
+hint = "Always offered to a Breaker."
+trade_off = "Almost no Ethera growth: few energy actions."

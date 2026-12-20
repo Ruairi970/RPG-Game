@@ -172,9 +172,7 @@ func test_third_route_fights_through_both_rooms() -> void:
 	assert_bool(campaign.district.cleared.has("platform")).is_true()
 	_play(campaign, ["go:patrol_hall"])
 	_play(campaign, DevTraces.WIN_PATROL)
-	assert_str(campaign.state).is_equal(Campaign.STATE_OFFER)  # level 3 reached: first Skill Selection
-	_play(campaign, ["defer"])
-	assert_str(campaign.state).is_equal(Campaign.STATE_DISTRICT)
+	assert_str(campaign.state).is_equal(Campaign.STATE_DISTRICT)  # no Skill Selection: the class gate replaces it
 	# Hounds went for the limbs: the wounds persist outside the fight.
 	assert_bool(campaign.hero.body.part("leg_l").is_crippled()).is_true()
 	_play(campaign, ["go:conservatory", "sluice"])
@@ -194,45 +192,21 @@ func test_shortcut_opened_once_stays_open_for_later_expeditions() -> void:
 	assert_str(garden.expedition.room_id).is_equal("overpass")
 
 
-# --- levels and Skill Selection ------------------------------------------------------
+# --- levels (progression pivot: points, not torso hp) ------------------------------
 
-func test_levels_strengthen_the_body_a_little() -> void:
+func test_levels_give_attribute_points_not_hp() -> void:
 	var hero := Hero.new("h", "H")
-	var reached := hero.gain_xp(Hero.LEVEL_XP[2])
+	var reached := hero.gain_xp(2 * Hero.XP_PER_LEVEL)
 	assert_array(Array(reached)).is_equal([2, 3])
-	assert_int(hero.body.part("torso").max_hp).is_equal(10)
+	assert_int(hero.unspent).is_equal(4)
+	assert_int(hero.body.part("torso").max_hp).is_equal(8)
 
 
-func test_no_skill_selection_at_homecoming_before_a_milestone() -> void:
-	var campaign := Campaign.new(42)
-	_play(campaign, DevTraces.TO_ORCHARD + DevTraces.WIN_ORCHARD + ["go:concourse", "go:gate", "home"])
-	assert_int(campaign.hero.level).is_less(Hero.SKILL_MILESTONES[0])
-	assert_str(campaign.state).is_equal(Campaign.STATE_DEPOT)
-	assert_bool(campaign.offer.is_empty()).is_true()
-
-
-func test_skill_selection_opens_where_the_milestone_level_is_reached() -> void:
+func test_no_selection_opens_after_fights() -> void:
 	var campaign := Campaign.new(42)
 	_play(campaign, DevTraces.by_name("selection"))
-	assert_int(campaign.hero.level).is_greater_equal(Hero.SKILL_MILESTONES[0])
-	assert_str(campaign.state).is_equal(Campaign.STATE_OFFER)
-	# The options trace to recorded deeds: the bell lure.
-	var ids := Traces.offered_ids(campaign.offer)
-	assert_bool(ids.has("borrowed_peal")).is_true()
-	for choice: Dictionary in campaign.offer["choices"]:
-		for deed_id: String in choice["reasons"]:
-			assert_bool(campaign.deed_archive.has(deed_id)).is_true()
-	_play(campaign, ["choose:borrowed_peal"])
-	assert_str(campaign.state).is_equal(Campaign.STATE_DISTRICT)  # back to where you were
-	assert_bool(campaign.hero.available_actions(campaign.db).has("cast_sound")).is_true()
-
-
-func test_a_deferred_selection_can_be_reopened() -> void:
-	var campaign := Campaign.new(42)
-	_play(campaign, DevTraces.by_name("selection") + ["defer"])
 	assert_str(campaign.state).is_equal(Campaign.STATE_DISTRICT)
-	_play(campaign, ["select"])
-	assert_str(campaign.state).is_equal(Campaign.STATE_OFFER)
+	assert_bool(campaign.offer.is_empty()).is_true()
 
 
 # --- saves, death, depot ------------------------------------------------------------
@@ -306,6 +280,7 @@ func test_version_1_hero_save_migrates() -> void:
 	var data := hero.to_dict()
 	data.erase("level")
 	data.erase("xp")
+	data.erase("attrs")
 	data["milestone"] = 1
 	SaveStore.write_json(SAVE_PATH, {"version": 1, "hero": data, "rng": RngStreams.new(5).to_dict()})
 	var loaded := Campaign.load_from(SAVE_PATH)
@@ -313,8 +288,8 @@ func test_version_1_hero_save_migrates() -> void:
 	var campaign: Campaign = loaded["campaign"]
 	assert_str(campaign.hero.display_name).is_equal("Old Survivor")
 	assert_str(campaign.state).is_equal(Campaign.STATE_DEPOT)
-	assert_int(campaign.hero.level).is_equal(Hero.SKILL_MILESTONES[0])
-	assert_int(campaign.hero.selections_due()).is_equal(0)
+	assert_int(campaign.hero.level).is_equal(1)
+	assert_int(campaign.hero.unspent).is_equal(Attributes.CREATION_POINTS)  # pre-pivot saves get their points to place
 
 
 func test_tracker_telegraph_follows_the_hero_when_they_move() -> void:

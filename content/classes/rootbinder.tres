@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rootbinder"
+archetype = "wildcaller"
+display_name = "Rootbinder"
+description = "Roots answer you. Root (5 energy): an enemy's shown attack is held back one round. Once per enemy each fight."
+baseline = true
+requirements = PackedStringArray()
+growth = PackedInt32Array(0, 1, 1, 2, 1)
+actions = PackedStringArray("root")
+hint = "Always offered to a Wildcaller."
+trade_off = "Little raw damage: you win by timing, not force."

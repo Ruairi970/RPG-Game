@@ -30,3 +30,7 @@
 | 2026-12-19 | Bloodline awakening is chosen by conduct at 3 line points, not picked from a menu | Fork by deeds; line points from innate use and high-Resonance homecomings | docs/design/bloodlines.md |
 | 2026-12-19 | Skills by use: 4 skills, ranks at 3/8/15 uses, max 3 uses per fight, rank 2 unlocks a technique | Learn-by-use without farming | test/game/growth_m4_test.gd |
 | 2026-12-19 | On death, the next survivor keeps the bloodline id (heir UI still postponed) | Reserve the lineage data now | game/campaign.gd |
+| 2026-12-20 | Growth follows Ruairi's progression brief: aspects, archetypes, five attributes, deed journal, classes earned at a level 5 gate, cultivation, specialisation 9, evolution 12; Skill Selections at 3 and 6 retired | Ruairi: "adapt the development cycle to pivot in the direction it points to" | test/rules/progression_test.gd |
+| 2026-12-20 | At the class gate XP is kept, not lost, and levels apply once a class is chosen | Delaying the choice should not cost progress | test/rules/progression_test.gd |
+| 2026-12-20 | Raising a maximum (level, form) never heals; hp is only clamped down | Brief's modifier-stability rule; blocks free healing from form switching | test/rules/progression_test.gd |
+| 2026-12-20 | Gameplay pivots toward Caves of Qud and Cataclysm; world stays Earth with a hub you grow; Darkest Dungeon and Tidelands combat rejected; view pending Ruairi's choice | Ruairi's answer on the decision card | Thread message |

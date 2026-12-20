@@ -9,7 +9,8 @@ func before_test() -> void:
 
 
 func _hero(origin: String, body_kind: String, bloodline: String, traits: PackedStringArray = []) -> Hero:
-	var made := Hero.create(db, "h", "Test", origin, body_kind, traits, bloodline)
+	# Base attributes (no creation points placed), so these tests see only the creator's rules.
+	var made := Hero.create(db, "h", "Test", origin, body_kind, traits, bloodline, "", {"str": 0})
 	assert_bool(made["ok"]).is_true()
 	return made["hero"]
 

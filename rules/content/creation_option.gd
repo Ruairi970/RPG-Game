@@ -1,6 +1,6 @@
 class_name CreationOption
 extends Resource
-## One choice in the character creator: an origin, a body, a trait or a bloodline.
+## One choice in the character creator: an origin, a body, a trait, a bloodline or an archetype.
 ## Rules read `effects` tags; text is for the player.
 ##
 ## Effect tags: "speed:N", "torso:N", "pack:N", "light:N", "bandage:N", "limb_strike:N",
@@ -11,7 +11,9 @@ const KIND_ORIGIN := "origin"
 const KIND_BODY := "body"
 const KIND_TRAIT := "trait"
 const KIND_BLOODLINE := "bloodline"
-const KINDS: PackedStringArray = [KIND_ORIGIN, KIND_BODY, KIND_TRAIT, KIND_BLOODLINE]
+const KIND_ARCHETYPE := "archetype"
+const KINDS: PackedStringArray = [KIND_ORIGIN, KIND_BODY, KIND_TRAIT, KIND_BLOODLINE, KIND_ARCHETYPE]
+const ASPECTS: PackedStringArray = ["wild", "learned", "martial", "craft"]
 
 @export var id: String = ""
 @export var kind: String = KIND_TRAIT
@@ -24,6 +26,8 @@ const KINDS: PackedStringArray = [KIND_ORIGIN, KIND_BODY, KIND_TRAIT, KIND_BLOOD
 ## Origins: starting provisions ("item:count") and skill uses ("skill:uses").
 @export var gear: PackedStringArray = []
 @export var skills: PackedStringArray = []
+## Origins: the Aspects your history gives. Archetypes: the Aspects they need (all of them).
+@export var aspects: PackedStringArray = []
 ## Bloodlines: the price, and two awakenings chosen by conduct at the threshold.
 @export_multiline var price: String = ""
 @export var awakenings: PackedStringArray = []  # "id|Name|evidence type|effect tag|description"

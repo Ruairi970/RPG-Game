@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CreationOption" format=3]
+
+[ext_resource type="Script" path="res://rules/content/creation_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "artificer"
+kind = "archetype"
+display_name = "Artificer"
+description = "You see the parts in everything. Salvage (2 energy): strip a part from a prop or a wounded enemy in reach; your next strike deals 2 more. Once a target."
+points = 0
+effects = PackedStringArray("verb:salvage")
+aspects = PackedStringArray("craft", "learned")

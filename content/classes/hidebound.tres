@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hidebound"
+archetype = "wildcaller"
+display_name = "Hidebound"
+description = "You took a creature's side and it took yours. Shift (no energy): change between ordinary, hunter (+4 Strength, +4 Dexterity) and shell (+6 Constitution, +3 Strength, -2 Dexterity) forms. No Mark outside ordinary form."
+baseline = false
+requirements = PackedStringArray("bond_created|1|||Befriend a creature", "ally_protected|1||bond_created|Then take a blow meant for an ally")
+growth = PackedInt32Array(1, 1, 1, 1, 1)
+actions = PackedStringArray("shift")
+hint = "Win a creature's trust, then keep an ally safe in a fight."
+trade_off = "Forms change your body: shell is slow, and you cannot Mark while shifted."

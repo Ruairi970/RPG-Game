@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stormcaller"
+archetype = "wildcaller"
+display_name = "Stormcaller"
+description = "You end fights with what the System gave you. Detonate (6 energy): burst a Mark for 3 damage, and 1 to the enemies beside it."
+baseline = false
+requirements = PackedStringArray("spell_victory|2|site||Finish two different fights with an energy action")
+growth = PackedInt32Array(0, 1, 0, 2, 2)
+actions = PackedStringArray("detonate")
+hint = "End two separate fights with an energy action as the killing blow."
+trade_off = "Fragile: Constitution barely grows."

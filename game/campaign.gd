@@ -61,10 +61,10 @@ func _init(seed_number: int = 42) -> void:
 
 ## Makes this survivor from creator choices. Only at the depot, before they first leave.
 ## Their origin's starting kit is added to the provisions for free.
-func create_hero(hero_name: String, origin: String, body_kind: String, trait_ids: PackedStringArray, bloodline: String) -> String:
+func create_hero(hero_name: String, origin: String, body_kind: String, trait_ids: PackedStringArray, bloodline: String, archetype: String = "", allocation: Dictionary = {}) -> String:
 	if state != STATE_DEPOT or not hero_fresh:
 		return "too_late"
-	var made := Hero.create(db, hero.id, hero_name, origin, body_kind, trait_ids, bloodline)
+	var made := Hero.create(db, hero.id, hero_name, origin, body_kind, trait_ids, bloodline, archetype, allocation)
 	if not made["ok"]:
 		return made["error"]
 	hero = made["hero"]
@@ -288,8 +288,7 @@ func defer_offer() -> void:
 
 ## The milestone level the open or next Skill Selection belongs to.
 func milestone_level() -> int:
-	var index := clampi(hero.milestone - 1, 0, Hero.SKILL_MILESTONES.size() - 1)
-	return Hero.SKILL_MILESTONES[index]
+	return Hero.CLASS_GATE
 
 
 func open_selection() -> String:
@@ -432,8 +431,8 @@ func _award(amount: int) -> void:
 	if amount <= 0:
 		return
 	_say("+%d experience." % amount)
-	for new_level in hero.gain_xp(amount):
-		_say("SYSTEM: Level %d. Your body hardens (+1 torso)." % new_level)
+	for new_level in hero.gain_xp(amount, db):
+		_say("SYSTEM: Level %d." % new_level)
 	_maybe_open_selection()
 
 
@@ -441,8 +440,8 @@ func _award(amount: int) -> void:
 func _maybe_open_selection() -> void:
 	if state == STATE_FIGHT or state == STATE_OFFER or not offer.is_empty():
 		return
-	if hero.selections_due() <= 0:
-		return
+	if true:
+		return  # Skill Selections are retired by the progression pivot; the class gate replaces them.
 	offer = hero.open_offer(engine, streams.stream("offer"))
 	_resume_state = state
 	state = STATE_OFFER

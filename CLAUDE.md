@@ -10,13 +10,16 @@ to recorded deeds. The hero is no chosen saviour: everyone got the same System a
 Grit, determination and some luck make the difference.
 Pitch: "Everyone is unique, and your actions shape what you become."
 Creative director: Ruairi. Their latest message overrides anything here.
+PIVOT IN PROGRESS (Ruairi, 2026-12-20): gameplay moves toward Caves of Qud and Cataclysm, made
+approachable and better looking; the world stays Earth with a hub you grow, like Elijah's start in Path
+of Dragons. The view is not chosen yet. Side-view and Darkest Dungeon text below is pending rewrite.
 
 ## References (take structure, never content)
 - Darkest Dungeon: expedition loop, provisions and stacked inventory, light meter, curios, ranked
   side-view combat with speed order and rank-limited skills, Death's Door, ink-heavy art.
 - Caves of Qud, Cataclysm: Dark Days Ahead: body parts, mutations and thresholds, point-buy traits,
   skills that grow by use, wounds on body parts.
-- Path of Dragons (closest), Primal Hunter, Chrysalis: levels from what you do, small gains per level,
+- Ruairi's progression brief (closest; summarises Path of Dragons through Book 5). Path of Dragons, Primal Hunter, Chrysalis: levels from what you do, small gains per level,
   big upgrades (skills, evolutions) only at milestone levels; the System notices individual conduct.
 
 ## Pillars (ranked; cut from the bottom)
@@ -29,11 +32,13 @@ Creative director: Ruairi. Their latest message overrides anything here.
 4. Home is a decision. Settlement layout and power visibly change the next expedition.
 5. A recognisable world, rewritten. Real modern places with new System rules, taught through play.
 
-## Growth layers (keep them distinct)
-Levels come from experience (deeds, victories, discoveries) and add only small body gains. Skill
-Selections at milestone levels (now 3 and 6) give new verbs shaped by deeds. Skills by use unlock
-techniques. Mutations change the body. Thresholds change identity. Evolutions (level 10, M4) change
-tactics. An upgrade that fits none of these is cut.
+## Growth layers (keep them distinct; see docs/design/progression.md)
+Ruairi pivoted growth to his progression brief on 2026-12-20. Origins give Aspects, Aspects open an
+archetype with a start action. Five attributes (S, D, C, E, R) grow by allocation and later by class.
+Levels come from resolved sites (100 XP each, cap 12). Classes are earned by recorded deeds at the
+level 5 gate. Cultivation (Body, Mind, Soul, Core) changes how existing power works. Specialisation at
+9 and evolution of an existing action at 12. Bloodlines, skills by use, traits and wounds stay as their
+own layers. An upgrade that fits none of these is cut.
 
 ## Non-goals (until Ruairi says otherwise)
 Deckbuilding, party rosters (one main character, Ruairi 2026-12-19), node-map ladders, procedural level layouts, top-down or isometric views,
