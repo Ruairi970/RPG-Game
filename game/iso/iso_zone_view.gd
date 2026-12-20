@@ -52,7 +52,7 @@ const REASONS := {
 	"not_visited": "you haven't been there yet, so you can't find it on the map",
 	"across_the_sound": "it is across the Sound: row the currach from a slip",
 	"no_way": "there is no way there over land",
-	"hostile_in_sight": "something hostile can see you, so you can't slip away on the map",
+	"hostile_in_sight": "something hostile is in sight, so you can't slip away on the map",
 	"unknown_place": "that place isn't on the map",
 	"no_one_there": "there is no one there to talk to",
 	"they_are_dead": "they are dead",

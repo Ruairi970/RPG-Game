@@ -1,53 +1,44 @@
 # STATE
 
-**Milestone:** Q3 Bones 1 (entities and one living zone), built 2026-12-20 from the approved plan
-docs/plans/q3-bones-1.md (design: docs/superpowers/specs/2026-12-20-qud-bones-design.md, revision 4,
-approved by Ruairi 03:14 with Qud's XP mix). Waiting for Ruairi to walk Church Bay.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 98 tests, 0 failures (after the review fixes).
+**Milestone:** Q4 Bones 2 (many zones, factions and talk), built 2026-12-20 from docs/plans/q4-bones-2.md
+after Ruairi's go-ahead (10:21). Q3 Bones 1 merged in PR 6. Waiting for Ruairi to try Q4.
+**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 148 tests, 0 failures (before the final review).
 
-## What exists
-- **Entity core** (`rules/world/`): Entity bags of Parts that answer GameEvents in order (first veto
-  stops them); PartRegistry; BlueprintDef Resources with inheritance in `content/blueprints/`
-  (survivor, rail hound, seal bull, System ram, islander, rock, noisemaker, foghorn); JsonUtil so saves
-  round-trip byte for byte.
-- **Parts:** Render, Description, Physics, Speed, Anatomy (humanoid, quadruped, pinniped bodies),
-  Armor (AV per part), MeleeWeapon, Inventory, Brain (faction, temperament, feelings, shown intent,
-  level), CriticalCondition, SystemPowers (mark, hold, salvage), Schedule.
-- **Zone** (`zone.gd`): grid, entities, world clock (1000 ticks a turn, 1440 turns a day), Qud's energy
-  timeline (quickness, move speed, terrain, crippled legs); step, strike, throw anything light, pick up,
-  wait and the powers; intents melee, ranged, move, flee and wait, all shown and exactly what happens
-  (an attack planned since your last action is shown for a turn before it can land);
-  penetration `clamp(1 + floor((PV - AV) / 3), 0, 3)`; noise lures sound hunters; death drops what was
-  carried; sight radius 8.
-- **Factions** (`factions.gd`): beasts hate the player and islanders; islanders are neutral until hurt.
-- **Zones** (`zones.gd`): church_bay (32x20: cottages, harbour wall, the slip; Cathal mends nets at
-  06:00, eats at the wall at 12:00, rests at home at 18:00, and flees home from beasts; the System ram
-  grazes its field and comes down to the green above the harbour from 08:30 to 15:00), platform and
-  east_light.
-- **Saves:** `SaveStore.save_game/load_game` keep the hero and their zone (a "world" section);
-  F5 and F9 in the view.
-- **Experience:** creatures by level gap (`5 x max(0, their level - yours + 3)`), 25 for a first visit
-  (saved), 100 a level, cap 12. Quests and secrets come in Bones 2.
-- **Growth rules** (`rules/progression/`, `rules/hero/hero.gd`): attributes, aspects, archetypes, the
-  My Path journal, classes at the level 5 gate, bloodlines, skills by use.
-- **Isometric screen** (`scenes/iso_zone.tscn`, the main scene; `game/iso/iso_zone_view.gd`):
-  `--zone=church_bay|platform|east_light`, clock in the status block, hover shows quickness, faction
-  and attitude, activity, armour per part and the combat line for your aimed blow; in a throw mode,
-  where the item lands and what it hits; a second click is needed to strike someone not hostile. Evidence:
-  docs/evidence/q3/ (automated captures only).
+## New in Bones 2
+- **World** (`rules/world/world.gd`): one active zone, others frozen with the time they were left
+  and caught up on return (scheduled people go where their day says). Edges link Ballycastle harbour
+  and seafront, and on Rathlin Church Bay, Brockley (west) and the East Lighthouse (east). The world
+  map travels to visited places on the same land at 30 turns a zone, never with a hostile in sight.
+  The Sound is crossed only by rowing the currach (90 turns); it stays on the far side.
+- **Reputation and opinions** (`factions.gd`, `brain.gd`): islanders and mainlanders keep a standing
+  with you (-600..600, /6 into feeling); each person keeps opinions with reasons for 7 days. An
+  unprovoked blow costs 50, a kill 150; witnesses think less of you; the dead are remembered.
+- **Goal stack and followers:** follow and stay goals; a follower fights what threatens its leader
+  and crosses edges and the Sound with you if within 6 tiles. People wield the best weapon they carry.
+- **Talk, quests and trade** (`talk.gd`, `quests.gd`, `trade.gd`, `content/conversations`,
+  `content/quests`): conversations with conditions and actions plus trade, give, follow/stay/go home
+  and goodbye. Quests pay once by any route; secrets pay 25 once. Aetherium is a stacking currency;
+  prices move with feeling and each says why; traders pay from their own purse.
+- **The introduction:** start at Ballycastle harbour at 07:50 with 12 aetherium and the light over
+  Rathlin; free Maren from the ticket office, row across, reach Brockley and claim the heart (100 XP).
+  Beasts cannot enter the heart.
+- **Saves:** a folder with hero.json and world.json; Q3 single-file saves still load.
+- **Screen:** walk off an edge to cross; click a friendly person to talk (numbered panel, 1-9 keys);
+  X then click to strike; W wields; M opens the map. Evidence: docs/evidence/q4 (automated only).
 
-## Removed in Bones 1
-- TacticsFight, TacticsActor and Sites (Q1). Their tests were ported to the zone tests first; the grid
-  tests moved to test/rules/tile_grid_test.gd.
+## From Bones 1
+- Entity/Part/Blueprint/GameEvent core, Zone energy timeline and clock, shown intents (an attack is
+  shown a turn before it lands), sight 8, penetration against per-part armour, throw anything, System
+  powers, schedules and fleeing, Qud's XP mix, growth rules in `rules/progression/` and `rules/hero/`.
+  Main scene `scenes/iso_zone.tscn` (`--zone=`, `--minute=`, `--actions=` for captures).
 
 ## Gates
-- [x] Every Q1 test ported and passing on the new core
-- [x] Save and load match byte for byte (zone_test, zone_powers_test, church_bay_test)
-- [x] The same 40 actions replay identically in Church Bay
-- [x] Every tile, person and refusal explains itself (iso_view_test)
-- [ ] Ruairi walks Church Bay: an islander follows their day, a beast comes, the islander flees, you
-      throw a rock, every number shows on hover
+- [x] Q3: every Q1 test ported; byte-for-byte saves; 40-action replay; everything explains itself
+- [x] Q4 gate run as an automated test (test/rules/q4_gate_test.gd): escape the harbour with Maren,
+      cross, anger an islander and see the faction shift, trade, give a follower a spear she wields,
+      kill an NPC and see it remembered across zones and a save, claim the heart
+- [ ] Ruairi plays Q4 (Ruairi watched Q3 clips on 10:20: the ram killing Cathal is fine for a testing build)
 
 ## Next action
-Ruairi walks Church Bay. The place of power is Brockley and the currency is aetherium. Then,
-with his go-ahead, plan Q4 Bones 2 (many zones, factions and talk).
+Ruairi tries Q4 (or watches the clips). Then, with his go-ahead, plan Q5 Bones 3 (materials and
+interactions).
