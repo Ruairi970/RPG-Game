@@ -18,6 +18,7 @@ const TERRAIN_HELP := {
 	TileGrid.LOW_WALL: "Low wall. Blocks movement, but you can see and throw over it.",
 	TileGrid.WATER: "Flooded tiles. Two moves to wade through.",
 	TileGrid.RUBBLE: "Rubble. Two moves to climb across.",
+	TileGrid.DEEP_WATER: "Deep water. Too deep to wade; you can see and throw across it.",
 }
 ## Plain words for every refusal the rules can give.
 const REASONS := {
@@ -191,12 +192,15 @@ func _add_tile(p: Vector2i) -> void:
 		TileGrid.RUBBLE:
 			height = 0.32
 			color = Color("6e6456")
+		TileGrid.DEEP_WATER:
+			height = 0.04
+			color = Color("17313f")
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.98, height, 0.98)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color * shade
 	mat.roughness = 0.9
-	if terrain == TileGrid.WATER:
+	if terrain == TileGrid.WATER or terrain == TileGrid.DEEP_WATER:
 		mat.roughness = 0.1
 		mat.metallic = 0.3
 	mesh.material = mat
