@@ -149,7 +149,7 @@ func test_map_panel_lists_known_places_with_turns() -> void:
 	assert_bool(view._ui_panel.visible).is_true()
 	assert_str(view._ui_panel_text.text).contains("Church Bay")
 	var button := view._ui_panel_buttons.get_child(0) as Button
-	assert_str(button.text).contains("the East Lighthouse: 30 turns on foot.")
+	assert_str(button.text).contains("the East Lighthouse: 60 turns on foot (the East Lighthouse (cliff, 60)).")
 	view._pick(0)
 	assert_str((view.zone as Zone).id).is_equal("east_light")
 

@@ -15,7 +15,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | --- | --- | --- |
 | Zones linked by edges, world map travel, no travel with a hostile in view | In (Q4) | Zones are 32x20, not Qud's 80x25. |
 | Zone persistence, freezing, catch-up on return | In (Q4) | Catch-up follows schedules. |
-| Travel time by terrain | Partly | A flat 30 turns per zone; no terrain cost yet. |
+| Travel time by terrain | In (Q5) | Each place has a terrain: road 20, grass 30, moor 40, cliff 60 turns. A trip adds up each place passed into, and the map says how. |
 | Getting lost on the world map | Not yet | Unplanned. Qud rolls for it, so it needs a deterministic version. **Ask Ruairi.** |
 | Depth and strata (caves under zones) | Not yet | Unplanned. Candidates: Bruce's Cave, sea caves. |
 | Procedurally generated zones, villages, quests and history (sultans) | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |

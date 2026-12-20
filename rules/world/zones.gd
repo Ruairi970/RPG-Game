@@ -155,16 +155,17 @@ const EDGES := {
 	"brockley": {"east": "church_bay"},
 	"east_light": {"west": "church_bay"},
 }
-## The world map: each place's name and the land it is on. Travel goes along the edges
-## between places you have been, on the same land.
+## The world map: each place's name, the land it is on and its terrain. Travel goes along
+## the edges between places you have been, on the same land.
 const MAP := {
-	"ballycastle_harbour": {"name": "Ballycastle harbour", "land": "mainland"},
-	"ballycastle_seafront": {"name": "Ballycastle seafront", "land": "mainland"},
-	"church_bay": {"name": "Church Bay", "land": "Rathlin"},
-	"brockley": {"name": "Brockley", "land": "Rathlin"},
-	"east_light": {"name": "the East Lighthouse", "land": "Rathlin"},
+	"ballycastle_harbour": {"name": "Ballycastle harbour", "land": "mainland", "terrain": "road"},
+	"ballycastle_seafront": {"name": "Ballycastle seafront", "land": "mainland", "terrain": "road"},
+	"church_bay": {"name": "Church Bay", "land": "Rathlin", "terrain": "grass"},
+	"brockley": {"name": "Brockley", "land": "Rathlin", "terrain": "moor"},
+	"east_light": {"name": "the East Lighthouse", "land": "Rathlin", "terrain": "cliff"},
 }
-const TRAVEL_TURNS_PER_ZONE := 30
+## Turns to pass into a place on the map, by its terrain (Qud's world map travel).
+const TERRAIN_TURNS := {"road": 20, "grass": 30, "moor": 40, "cliff": 60}
 ## Rowing across the Sound: from a slip to the other side's slip, in turns.
 const CROSSINGS := {
 	"ballycastle_harbour": {"to": "church_bay", "turns": 90},

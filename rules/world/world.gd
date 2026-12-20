@@ -89,14 +89,14 @@ func _step_off(to: Vector2i) -> Dictionary:
 
 
 ## Places you could travel to on the world map, in map order:
-## [{zone, name, turns, ok, reason}]. Reasons: here, not_visited, across_the_sound,
-## no_way, hostile_in_sight.
+## [{zone, name, turns, why, ok, reason}]. Turns add up the terrain of each place passed into.
+## Reasons: here, not_visited, across_the_sound, no_way, hostile_in_sight.
 func travel_options() -> Array:
 	var out: Array = []
 	var threat := active.hero() != null and active.threat_in_sight(active.hero())
 	var land := str(Zones.MAP[active.id]["land"]) if Zones.MAP.has(active.id) else ""
 	for zid: String in Zones.MAP:
-		var option := {"zone": zid, "name": str(Zones.MAP[zid]["name"]), "turns": 0, "ok": false, "reason": ""}
+		var option := {"zone": zid, "name": str(Zones.MAP[zid]["name"]), "turns": 0, "why": "", "ok": false, "reason": ""}
 		var hops := _hops(active.id, zid)
 		if zid == active.id:
 			option["reason"] = "here"
@@ -107,15 +107,20 @@ func travel_options() -> Array:
 		elif hops < 0:
 			option["reason"] = "no_way"
 		else:
-			option["turns"] = hops * Zones.TRAVEL_TURNS_PER_ZONE
+			var parts := PackedStringArray()
+			for step in _route(active.id, zid).slice(1):
+				var terrain := str(Zones.MAP[step]["terrain"])
+				option["turns"] = int(option["turns"]) + int(Zones.TERRAIN_TURNS[terrain])
+				parts.append("%s (%s, %d)" % [Zones.MAP[step]["name"], terrain, int(Zones.TERRAIN_TURNS[terrain])])
+			option["why"] = " + ".join(parts)
 			option["reason"] = "hostile_in_sight" if threat else ""
 			option["ok"] = not threat
 		out.append(option)
 	return out
 
 
-## Travels the world map to a known place on the same land. Takes 30 turns a zone on the
-## way; you arrive on the edge you would have walked in by. Returns {ok, reason, crossed}.
+## Travels the world map to a known place on the same land. Takes the terrain turns of each
+## place on the way; you arrive on the edge you would have walked in by. Returns {ok, reason, crossed}.
 func travel(zone_id: String) -> Dictionary:
 	active.advance()
 	if active.hero() == null or active.current() != active.hero_id:

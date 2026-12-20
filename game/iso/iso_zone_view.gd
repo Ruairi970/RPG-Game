@@ -942,7 +942,7 @@ func _panel_lines() -> Dictionary:
 			if str(o["reason"]) == "here" or str(o["reason"]) == "not_visited":
 				continue
 			if bool(o["ok"]):
-				lines.append({"text": "%s: %d turns on foot." % [str(o["name"]), int(o["turns"])], "enabled": true})
+				lines.append({"text": "%s: %d turns on foot (%s)." % [str(o["name"]), int(o["turns"]), str(o["why"])], "enabled": true})
 			else:
 				lines.append({"text": "%s: %s." % [str(o["name"]), REASONS.get(str(o["reason"]), str(o["reason"]))], "enabled": false})
 		var known := PackedStringArray()

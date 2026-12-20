@@ -56,19 +56,27 @@ func test_travel_refused_with_hostile_in_sight() -> void:
 	assert_str(w.active.id).is_equal("church_bay")
 
 
-func test_travel_costs_30_turns_a_zone() -> void:
+## Q5 Task 8: each place on the map has a terrain (road 20, grass 30, moor 40, cliff 60 turns);
+## travel adds up the places you pass into on the way.
+func test_travel_time_adds_terrain() -> void:
 	var w := World.new_game(_hero(), db, "brockley", 6 * 60)
 	w.active.entities["stone_warden"].pos = Vector2i(13, 19)  # down on the scree, out of sight
 	w.active.plan_all()
 	w.hero_data.visited.append_array(PackedStringArray(["east_light", "church_bay"]))
-	assert_int(int(_option(w, "east_light")["turns"])).is_equal(60)
+	var far := _option(w, "east_light")
+	assert_int(int(far["turns"])).is_equal(90)  # Church Bay grass 30 + the East Lighthouse cliff 60
+	assert_str(str(far["why"])).is_equal("Church Bay (grass, 30) + the East Lighthouse (cliff, 60)")
 	assert_int(int(_option(w, "church_bay")["turns"])).is_equal(30)
 	var before := int(w.active.next_at[w.active.hero_id])
 	_ok_travel(w, "east_light")
 	assert_str(w.active.id).is_equal("east_light")
-	assert_int(int(w.active.next_at[w.active.hero_id]) - before).is_equal(60 * Zone.TICKS_PER_TURN)
+	assert_int(int(w.active.next_at[w.active.hero_id]) - before).is_equal(90 * Zone.TICKS_PER_TURN)
 	assert_bool(w.frozen.has("brockley")).is_true()
 	assert_bool(w.frozen.has("church_bay")).is_false()  # never built: passed through on the map
+	# Back the other way it costs the moor of Brockley instead.
+	assert_int(int(_option(w, "brockley")["turns"])).is_equal(70)
+	for zid: String in Zones.MAP:
+		assert_bool(Zones.TERRAIN_TURNS.has(str(Zones.MAP[zid]["terrain"]))).override_failure_message(zid).is_true()
 
 
 func _ok_travel(w: World, zone_id: String) -> void:
