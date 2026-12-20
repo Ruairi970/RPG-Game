@@ -8,4 +8,4 @@ id = "islander"
 inherits = "base_creature"
 abstract = false
 display_name = "Islander"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "islander", "name": "Islander"}}, {"type": "Description", "params": {"text": "One of Rathlin's people, getting on with the day in a changed world."}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "islander", "name": "Islander"}}, {"type": "Description", "params": {"text": "One of Rathlin's people, getting on with the day in a changed world."}}, {"type": "Brain", "params": {"faction": "islanders", "temperament": "neutral"}}])

@@ -105,4 +105,6 @@ func test_saved_zone_resumes_with_same_intents_and_order() -> void:
 	assert_str(JSON.stringify(back.to_dict())).is_equal(saved)
 	assert_array(Array(back.timeline(6))).is_equal(Array(z.timeline(6)))
 	assert_str(back.current()).is_equal(z.current())
+	assert_dict(back.intent_of("hound")).is_equal(z.intent_of("hound"))
+	assert_bool(z.intent_of("hound").is_empty()).is_false()
 	assert_int(back.minute_of_day()).is_equal(z.minute_of_day())
