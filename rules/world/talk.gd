@@ -231,10 +231,8 @@ static func give(w: World, npc: Entity, item_id: String) -> bool:
 	var inv := z.hero().get_part("Inventory") as Inventory
 	if not inv.items.has(item_id):
 		return false
-	if inv.wielded == item_id:
-		inv.wielded = ""
 	var item: Entity = z.entities[item_id]
-	inv.items.remove_at(inv.items.find(item_id))
+	inv.take_out(item_id)
 	z.deeds.record("gave", z.turn(), {"actor": z.hero_id, "target": npc.id, "item": item.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	z.give(npc, item)  # stacks such as aetherium merge into theirs
 	if item.has_part("MeleeWeapon"):
@@ -265,7 +263,7 @@ static func _act(w: World, npc: Entity, action: Dictionary) -> void:
 				if item == null:
 					item = w.db.blueprints.spawn(str(value), "%s_from_%s_%d" % [value, npc.id, z.entities.size()])
 					z.give(npc, item)
-				(npc.get_part("Inventory") as Inventory).items.remove_at((npc.get_part("Inventory") as Inventory).items.find(item.id))
+				(npc.get_part("Inventory") as Inventory).take_out(item.id)
 				(z.hero().get_part("Inventory") as Inventory).items.append(item.id)
 			"take_item":
 				var item := _carried(z, z.hero(), str(value))

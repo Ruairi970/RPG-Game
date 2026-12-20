@@ -62,10 +62,12 @@ static func landing_part(victim: Entity, part: String) -> String:
 	return part if body.has_part(part) else body.default_target()
 
 
-## Armour on a part, less any cleaving. `zone` is where worn armour will be looked up (Q6).
-static func armor_value(victim: Entity, part: String, _zone: Zone = null) -> int:
+## Armour on a part: natural armour plus what is worn over it (looked up in `zone`), less
+## any cleaving.
+static func armor_value(victim: Entity, part: String, zone: Zone = null) -> int:
 	var armor := victim.get_part("Armor") as Armor
 	var av := armor.av_for(part) if armor != null else 0
+	av += Equipment.worn_av(zone, victim, part)
 	var fx := victim.get_part("Effects") as Effects
 	if fx != null:
 		av -= fx.count("cleaved", part)

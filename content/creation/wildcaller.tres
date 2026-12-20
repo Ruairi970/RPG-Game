@@ -11,3 +11,5 @@ description = "The System woke what grows through the cracks, and you can read i
 points = 0
 effects = PackedStringArray("verb:mark")
 aspects = PackedStringArray("wild", "learned")
+equipped = PackedStringArray("short_bow", "oilskin_cloak")
+gear = PackedStringArray("arrow:12", "bone_whistle:1", "snare:1")

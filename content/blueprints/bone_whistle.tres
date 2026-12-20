@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bone_whistle"
+inherits = "base_item"
+abstract = false
+display_name = "Bone whistle"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Bone whistle"}}, {"type": "Description", "params": {"text": "A whistle carved from a gull's wing. Blow it and the sound seems to come from a spot you choose up to six tiles away."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Commerce", "params": {"value": 2}}])

@@ -203,8 +203,61 @@ const START_AETHERIUM := 20  # Q5: a spear costs 17 at Ethera 4
 ## The introduction ("The light over Rathlin"): the steps the world marks as you go.
 const INTRO_QUEST := "light_over_rathlin"
 const INTRO_STEPS := {"row": "cross_the_sound", "enter:brockley": "reach_brockley", "claim": "claim_heart"}
-## What the hero carries in: two rocks, a noisemaker, and a sling with two stones (Q5).
-const KIT := ["rock", "rock", "noisemaker", "sling", "sling_stone", "sling_stone"]
+## What every survivor carries in, whatever their archetype; the archetype adds its own kit
+## (Caves of Qud's calling equipment, Ruairi 2026-12-20 17:29).
+const BASE_KIT := ["torch", "waterskin"]
+
+
+## The kit as blueprint ids: [held or worn...] and [carried...], from the archetype and the base.
+static func kit_of(archetype_id: String, db: ContentDB) -> Dictionary:
+	var equipped := PackedStringArray()
+	var carried := PackedStringArray()
+	var opt: CreationOption = db.options.get(archetype_id)
+	if opt != null:
+		equipped = opt.equipped.duplicate()
+		for entry: String in opt.gear:
+			var bits := entry.split(":")
+			for n in range(int(bits[1]) if bits.size() > 1 else 1):
+				carried.append(bits[0])
+	for bp_id: String in BASE_KIT:
+		carried.append(bp_id)
+	return {"equipped": equipped, "carried": carried}
+
+
+## Gives the hero their kit: a held weapon is wielded, wearables are worn, the rest is packed.
+static func give_kit(z: Zone, h: Entity, hero: Hero, db: ContentDB) -> void:
+	var kit := kit_of(hero.archetype_id, db)
+	var inv := h.get_part("Inventory") as Inventory
+	var i := 0
+	for bp_id: String in kit["equipped"] + kit["carried"]:
+		var item := db.blueprints.spawn(bp_id, "kit_%s_%d" % [bp_id, i])
+		i += 1
+		z.give(h, item)
+		if i > (kit["equipped"] as PackedStringArray).size():
+			continue
+		if item.has_part("Wearable"):
+			Equipment.wear(z, h, item.id)
+		elif inv.wielded == "" and (item.has_part("MeleeWeapon") or item.has_part("MissileWeapon")):
+			inv.wielded = item.id
+
+
+## The kit in words for the creation summary: "Hatchet (held), Leather apron (worn), 2 scrap iron".
+static func kit_words(archetype_id: String, db: ContentDB) -> String:
+	var kit := kit_of(archetype_id, db)
+	var words := PackedStringArray()
+	for bp_id: String in kit["equipped"]:
+		var def: BlueprintDef = db.blueprints.defs[bp_id]
+		var worn := false
+		for p: Dictionary in def.parts:
+			worn = worn or str(p["type"]) == "Wearable"
+		words.append("%s (%s)" % [def.display_name, "worn" if worn else "held"])
+	var counts := {}
+	for bp_id: String in kit["carried"]:
+		counts[bp_id] = int(counts.get(bp_id, 0)) + 1
+	for bp_id: String in counts:
+		var item_name := (db.blueprints.defs[bp_id] as BlueprintDef).display_name.to_lower()
+		words.append(item_name if int(counts[bp_id]) == 1 else "%d %s" % [counts[bp_id], item_name + ("s" if not item_name.ends_with("s") and bp_id != "scrap_iron" else "")])
+	return ", ".join(words)
 
 
 static func ids() -> PackedStringArray:
@@ -224,10 +277,7 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 	var start: Vector2i = z.grid.markers["H"][0] if z.grid.markers.has("H") else Vector2i(z.grid.width / 2, z.grid.height / 2)
 	h.pos = Vector2i(-1, -1)
 	z.add(h, z.place_near(h, start), true)
-	var i := 0
-	for item_id: String in KIT:
-		z.give(h, db.blueprints.spawn(item_id, "kit_%s_%d" % [item_id, i]))
-		i += 1
+	give_kit(z, h, hero, db)
 	Trade.add_aetherium(z, h, START_AETHERIUM)
 	_populate(z, zone_id, db)
 	hero.visit(zone_id, db)

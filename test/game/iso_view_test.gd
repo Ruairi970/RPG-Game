@@ -168,6 +168,7 @@ func test_hover_lists_feeling_reasons() -> void:
 func test_a_throw_shows_where_it_lands_and_says_what_happened() -> void:
 	var view := _view()
 	var zone: Zone = view.zone
+	TestKit.hand(zone, ["rock"])
 	view.mode = "rock"
 	view.hover = zone.hero().pos + Vector2i(2, -2)
 	assert_str(view._hover_text()).contains("Your rock lands here")
@@ -208,7 +209,8 @@ func test_fire_and_reload_from_the_screen() -> void:
 	var view := _view()
 	var zone: Zone = view.zone
 	var h := zone.hero()
-	# Every survivor starts with a sling and two stones (Q5 kit).
+	# A Breaker starts with a cudgel; F takes up a carried sling instead (handed over here).
+	TestKit.hand(zone, ["sling", "sling_stone", "sling_stone"])
 	var ram: Entity = zone.entities["system_ram"]
 	h.pos = zone.place_near(h, ram.pos + Vector2i(-4, 0))
 	zone.plan_all()

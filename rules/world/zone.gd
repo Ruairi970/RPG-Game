@@ -313,6 +313,16 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("no_hand")
 			inv.wielded = item_id
 			cost = delay(h, ACTION_COST)
+		"wear":
+			var reason := Equipment.wear(self, h, str(action.get("item", "")))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"take_off":
+			var reason := Equipment.take_off(h, str(action.get("item", "")))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
 		"unwield":
 			var inv := h.get_part("Inventory") as Inventory
 			if inv == null or inv.wielded == "":
@@ -494,7 +504,7 @@ func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
 	var item: Entity = entities[item_id]
 	var land: Vector2i = preview["land"]
 	var hit := str(preview["hit"])
-	inv.items.remove_at(inv.items.find(item_id))
+	inv.take_out(item_id)
 	item.pos = land
 	var physics := item.get_part("Physics") as Physics
 	if hit != "" and physics.throw_damage > 0:
@@ -518,11 +528,10 @@ func sever(victim: Entity, part_id: String, by: Entity) -> bool:
 	var inv := victim.get_part("Inventory") as Inventory
 	if inv != null and inv.wielded != "" and held_in == part_id:
 		var item_id := inv.wielded
-		inv.wielded = ""
-		if inv.items.has(item_id):
-			inv.items.remove_at(inv.items.find(item_id))
+		inv.take_out(item_id)
 		if entities.has(item_id):
 			(entities[item_id] as Entity).pos = victim.pos
+	Equipment.drop_from(self, victim, part_id)
 	var limb := db.blueprints.spawn("severed_limb", "%s_%s" % [victim.id, part_id])
 	(limb.get_part("Render") as Render).name = "%s's %s" % [name_of(victim.id), str(Body.LIMB_WORDS.get(part_id, part_id.replace("_", " ")))]
 	add(limb, victim.pos)
@@ -548,7 +557,7 @@ func _reload(h: Entity) -> String:
 	var inv := h.get_part("Inventory") as Inventory
 	for item_id in inv.items:
 		if (entities[item_id] as Entity).blueprint == w.ammo:
-			inv.items.remove_at(inv.items.find(item_id))
+			inv.take_out(item_id)
 			w.loaded = item_id
 			return ""
 	return "no_ammo"
@@ -1113,6 +1122,8 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 		if entities.has(item_id):
 			(entities[item_id] as Entity).pos = victim.pos
 	inv.items = PackedStringArray()
+	inv.wielded = ""
+	inv.worn = {}
 
 
 ## Takes an entity out of the zone with everything it carries (its items first-in order),

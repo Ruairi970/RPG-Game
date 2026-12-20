@@ -600,7 +600,7 @@ func _hover_text() -> String:
 				lines.append("Click them from beside them to talk; press X first to strike.")
 		for part_id: String in anatomy.body.parts:
 			var part: BodyPart = anatomy.body.parts[part_id]
-			var av := Combat.armor_value(e, part_id)
+			var av := Combat.armor_value(e, part_id, zone)
 			lines.append("  %s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, "  AV %d" % av if av > 0 else ""])
 		if not anatomy.body.severed.is_empty():
 			var lost := PackedStringArray()

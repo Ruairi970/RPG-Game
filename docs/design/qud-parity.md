@@ -32,7 +32,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Missile weapons (bows, slings) with an exact path | In (Q5) | Sling (sling stones, range 8) and short bow (arrows, range 10). Wield, reload (a move), fire: the first creature or wall on the exact line is hit, shown before you loose; penetration and crits as in melee; the ammunition lies where it struck; the shot makes a noise there. Beasts tagged ranged keep their throws. |
 | Throw anything | In (Q3) | |
 | Single HP pool | Different on purpose | Wounds per body part with a critical condition (Ruairi). |
-| Anatomy with body parts and slots | Partly | Per-part wounds, armour and severing work. Body parts declare Qud's slots (head, face, body, back, arms, hands, feet) and `Inventory.worn` exists, empty: wearing things comes in Q6. |
+| Anatomy with body parts and slots | In (Q6) | Per-part wounds, armour and severing. Body parts hold Qud's slots (head, face, body, back, arms, hands, feet), one item each; wear and take off cost an action; a lost limb drops what it wore. [diff] Worn armour guards the parts it covers (a jacket: torso and arms) because our wounds are per part; Qud averages AV over a shared pool. |
 | Dismemberment and severed parts | In (Q5) | An axe crit that brings a limb (never the head or torso) to 0 takes it off: it drops as an item ("Cathal's left arm"), what that hand held falls, a lost leg doubles move time, no arms means nothing can be wielded. Hover warns when a blow would sever. [diff] Qud rolls for dismemberment. |
 | Regrowing limbs | Not yet | Planned through cultivation (Q8). |
 | Permadeath | Partly | The hero can die; the bloodline carrying on is reserved for later. |
@@ -41,7 +41,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | Genotype, calling and caste | Different on purpose | Origins, Aspects and archetypes (Ruairi's progression brief). |
-| Starting equipment by calling or caste | Not yet (Q6) | Ruairi (17:29): each archetype, and later each class, starts with its own kit, as Qud's callings and castes do (a Greybeard starts with torches, arrows and jerky). Today everyone gets the same rocks, noisemaker and sling, which is for testing and pre-production only. |
+| Starting equipment by calling or caste | In (Q6) | Each archetype has Qud's "Equipped" and "In inventory" lists (Ruairi 17:29): Breaker a cudgel, buckler and padded jacket, and a whetstone; Wildcaller a short bow, oilskin cloak, 12 arrows, a bone whistle and a snare; Artificer a hatchet and leather apron, a toolkit, lamp oil and 2 scrap iron. Everyone also carries a torch and a waterskin. Creation's summary lists the kit. Later classes will add their own. |
 | Point-buy attributes | In (Q5) | Five attributes (S, D, C, E, R); 5 points at creation, each attribute from 2 to 8 (lowering one gives its point back). The creation screen walks Qud's order: origin, archetype, body and traits, attributes, name, summary. |
 | XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
 | Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |

@@ -11,3 +11,5 @@ description = "You see the parts in everything. Salvage (2 energy): strip a part
 points = 0
 effects = PackedStringArray("verb:salvage")
 aspects = PackedStringArray("craft", "learned")
+equipped = PackedStringArray("hatchet", "leather_apron")
+gear = PackedStringArray("toolkit:1", "lamp_oil_flask:1", "scrap_iron:2")

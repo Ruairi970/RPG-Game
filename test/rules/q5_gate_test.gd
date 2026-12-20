@@ -54,7 +54,8 @@ func test_q5_gate_run() -> void:
 	var w := World.new_game(hero, db, Zones.START_ZONE, Zones.START_MINUTE)
 	var harbour := w.active
 
-	# 2. Shoot a rail hound with the sling every survivor carries.
+	# 2. Shoot a rail hound with a sling (Q5 gave every survivor one; Q6 kits differ, so hand it over).
+	TestKit.q5_kit(harbour)
 	var h := harbour.hero()
 	var sling := ""
 	for item_id in (h.get_part("Inventory") as Inventory).items:
