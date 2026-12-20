@@ -271,31 +271,53 @@ func _bonus(attacker: Entity, target_id: String) -> int:
 	return powers.take_bonus(target_id) if powers != null else 0
 
 
-func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
-	var inv := h.get_part("Inventory") as Inventory
+## What throwing a carried item at `to` would do, without doing it:
+## {ok, reason, land, hit (entity id or ""), damage (to the head, armour ignored)}.
+func throw_preview(item_id: String, to: Vector2i) -> Dictionary:
+	var h := hero()
+	var out := {"ok": false, "reason": "", "land": to, "hit": "", "damage": 0}
+	var inv := h.get_part("Inventory") as Inventory if h != null else null
 	if inv == null or not inv.items.has(item_id) or not entities.has(item_id):
-		return "not_carried"
+		out["reason"] = "not_carried"
+		return out
 	var item: Entity = entities[item_id]
 	if not is_light(item):
-		return "too_heavy"
-	if not grid.in_bounds(to) or TileGrid.distance(h.pos, to) > THROW_RANGE:
-		return "out_of_range"
-	if not grid.can_see(h.pos, to):
-		return "no_clear_line"
-	var land := landing(h.pos, to)
+		out["reason"] = "too_heavy"
+	elif not grid.in_bounds(to) or TileGrid.distance(h.pos, to) > THROW_RANGE:
+		out["reason"] = "out_of_range"
+	elif not grid.can_see(h.pos, to):
+		out["reason"] = "no_clear_line"
+	if out["reason"] != "":
+		return out
+	out["ok"] = true
+	out["land"] = landing(h.pos, to)
+	for eid in at(out["land"]):
+		var victim: Entity = entities[eid]
+		if victim != h and victim.has_part("Anatomy") and _alive(victim):
+			out["hit"] = eid
+			var damage := (item.get_part("Physics") as Physics).throw_damage
+			if damage > 0:
+				var powers := h.get_part("SystemPowers") as SystemPowers
+				if powers != null:
+					damage += (SystemPowers.MARK_BONUS if powers.marks.has(eid) else 0) + (SystemPowers.SCRAP_BONUS if powers.scrap > 0 else 0)
+			out["damage"] = damage
+			break
+	return out
+
+
+func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
+	var preview := throw_preview(item_id, to)
+	if not preview["ok"]:
+		return str(preview["reason"])
+	var inv := h.get_part("Inventory") as Inventory
+	var item: Entity = entities[item_id]
+	var land: Vector2i = preview["land"]
+	var hit := str(preview["hit"])
 	inv.items.remove_at(inv.items.find(item_id))
 	item.pos = land
 	var physics := item.get_part("Physics") as Physics
-	var hit := ""
-	for eid in at(land):
-		var victim: Entity = entities[eid]
-		if victim != h and victim.has_part("Anatomy") and _alive(victim):
-			hit = eid
-			var damage := physics.throw_damage
-			if damage > 0:
-				damage += _bonus(h, eid)
-				hurt(victim, "head", damage, h)
-			break
+	if hit != "" and physics.throw_damage > 0:
+		hurt(entities[hit], "head", physics.throw_damage + _bonus(h, hit), h)
 	deeds.record("thrown", turn(), {"actor": hero_id, "target": str(land), "hit": hit, "item": item.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	if physics.noisy_on_land:
 		_noise(land)
@@ -408,6 +430,7 @@ func advance() -> void:
 			var powers := hero().get_part("SystemPowers") as SystemPowers
 			if powers != null:
 				powers.restore(int(next_at[next_id]))
+			_show_attacks()
 			return
 		var e: Entity = entities[next_id]
 		next_at[next_id] = int(next_at[next_id]) + _execute(e)
@@ -415,10 +438,25 @@ func advance() -> void:
 			_plan(e)
 
 
-## Does the creature's shown intent. Returns the ticks it took.
+## The hero's turn has come: every attack now on show may land when its turn comes.
+func _show_attacks() -> void:
+	for eid in actors():
+		var it := intent_of(eid)
+		if it.has("ready"):
+			it["ready"] = true
+
+
+## Does the creature's shown intent. Returns the ticks it took. An attack planned since the
+## hero last acted has not been seen yet, so it does not land: the creature closes in or
+## squares up instead, and the attack lands next time.
 func _execute(e: Entity) -> int:
 	var brain := e.get_part("Brain") as Brain
 	var it: Dictionary = brain.intent if brain != null else {}
+	if it.has("ready") and not bool(it["ready"]):
+		var target: Entity = entities.get(str(it.get("target", "")))
+		if str(it["kind"]) == "melee" and target != null and _alive(target) and not TileGrid.is_adjacent(e.pos, target.pos):
+			return _step_toward(e, target.pos)
+		return delay(e, ACTION_COST)
 	match str(it.get("kind", "")):
 		"melee":
 			var target: Entity = entities.get(str(it["target"]))
@@ -475,7 +513,7 @@ func _plan(e: Entity) -> void:
 		return
 	if brain.has_tag("ranged") and not TileGrid.is_adjacent(e.pos, target.pos) and TileGrid.distance(e.pos, target.pos) <= THROW_RANGE:
 		var shot := Combat.preview(e, target, "torso")
-		brain.intent = {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"]}
+		brain.intent = {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"], "ready": false}
 	elif TileGrid.is_adjacent(e.pos, target.pos):
 		var part := "torso"
 		if not brain.aim_parts.is_empty():
@@ -484,7 +522,7 @@ func _plan(e: Entity) -> void:
 			if aimed == null or aimed.is_crippled():
 				part = "torso"
 		var blow := Combat.preview(e, target, part)
-		brain.intent = {"kind": "melee", "target": target.id, "part": blow["part"], "damage": blow["damage"]}
+		brain.intent = {"kind": "melee", "target": target.id, "part": blow["part"], "damage": blow["damage"], "ready": false}
 	else:
 		brain.intent = {"kind": "move", "target": target.id, "goal": target.pos, "lured": false, "step": _next_step(e, target.pos)}
 
@@ -592,6 +630,15 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 		if entities.has(item_id):
 			(entities[item_id] as Entity).pos = victim.pos
 	inv.items = PackedStringArray()
+
+
+## After loading: the Hero behind hero_id gets kill experience again, and the hero entity
+## shares the Hero's own body, so wounds stay in one place.
+func attach_hero(hero_obj: Hero) -> void:
+	hero_data = hero_obj
+	var h := hero()
+	if h != null and h.has_part("Anatomy"):
+		(h.get_part("Anatomy") as Anatomy).body = hero_obj.body
 
 
 func to_dict() -> Dictionary:

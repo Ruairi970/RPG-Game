@@ -12,6 +12,27 @@ static func save_hero(path: String, hero: Hero, streams: RngStreams) -> Error:
 	return write_json(path, {"version": VERSION, "hero": hero.to_dict(), "rng": streams.to_dict()})
 
 
+## The hero with the zone they are in ("world": {"zone": ...}). Same version: the world
+## section is new and older readers ignore it.
+static func save_game(path: String, hero: Hero, streams: RngStreams, zone: Zone) -> Error:
+	return write_json(path, {"version": VERSION, "hero": hero.to_dict(), "rng": streams.to_dict(), "world": {"zone": zone.to_dict()}})
+
+
+## Returns {"ok", "hero", "rng", "zone"} (zone is null if the save has none), with the zone's
+## hero re-attached, or {"ok": false, "error"}.
+static func load_game(path: String, db: ContentDB) -> Dictionary:
+	var raw := read_json(path)
+	if not raw["ok"]:
+		return raw
+	var data: Dictionary = raw["data"]
+	var hero := Hero.from_dict(data["hero"])
+	var zone: Zone = null
+	if data.has("world") and (data["world"] as Dictionary).has("zone"):
+		zone = Zone.from_dict(data["world"]["zone"], db)
+		zone.attach_hero(hero)
+	return {"ok": true, "hero": hero, "rng": RngStreams.from_dict(data["rng"]), "zone": zone}
+
+
 static func write_json(path: String, payload: Dictionary) -> Error:
 	var tmp_path := path + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)

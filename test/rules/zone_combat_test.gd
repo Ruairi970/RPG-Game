@@ -159,3 +159,40 @@ func test_a_breaker_wins_the_platform_by_standing_and_fighting() -> void:
 	_brawl(z)
 	assert_bool(z.is_alive(z.hero())).is_true()
 	assert_int(z.deeds.of_type("killed").size()).is_equal(2)
+
+
+func test_an_attack_is_shown_for_a_turn_before_it_lands() -> void:
+	var z := _zone([".Hi."], {"i": "islander"})
+	var torso := _body(z.hero()).part("torso")
+	var hp := torso.hp
+	_ok(z, {"type": "strike", "target": "islander", "part": "torso"})
+	assert_int(torso.hp).is_equal(hp)  # angered, but the blow is only shown so far
+	var it := z.intent_of("islander")
+	assert_str(str(it["kind"])).is_equal("melee")
+	_ok(z, {"type": "wait"})
+	assert_int(torso.hp).is_equal(hp - int(it["damage"]))
+
+
+func test_stepping_beside_a_follower_does_not_get_you_hit_unwarned() -> void:
+	var z := _zone([".....", "H.r.."], {"r": "system_ram"})
+	assert_str(str(z.intent_of("system_ram")["kind"])).is_equal("move")
+	var torso := _body(z.hero()).part("torso")
+	var hp := torso.hp
+	_ok(z, {"type": "step", "to": Vector2i(1, 0)})
+	assert_int(torso.hp).is_equal(hp)
+	assert_str(str(z.intent_of("system_ram")["kind"])).is_equal("melee")
+	_ok(z, {"type": "wait"})
+	assert_int(torso.hp).is_less(hp)
+
+
+func test_a_quick_creature_bites_once_per_shown_bite() -> void:
+	var z := _zone(["Hh.."], {"h": "rail_hound"})
+	var shown := int(z.intent_of("rail_hound")["damage"])
+	var total := 0
+	for part_id: String in _body(z.hero()).parts:
+		total += _body(z.hero()).part(part_id).hp
+	_ok(z, {"type": "wait"})
+	var after := 0
+	for part_id: String in _body(z.hero()).parts:
+		after += _body(z.hero()).part(part_id).hp
+	assert_int(total - after).is_equal(shown)

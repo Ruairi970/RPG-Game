@@ -5,7 +5,8 @@ extends Node3D
 ## Mouse: left-click a tile beside you to step there, a creature beside you to strike it,
 ## your own tile or one beside you to pick up what lies there.
 ## Keys: 1-6 aim at a part of the creature under the pointer, R throw a rock, N throw a
-## noisemaker, A use your archetype action (Mark, Hold or Salvage), Space wait, Esc cancel.
+## noisemaker, A use your archetype action (Mark, Hold or Salvage), Space wait, Esc cancel,
+## F5 save, F9 load. Striking someone who isn't hostile asks for a second click.
 ## Dev flags after "--": --zone=<id> (alias --site=) --minute=<0-1439> --archetype=<id>
 ## --origin=<id> --actions=<step:x,y;strike:id;wait:30;...> --shot=path.png (save and quit).
 
@@ -52,6 +53,9 @@ var mode := ""  # "", "rock", "noisemaker", "archetype"
 var aim_part := "torso"
 var hover := Vector2i(-1, -1)
 var log_lines: PackedStringArray = []
+var save_path := "user://game.json"
+var streams := RngStreams.new(1)
+var _confirm_strike := ""  # someone not hostile: a second click on them strikes
 
 var _camera: Camera3D
 var _sprites: Dictionary = {}  # entity id -> Sprite3D
@@ -323,6 +327,9 @@ func _refresh() -> void:
 					_mark_tile(t, Color(0.95, 0.45, 0.1, 0.55))
 			"move", "flee":
 				_mark_tile(it["step"], Color(0.95, 0.85, 0.4, 0.25))
+	var throw := _throw_preview()
+	if bool(throw.get("ok", false)):
+		_mark_tile(throw["land"], Color(0.4, 0.9, 1.0, 0.45))
 	var names := PackedStringArray()
 	for eid in zone.timeline(8):
 		names.append(_name(eid))
@@ -398,10 +405,26 @@ func _attitude(e: Entity) -> String:
 	return "wary"
 
 
+## In a throw mode: where the carried item would land if thrown at the hovered tile.
+func _throw_preview() -> Dictionary:
+	if (mode != "rock" and mode != "noisemaker") or not zone.grid.in_bounds(hover):
+		return {}
+	return zone.throw_preview(_carried_id(mode), hover)
+
+
 func _hover_text() -> String:
 	if not zone.grid.in_bounds(hover):
 		return "Point at a tile, a person, a creature or yourself to see what it is."
 	var lines := PackedStringArray([TERRAIN_HELP.get(zone.grid.terrain(hover), "")])
+	var throw := _throw_preview()
+	if not throw.is_empty():
+		if not bool(throw["ok"]):
+			lines.append("Can't throw there: %s." % REASONS.get(str(throw["reason"]), str(throw["reason"])))
+		else:
+			var what := "Your %s lands here" % mode if throw["land"] == hover else "Your %s stops short, at %d,%d" % [mode, throw["land"].x, throw["land"].y]
+			if str(throw["hit"]) != "":
+				what += ", hitting %s in the head for %d (armour doesn't stop a throw)" % [_name(str(throw["hit"])), int(throw["damage"])]
+			lines.append(what + ".")
 	var items := PackedStringArray()
 	for eid in zone.at(hover):
 		var e: Entity = zone.entities[eid]
@@ -485,6 +508,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_do({"type": "wait"})
 			KEY_ESCAPE:
 				mode = ""
+				_confirm_strike = ""
+			KEY_F5:
+				_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
+			KEY_F9:
+				if not load_game(save_path):
+					_say("Can't: there is no save to load, or it is damaged.")
 		_refresh()
 
 
@@ -542,7 +571,11 @@ func _click(p: Vector2i) -> void:
 			_do({"type": verb, "target": target})
 		_:
 			var item := _loose_item_at(p)
-			if creature != null:
+			if creature != null and not Factions.hostile(zone, creature, zone.hero()) and _confirm_strike != creature.id and TileGrid.is_adjacent(p, zone.hero().pos):
+				_confirm_strike = creature.id
+				_say("%s isn't hostile. Click them again to strike anyway; they will remember it." % _name(creature.id))
+			elif creature != null:
+				_confirm_strike = ""
 				_do({"type": "strike", "target": creature.id, "part": aim_part})
 			elif item != "" and (p == zone.hero().pos or TileGrid.is_adjacent(p, zone.hero().pos)):
 				_do({"type": "pick_up", "item": item})
@@ -583,6 +616,35 @@ func _do(action: Dictionary) -> void:
 				_say("%s goes after the noise." % _name(str(d["target"])))
 			"salvaged":
 				_say("You strip something useful from %s." % _name(str(d["target"])))
+			"thrown":
+				var item := str(d["item"])
+				if str(d["hit"]) != "":
+					_say("Your %s hits %s." % [item, _name(str(d["hit"]))])
+				else:
+					_say("Your %s lands." % item + (" It clatters." if item == "noisemaker" else ""))
+
+
+## Saves the hero and this zone. Returns OK or the error; a failed write keeps the old save.
+func save_game(path: String) -> Error:
+	return SaveStore.save_game(path, hero, streams, zone)
+
+
+## Loads the hero and their zone and redraws. False if there is no usable save.
+func load_game(path: String) -> bool:
+	var loaded := SaveStore.load_game(path, db)
+	if not loaded["ok"] or loaded["zone"] == null:
+		return false
+	hero = loaded["hero"]
+	streams = loaded["rng"]
+	zone = loaded["zone"]
+	for child in get_children():
+		child.queue_free()
+	_sprites.clear()
+	_build_world()
+	_build_ui()
+	_say("Loaded.")
+	_refresh()
+	return true
 
 
 ## Dev only: "step:3,2;strike:system_ram;wait:30;throw:noisemaker:4,5;mark:seal_bull;hold;

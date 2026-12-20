@@ -19,7 +19,7 @@ const LAYOUTS := {
 		"%%..#..#..#..#..#..#............",
 		"%%..##.#..##.#..##.#............",
 		"%%....i.........................",
-		"%%..................::..........",
+		"%%...........3......::..........",
 		"%%............2.................",
 		"%%..........===========.........",
 		"%%........o.....................",
@@ -56,7 +56,7 @@ const MARKERS := {
 	"i": "islander", "r": "system_ram", "o": "rock",
 }
 ## Spots that schedules use; they are floor.
-const PLACES := {"1": "the slip", "2": "the harbour wall"}
+const PLACES := {"1": "the slip", "2": "the harbour wall", "3": "the green above the harbour"}
 ## Entity ids for named people, by zone and marker.
 const NAMED := {"church_bay": {"i": "cathal"}}
 ## What the hero carries in: two rocks and a noisemaker.
@@ -99,7 +99,8 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 
 
 ## Cathal lives at the doorway of the west cottage: the slip at 06:00, the harbour wall at
-## noon, home at 18:00. The ram stays in its field until it sees someone.
+## noon, home at 18:00. The ram grazes its field, comes down to the green above the
+## harbour from 08:30, and goes back up at 15:00; it charges whoever it sees on the way.
 static func _people_of_church_bay(z: Zone) -> void:
 	var cathal: Entity = z.entities["cathal"]
 	(cathal.get_part("Render") as Render).name = "Cathal"
@@ -112,5 +113,12 @@ static func _people_of_church_bay(z: Zone) -> void:
 		{"from": 18 * 60, "at": cathal.pos, "activity": "resting"},
 	]
 	cathal.add_part(schedule)
-	var ram := z.entities["system_ram"].get_part("Brain") as Brain
-	ram.tags.append("wanders")
+	var ram: Entity = z.entities["system_ram"]
+	var daily := PartRegistry.create("Schedule") as Schedule
+	daily.home = ram.pos
+	daily.entries = [
+		{"from": 6 * 60, "at": ram.pos, "activity": "grazing"},
+		{"from": 8 * 60 + 30, "at": z.grid.markers["3"][0], "activity": "nosing round the harbour"},
+		{"from": 15 * 60, "at": ram.pos, "activity": "grazing"},
+	]
+	ram.add_part(daily)

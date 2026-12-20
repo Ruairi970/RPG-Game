@@ -69,3 +69,38 @@ func test_hover_names_an_islanders_activity() -> void:
 	assert_str(text).contains("Islander: wary")
 	assert_str(text).contains("mending nets")
 	assert_str(view._status_text()).starts_with("08:00")
+
+
+func test_clicking_someone_friendly_asks_before_striking() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	var cathal: Entity = zone.entities["cathal"]
+	cathal.pos = zone.hero().pos + Vector2i(1, -1)
+	zone.plan_all()
+	view._click(cathal.pos)
+	assert_int(zone.deeds.of_type("hero_struck").size()).is_equal(0)
+	assert_str(view.log_lines[-1]).contains("again")
+	view._click(cathal.pos)
+	assert_int(zone.deeds.of_type("hero_struck").size()).is_equal(1)
+
+
+func test_a_throw_shows_where_it_lands_and_says_what_happened() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	view.mode = "rock"
+	view.hover = zone.hero().pos + Vector2i(2, -2)
+	assert_str(view._hover_text()).contains("Your rock lands here")
+	view._click(view.hover)
+	assert_str(view.log_lines[-1]).contains("rock")
+
+
+func test_the_game_saves_and_loads_from_the_screen() -> void:
+	var view := _view()
+	var path := "user://test_view_save.json"
+	view._do({"type": "wait"})
+	var before := JSON.stringify((view.zone as Zone).to_dict())
+	assert_int(view.save_game(path)).is_equal(OK)
+	view._do({"type": "wait"})
+	assert_bool(view.load_game(path)).is_true()
+	assert_str(JSON.stringify((view.zone as Zone).to_dict())).is_equal(before)
+	DirAccess.remove_absolute(path)

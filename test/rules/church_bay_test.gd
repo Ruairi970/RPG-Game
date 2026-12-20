@@ -129,3 +129,14 @@ func test_cathal_keeps_fleeing_after_the_ram_hits_him() -> void:
 	z.hurt(cathal, "arm_l", 1, ram)
 	z.plan_all()
 	assert_str(str(z.intent_of("cathal")["kind"])).is_equal("flee")
+
+
+func test_the_ram_comes_down_and_cathal_runs() -> void:
+	var z := Zones.build("church_bay", _hero(), db, 8 * 60)
+	var fled := false
+	for i in 60:
+		_ok(z, {"type": "wait"})
+		if str(z.intent_of("cathal").get("kind", "")) == "flee":
+			fled = true
+			break
+	assert_bool(fled).override_failure_message("the ram never came near Cathal").is_true()

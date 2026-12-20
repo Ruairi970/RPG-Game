@@ -115,3 +115,18 @@ func test_death_drops_what_was_carried() -> void:
 	assert_object(z.entities["ram_rock"].pos).is_equal(ram.pos)
 	assert_int((ram.get_part("Inventory") as Inventory).items.size()).is_equal(0)
 
+
+
+func test_throw_preview_matches_the_throw() -> void:
+	var z := _zone(["H...r"], {"r": "system_ram"})
+	_carry(z, "rock", "rock_0")
+	var preview := z.throw_preview("rock_0", Vector2i(4, 0))
+	assert_bool(preview["ok"]).is_true()
+	assert_object(preview["land"]).is_equal(Vector2i(4, 0))
+	assert_str(str(preview["hit"])).is_equal("system_ram")
+	assert_int(int(preview["damage"])).is_equal(1)
+	var head := (z.entities["system_ram"].get_part("Anatomy") as Anatomy).body.part("head")
+	var hp := head.hp
+	_ok(z, {"type": "throw", "item": "rock_0", "to": Vector2i(4, 0)})
+	assert_int(head.hp).is_equal(hp - int(preview["damage"]))
+	assert_str(str(z.throw_preview("nope", Vector2i(1, 0))["reason"])).is_equal("not_carried")
