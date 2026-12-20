@@ -96,3 +96,25 @@ func test_firing_makes_noise() -> void:
 	z.plan_all()
 	_ok(z, {"type": "fire", "to": Vector2i(6, 0)})
 	assert_object(z.lure).is_equal(Vector2i(6, 0))
+
+
+## Found by the Q5 gate: a round in a loaded sling goes with the hero into the next zone.
+func test_loaded_round_crosses_with_the_hero() -> void:
+	var hero := Hero.create(db, "h", "T", "butcher", "ordinary", PackedStringArray(), "coppervein", "breaker")["hero"] as Hero
+	var w := World.new_game(hero, db, "church_bay", 6 * 60)
+	var z := w.active
+	var inv := z.hero().get_part("Inventory") as Inventory
+	var sling := ""
+	for item_id in inv.items:
+		if (z.entities[item_id] as Entity).blueprint == "sling":
+			sling = item_id
+	assert_bool(z.act({"type": "wield", "item": sling})["ok"]).is_true()
+	assert_bool(z.act({"type": "reload"})["ok"]).is_true()
+	var round_id := (z.held_missile(z.hero()) as MissileWeapon).loaded
+	z.hero().pos = Vector2i(0, 1)
+	z.plan_all()
+	assert_bool(w.act({"type": "step", "to": Vector2i(-1, 1)})["ok"]).is_true()
+	assert_str(w.active.id).is_equal("brockley")
+	assert_bool(w.active.entities.has(round_id)).is_true()
+	assert_bool(z.entities.has(round_id)).is_false()
+	assert_str((w.active.held_missile(w.active.hero()) as MissileWeapon).loaded).is_equal(round_id)

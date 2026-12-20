@@ -203,8 +203,8 @@ const START_AETHERIUM := 20  # Q5: a spear costs 17 at Ethera 4
 ## The introduction ("The light over Rathlin"): the steps the world marks as you go.
 const INTRO_QUEST := "light_over_rathlin"
 const INTRO_STEPS := {"row": "cross_the_sound", "enter:brockley": "reach_brockley", "claim": "claim_heart"}
-## What the hero carries in: two rocks and a noisemaker.
-const KIT := ["rock", "rock", "noisemaker"]
+## What the hero carries in: two rocks, a noisemaker, and a sling with two stones (Q5).
+const KIT := ["rock", "rock", "noisemaker", "sling", "sling_stone", "sling_stone"]
 
 
 static func ids() -> PackedStringArray:

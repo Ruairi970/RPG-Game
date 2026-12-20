@@ -208,18 +208,17 @@ func test_fire_and_reload_from_the_screen() -> void:
 	var view := _view()
 	var zone: Zone = view.zone
 	var h := zone.hero()
-	zone.give(h, zone.db.blueprints.spawn("sling", "my_sling"))
-	zone.give(h, zone.db.blueprints.spawn("sling_stone", "my_stone"))
+	# Every survivor starts with a sling and two stones (Q5 kit).
 	var ram: Entity = zone.entities["system_ram"]
 	h.pos = zone.place_near(h, ram.pos + Vector2i(-4, 0))
 	zone.plan_all()
 	view.fire_key()
-	assert_str((h.get_part("Inventory") as Inventory).wielded).is_equal("my_sling")
+	assert_str((zone.entities[(h.get_part("Inventory") as Inventory).wielded] as Entity).blueprint).is_equal("sling")
 	assert_str(view.mode).is_equal("")
 	view.fire_key()  # not loaded yet
 	assert_str("\n".join(view.log_lines)).contains("Can't: it isn't loaded")
 	view.reload_key()
-	assert_str((zone.held_missile(h) as MissileWeapon).loaded).is_equal("my_stone")
+	assert_str((zone.entities[(zone.held_missile(h) as MissileWeapon).loaded] as Entity).blueprint).is_equal("sling_stone")
 	view.fire_key()
 	assert_str(view.mode).is_equal("fire")
 	view.hover = ram.pos

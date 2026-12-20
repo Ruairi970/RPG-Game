@@ -1117,6 +1117,9 @@ func remove_entity(eid: String) -> Array[Entity]:
 		for item_id in inv.items:
 			if entities.has(item_id):
 				out.append_array(remove_entity(item_id))
+	var missile := e.get_part("MissileWeapon") as MissileWeapon
+	if missile != null and missile.loaded != "" and entities.has(missile.loaded):
+		out.append_array(remove_entity(missile.loaded))  # the round in a loaded sling goes too
 	entities.erase(eid)
 	next_at.erase(eid)
 	arrival.erase(eid)

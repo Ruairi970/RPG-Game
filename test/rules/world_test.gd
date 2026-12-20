@@ -115,7 +115,7 @@ func test_carried_items_cross_with_the_hero() -> void:
 	var w := World.new_game(_hero(), db, "church_bay", 6 * 60)
 	var inv := w.active.hero().get_part("Inventory") as Inventory
 	var carried := inv.items.duplicate()
-	assert_int(carried.size()).is_equal(4)  # two rocks, a noisemaker, aetherium
+	assert_int(carried.size()).is_equal(7)  # two rocks, a noisemaker, a sling, two sling stones, aetherium
 	_put(w, Vector2i(0, 1))
 	_ok(w, {"type": "step", "to": Vector2i(-1, 1)})
 	for item_id in carried:

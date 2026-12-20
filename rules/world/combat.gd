@@ -114,6 +114,8 @@ static func missile_preview(zone: Zone, attacker: Entity, w: MissileWeapon, vict
 static func missile_strike(zone: Zone, attacker: Entity, w: MissileWeapon, victim: Entity, part: String, bonus: int) -> Dictionary:
 	var p := missile_preview(zone, attacker, w, victim, part, bonus)
 	zone.hurt(victim, str(p["part"]), int(p["damage"]), attacker)
+	if str(p["crit"]) != "" and int(p["pens"]) > 0:
+		zone.deeds.record("crit", zone.turn(), {"actor": attacker.id, "target": victim.id, "why": p["crit"], "rider": "", "part": p["part"], "credit": DeedLog.CREDIT_PLAYER if attacker.id == zone.hero_id else DeedLog.CREDIT_NONE})
 	return {"part": p["part"], "pens": p["pens"], "damage": p["damage"], "crit": p["crit"]}
 
 
