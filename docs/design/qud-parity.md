@@ -16,7 +16,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Zones linked by edges, world map travel, no travel with a hostile in view | In (Q4) | Zones are 32x20, not Qud's 80x25. |
 | Zone persistence, freezing, catch-up on return | In (Q4) | Catch-up follows schedules. |
 | Travel time by terrain | In (Q5) | Each place has a terrain: road 20, grass 30, moor 40, cliff 60 turns. A trip adds up each place passed into, and the map says how. |
-| Getting lost on the world map | Not yet | Unplanned. Qud rolls for it, so it needs a deterministic version. **Ask Ruairi.** |
+| Getting lost on the world map | Different on purpose | Out of scope (Ruairi 2026-12-20 17:29): world-map travel always arrives. Now a CLAUDE.md non-goal. |
 | Depth and strata (caves under zones) | Not yet | Unplanned. Candidates: Bruce's Cave, sea caves. |
 | Procedurally generated zones, villages, quests and history (sultans) | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |
 | Energy timeline: quickness, move speed, action costs | In (Q3) | No ±10% jitter; fixed tie-break; the order of who acts next is shown. |
@@ -41,6 +41,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | Genotype, calling and caste | Different on purpose | Origins, Aspects and archetypes (Ruairi's progression brief). |
+| Starting equipment by calling or caste | Not yet (Q6) | Ruairi (17:29): each archetype, and later each class, starts with its own kit, as Qud's callings and castes do (a Greybeard starts with torches, arrows and jerky). Today everyone gets the same rocks, noisemaker and sling, which is for testing and pre-production only. |
 | Point-buy attributes | In (Q5) | Five attributes (S, D, C, E, R); 5 points at creation, each attribute from 2 to 8 (lowering one gives its point back). The creation screen walks Qud's order: origin, archetype, body and traits, attributes, name, summary. |
 | XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
 | Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
@@ -74,7 +75,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Light radius and darkness | Not yet | Q6. |
 | Destructible walls, digging | Not yet | Q6. |
 | Containers, weight, carry limit | Not yet | Q6. |
-| Stealth and noticing | Partly | A creature is unaware of you until it sees you (its own sight radius; the seal bull sees 2) or you hurt it; unaware blows crit. No sneaking mode or perception stat yet. **Ask Ruairi** before adding Qud's sneak. |
+| Stealth and noticing | Partly (sneaking in Q6) | A creature is unaware of you until it sees you (its own sight radius; the seal bull sees 2) or you hurt it; unaware blows crit. Ruairi (17:29) wants sneaking. Qud has no player stealth, so this is [diff] on purpose, borrowed from Cataclysm: a sneak mode that slows and quiets you, sight cut by light and cover, noise that draws creatures. Deterministic and shown on hover. |
 | Hidden things and searching | In (Q5), different on purpose | No roll: a hidden thing is found when you stand next to it and Dexterity + Ethera reaches its difficulty, or by Search (S, one turn, +2), or by learning the secret that names it. Hover beside one says "You sense something here." Qud rolls Intelligence. Siobhán's Boathouse cache (11) and a seafront cellar hatch (8). |
 | Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
 | Tinkering: bits, disassembly, schematics, item mods | Not yet | Q6 (salvage, one recipe, mods). |

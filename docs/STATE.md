@@ -34,5 +34,6 @@ are both on PR 7 (not merged). Waiting for Ruairi to look at Q5.
 - [ ] Ruairi looks at Q5 (stills and clip: docs/evidence/q5, /mnt/project-files/evidence/q5/)
 
 ## Next action
-Ruairi reviews Q5 (and answers the open Qud questions in qud-parity.md: sneaking, getting lost).
-Then, with his go-ahead, plan Q6 Bones 4 (materials, equipment slots, hostiles following you).
+Ruairi answered the open Qud questions (17:29): sneaking yes (Q6), getting lost out of scope, and a
+starting kit per archetype like Qud's callings (Q6). With his go-ahead, plan Q6 Bones 4 (materials,
+equipment slots, hostiles following you, sneaking, archetype kits).

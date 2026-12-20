@@ -66,7 +66,8 @@ Deckbuilding, party combat as a focus (one main character; followers only when t
 2026-12-20), planned fights or a railroaded story beyond the introduction, node-map ladders, procedural level
 layouts (hand-built sites for now), side or top-down views (isometric 2.5D, Ruairi 2026-12-20),
 real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20),
-regular raids on the hub (a possible future goal, Ruairi 2026-12-20), multiplayer,
+regular raids on the hub (a possible future goal, Ruairi 2026-12-20), getting lost on the world map
+(out of scope, Ruairi 2026-12-20 17:29), multiplayer,
 monetisation, percentage-bonus progression. Heir/succession UI is postponed: reserve data fields only.
 
 ## Where things are
