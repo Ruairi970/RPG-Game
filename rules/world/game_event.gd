@@ -2,6 +2,9 @@ class_name GameEvent
 extends RefCounted
 ## A message fired at an entity. Any part may veto it, which stops later parts (Qud's model).
 
+## Names kept for Q6's materials and interactions; nothing fires them yet.
+const RESERVED: Array[StringName] = [&"heat_applied", &"entered_cell", &"coated", &"discharged"]
+
 var id: StringName
 var data: Dictionary
 var vetoed := false

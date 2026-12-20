@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "axe_mark"
+inherits = "base_object"
+abstract = false
+display_name = "Carved stone"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "axe_mark", "name": "Carved stone"}}, {"type": "Description", "params": {"text": "A slab of grey porcellanite scored with old grooves. Examine it to read what it tells you."}}, {"type": "Physics", "params": {"solid": true, "weight": 300}}, {"type": "Secret", "params": {"note": "The grooves are where people ground stone axes, thousands of years ago. Brockley axes went as far as the south of England. The heart was a place of making long before the System found it."}}])

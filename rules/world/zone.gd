@@ -9,6 +9,7 @@ const TURNS_PER_DAY := 1440
 const ACTION_COST := 1000
 const STEP_COST_BASE := 100000
 const THROW_RANGE := 5
+const SEARCH_BONUS := 2  # searching adds this to Dexterity + Ethera
 const MAX_THROW_WEIGHT := 5
 const CARRIED := Vector2i(-1, -1)  # where a carried item is: in someone's Inventory
 const NO_LURE := Vector2i(-1, -1)
@@ -19,10 +20,12 @@ var grid: TileGrid
 var entities: Dictionary = {}  # id -> Entity, insertion order
 var hero_id := ""
 var now := 0  # ticks
+var ticked_turn := -1  # the last turn turn_tick went out for (-1: not yet)
 var next_at: Dictionary = {}  # entity id -> ticks
 var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
 var lure := NO_LURE  # the last noise that sound hunters go to
+var fallen: Dictionary = {}  # entity id -> {"name", "by", "zone", "turn"}: who died here
 var db: ContentDB  # content; not saved
 var hero_data: Hero  # the hero behind hero_id, paid experience for kills; not saved
 var _arrivals := 0
@@ -69,11 +72,22 @@ func hero() -> Entity:
 	return entities.get(hero_id)
 
 
-## Puts an item in a holder's Inventory. The item joins the zone if it is new.
+## Puts an item in a holder's Inventory. The item joins the zone if it is new. A stack
+## (aetherium) merges into one the holder already has, and the given one is gone.
 func give(holder: Entity, item: Entity) -> bool:
 	var inv := holder.get_part("Inventory") as Inventory
 	if inv == null or inv.items.has(item.id):
 		return false
+	var stack := item.get_part("Stack") as Stack
+	if stack != null:
+		for other_id in inv.items:
+			var other: Entity = entities.get(other_id)
+			if other != null and other.blueprint == item.blueprint and other.has_part("Stack"):
+				(other.get_part("Stack") as Stack).count += stack.count
+				if entities.has(item.id) and entities[item.id] == item:
+					entities.erase(item.id)
+					arrival.erase(item.id)
+				return true
 	if not entities.has(item.id):
 		entities[item.id] = item
 		arrival[item.id] = _arrivals
@@ -107,13 +121,71 @@ func landing(from: Vector2i, to: Vector2i) -> Vector2i:
 	return last
 
 
-## Entity ids on a tile, in insertion order.
+## Entity ids on a tile, in insertion order. Hidden things you haven't found are left out.
 func at(p: Vector2i) -> PackedStringArray:
 	var out := PackedStringArray()
 	for eid: String in entities:
-		if (entities[eid] as Entity).pos == p:
+		var e: Entity = entities[eid]
+		if e.pos == p and not is_hidden(e):
 			out.append(eid)
 	return out
+
+
+## Being hurt tells a creature who did it: unless it already means to kill or hunt them, it
+## hunts toward where they stood (so the next blow is no unaware crit).
+func _learn_of(brain: Brain, attacker: Entity) -> void:
+	for g: Dictionary in brain.goals:
+		if ["kill", "hunt"].has(str(g["kind"])) and str(g.get("target", "")) == attacker.id:
+			return
+	brain.goals.insert(0, {"kind": "hunt", "target": attacker.id, "to": attacker.pos, "until": turn() + HUNT_TURNS})
+
+
+## Makes a thing hidden until found (see Hidden).
+static func hide_thing(e: Entity, difficulty: int, secret := "") -> void:
+	var hidden := PartRegistry.create("Hidden") as Hidden
+	hidden.difficulty = difficulty
+	hidden.secret = secret
+	e.add_part(hidden)
+
+
+## Whether the hero has yet to find this thing.
+func is_hidden(e: Entity) -> bool:
+	var hidden := e.get_part("Hidden") as Hidden
+	if hidden == null or hidden.found:
+		return false
+	return not (hidden.secret != "" and hero_data != null and hero_data.secrets.has(hidden.secret))
+
+
+## Whether the hero, standing next to an unfound thing on or beside `p`, senses it there.
+func senses(p: Vector2i) -> bool:
+	var h := hero()
+	if h == null:
+		return false
+	for eid: String in entities:
+		var e: Entity = entities[eid]
+		if e.pos == CARRIED or not is_hidden(e):
+			continue
+		var near_hero := e.pos == h.pos or TileGrid.is_adjacent(h.pos, e.pos)
+		if near_hero and (e.pos == p or TileGrid.is_adjacent(p, e.pos)):
+			return true
+	return false
+
+
+## Finds every hidden thing beside the hero that Dexterity + Ethera + `bonus` reaches.
+func _notice(h: Entity, bonus: int) -> void:
+	if hero_data == null:
+		return
+	var sense := int(hero_data.attrs.get("dex", 0)) + int(hero_data.attrs.get("eth", 0)) + bonus
+	for eid: String in entities.keys():
+		var e: Entity = entities[eid]
+		if e.pos == CARRIED or not is_hidden(e):
+			continue
+		if e.pos != h.pos and not TileGrid.is_adjacent(h.pos, e.pos):
+			continue
+		var hidden := e.get_part("Hidden") as Hidden
+		if sense >= hidden.difficulty:
+			hidden.found = true
+			deeds.record("found", turn(), {"actor": hero_id, "target": eid, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate" if bonus > 0 else "accident"})
 
 
 ## The first solid entity on a tile, or "".
@@ -222,7 +294,7 @@ func act(action: Dictionary) -> Dictionary:
 			cost = delay(h, ACTION_COST)
 		"pick_up":
 			var item: Entity = entities.get(str(action.get("item", "")))
-			if item == null or item.pos == CARRIED:
+			if item == null or item.pos == CARRIED or is_hidden(item):
 				return _fail("nothing_there")
 			if item.pos != h.pos and not TileGrid.is_adjacent(h.pos, item.pos):
 				return _fail("out_of_reach")
@@ -230,20 +302,129 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("too_heavy")
 			give(h, item)
 			cost = delay(h, ACTION_COST)
+		"wield":
+			var inv := h.get_part("Inventory") as Inventory
+			var item_id := str(action.get("item", ""))
+			if inv == null or not inv.items.has(item_id) or not entities.has(item_id):
+				return _fail("not_carried")
+			if not (entities[item_id] as Entity).has_part("MeleeWeapon") and not (entities[item_id] as Entity).has_part("MissileWeapon"):
+				return _fail("not_a_weapon")
+			if (h.get_part("Anatomy") as Anatomy).body.wield_hand() == "":
+				return _fail("no_hand")
+			inv.wielded = item_id
+			cost = delay(h, ACTION_COST)
+		"unwield":
+			var inv := h.get_part("Inventory") as Inventory
+			if inv == null or inv.wielded == "":
+				return _fail("nothing_wielded")
+			inv.wielded = ""
+			cost = delay(h, ACTION_COST)
+		"reload":
+			var reason := _reload(h)
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"fire":
+			var shot := fire_preview(action.get("to", CARRIED))
+			if not shot["ok"]:
+				return _fail(str(shot["reason"]))
+			_fire(h, shot)
+			cost = delay(h, ACTION_COST)
+		"claim":
+			var reason := _claim(h)
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"examine":
+			var thing: Entity = entities.get(str(action.get("target", "")))
+			if thing == null or thing.pos == CARRIED or is_hidden(thing):
+				return _fail("nothing_there")
+			if thing.pos != h.pos and not TileGrid.is_adjacent(h.pos, thing.pos):
+				return _fail("out_of_reach")
+			var secret := thing.get_part("Secret") as Secret
+			if secret != null and hero_data != null and hero_data.note("secret", thing.id, {"target": thing.id, "site": id, "text": secret.note}):
+				hero_data.gain_xp(Secret.XP, db)
+				deeds.record("secret_found", turn(), {"actor": hero_id, "target": thing.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			cost = delay(h, ACTION_COST)
 		"mark", "hold", "salvage":
 			_use_power(h, str(action["type"]), str(action.get("target", "")))
 			cost = delay(h, ACTION_COST)
 		"wait":
+			cost = delay(h, ACTION_COST)
+		"search":
+			_notice(h, SEARCH_BONUS)
 			cost = delay(h, ACTION_COST)
 		_:
 			return _fail("unknown_action")
 	var powers := h.get_part("SystemPowers") as SystemPowers
 	if powers != null and str(action["type"]) != "hold":
 		powers.hold = 0
+	cost = _dazed_cost(h, cost)
 	next_at[hero_id] = int(next_at[hero_id]) + cost
+	if _alive(h) and h.pos != CARRIED:
+		_notice(h, 0)
 	_replan_harmless()
 	advance()
 	return {"ok": true, "reason": ""}
+
+
+## Claims the heart the hero stands on. Returns "" or why not.
+func _claim(h: Entity) -> String:
+	var heart: Sanctuary = null
+	for eid in at(h.pos):
+		var s := (entities[eid] as Entity).get_part("Sanctuary") as Sanctuary
+		if s != null:
+			heart = s
+	if heart == null:
+		return "no_heart_here"
+	if heart.claimed_by != "":
+		return "already_claimed"
+	for eid in actors():
+		var other: Entity = entities[eid]
+		if TileGrid.is_adjacent(other.pos, h.pos) and Factions.hostile(self, other, h):
+			return "hostile_beside_you"
+	heart.claimed_by = hero_id
+	deeds.record("claimed", turn(), {"actor": hero_id, "target": heart.entity.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	if hero_data != null:
+		hero_data.flags["claimed:" + heart.place] = true
+		hero_data.note("claimed_place_of_power", heart.place, {"target": heart.place, "site": id, "text": "You claimed the heart at %s." % Zones.MAP.get(heart.place, {}).get("name", heart.place)})
+		if Quests.started(hero_data, Zones.INTRO_QUEST):
+			Quests.advance(hero_data, Zones.INTRO_QUEST, str(Zones.INTRO_STEPS["claim"]))
+			Quests.finish(hero_data, db, Zones.INTRO_QUEST)
+	return ""
+
+
+## Tiles beasts will not step onto: hearts.
+func _barred_to(e: Entity) -> Dictionary:
+	var out := {}
+	if Factions.faction_of(self, e) != "beasts":
+		return out
+	for eid: String in entities:
+		var other: Entity = entities[eid]
+		if other.pos != CARRIED and other.has_part("Sanctuary"):
+			out[other.pos] = true
+	return out
+
+
+## Someone picks up the best weapon they carry if it does more damage than what they
+## strike with now. Returns true if they took up a new one.
+func consider_wielding(e: Entity) -> bool:
+	var inv := e.get_part("Inventory") as Inventory
+	if inv == null:
+		return false
+	var best := ""
+	var best_damage := int(Combat.weapon(e, self)["damage"])
+	for item_id in inv.items:
+		var item: Entity = entities.get(item_id)
+		var w := item.get_part("MeleeWeapon") as MeleeWeapon if item != null else null
+		if w != null and w.damage > best_damage:
+			best = item_id
+			best_damage = w.damage
+	if best == "":
+		return false
+	inv.wielded = best
+	plan_all()
+	return true
 
 
 ## A power the hero's SystemPowers already allowed in before_action.
@@ -324,6 +505,99 @@ func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
 	return ""
 
 
+## Takes a limb off `victim` (Caves of Qud severing): it drops as an item where they stand,
+## and what that hand held falls too. Returns false for a vital part or one already gone.
+func sever(victim: Entity, part_id: String, by: Entity) -> bool:
+	var body := (victim.get_part("Anatomy") as Anatomy).body
+	var held_in := body.wield_hand()
+	if not body.sever(part_id):
+		return false
+	var fx := victim.get_part("Effects") as Effects
+	if fx != null:
+		fx.list = fx.list.filter(func(effect: Dictionary) -> bool: return str(effect.get("part", "")) != part_id)
+	var inv := victim.get_part("Inventory") as Inventory
+	if inv != null and inv.wielded != "" and held_in == part_id:
+		var item_id := inv.wielded
+		inv.wielded = ""
+		if inv.items.has(item_id):
+			inv.items.remove_at(inv.items.find(item_id))
+		if entities.has(item_id):
+			(entities[item_id] as Entity).pos = victim.pos
+	var limb := db.blueprints.spawn("severed_limb", "%s_%s" % [victim.id, part_id])
+	(limb.get_part("Render") as Render).name = "%s's %s" % [name_of(victim.id), str(Body.LIMB_WORDS.get(part_id, part_id.replace("_", " ")))]
+	add(limb, victim.pos)
+	deeds.record("severed", turn(), {"actor": by.id if by != null else "", "target": victim.id, "part": part_id, "credit": DeedLog.CREDIT_PLAYER if by != null and by.id == hero_id else DeedLog.CREDIT_NONE})
+	return true
+
+
+## The missile weapon the hero holds, or null.
+func held_missile(e: Entity) -> MissileWeapon:
+	var inv := e.get_part("Inventory") as Inventory
+	if inv == null or inv.wielded == "" or not entities.has(inv.wielded):
+		return null
+	return (entities[inv.wielded] as Entity).get_part("MissileWeapon") as MissileWeapon
+
+
+## Loads one piece of the held weapon's ammunition. Returns "" or why not.
+func _reload(h: Entity) -> String:
+	var w := held_missile(h)
+	if w == null:
+		return "no_missile_weapon"
+	if w.loaded != "":
+		return "already_loaded"
+	var inv := h.get_part("Inventory") as Inventory
+	for item_id in inv.items:
+		if (entities[item_id] as Entity).blueprint == w.ammo:
+			inv.items.remove_at(inv.items.find(item_id))
+			w.loaded = item_id
+			return ""
+	return "no_ammo"
+
+
+## What a shot at `to` would do, without doing it: {ok, reason, land, hit, part, damage, crit}.
+## The shot flies along the exact line and stops at the first creature or wall.
+func fire_preview(to: Vector2i) -> Dictionary:
+	var h := hero()
+	var out := {"ok": false, "reason": "", "land": to, "hit": "", "part": "", "damage": 0, "crit": ""}
+	var w := held_missile(h) if h != null else null
+	if w == null:
+		out["reason"] = "no_missile_weapon"
+	elif w.loaded == "":
+		out["reason"] = "not_loaded"
+	elif not grid.in_bounds(to) or TileGrid.distance(h.pos, to) > w.range:
+		out["reason"] = "out_of_missile_range"
+	elif not grid.can_see(h.pos, to):
+		out["reason"] = "no_clear_shot"
+	if out["reason"] != "":
+		return out
+	out["ok"] = true
+	out["land"] = landing(h.pos, to)
+	for eid in at(out["land"]):
+		var victim: Entity = entities[eid]
+		if victim != h and victim.has_part("Anatomy") and _alive(victim):
+			var powers := h.get_part("SystemPowers") as SystemPowers
+			var p := Combat.missile_preview(self, h, w, victim, "torso", powers.peek_bonus(eid) if powers != null else 0)
+			out["hit"] = eid
+			out["part"] = p["part"]
+			out["damage"] = p["damage"]
+			out["crit"] = p["crit"]
+			break
+	return out
+
+
+func _fire(h: Entity, shot: Dictionary) -> void:
+	var w := held_missile(h)
+	var ammo: Entity = entities[w.loaded]
+	w.loaded = ""
+	ammo.pos = shot["land"]
+	var hit := str(shot["hit"])
+	var result := {"part": "", "pens": 0, "damage": 0}
+	if hit != "":
+		result = Combat.missile_strike(self, h, w, entities[hit], "torso", _bonus(h, hit))
+	deeds.record("hero_shot", turn(), {"actor": hero_id, "target": hit, "at": str(shot["land"]), "item": ammo.blueprint, "part": result["part"], "pens": result["pens"], "damage": result["damage"], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	_noise(shot["land"])
+
+
 ## A noise draws sound hunters to its tile; a noise where the hero stands calls them back.
 func _noise(p: Vector2i) -> void:
 	var hunters := PackedStringArray()
@@ -349,7 +623,14 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 	var anatomy := victim.get_part("Anatomy") as Anatomy
 	var brain := victim.get_part("Brain") as Brain
 	if brain != null and attacker != null and attacker != victim:
-		brain.feelings[attacker.id] = -100
+		if brain.leader() == attacker.id:
+			brain.clear_goals()  # strike the one you follow and you stop following them
+		var provoked := Factions.hostile(self, victim, attacker)
+		var until := now + Brain.OPINION_DAYS * TURNS_PER_DAY * TICKS_PER_TURN
+		brain.add_opinion(attacker.id, -100, "you hurt them" if attacker.id == hero_id else "%s hurt them" % name_of(attacker.id), until)
+		_learn_of(brain, attacker)
+		if attacker.id == hero_id and not provoked:
+			_unprovoked(victim, until)
 	var powers := victim.get_part("SystemPowers") as SystemPowers
 	if powers != null and attacker != victim:
 		amount = powers.absorb(amount)
@@ -362,6 +643,22 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 	anatomy.body.take_damage(part, amount)
 	if was_alive and anatomy.body.is_dead():
 		_on_killed(victim, attacker)
+
+
+## You struck someone who meant you no harm. Others of their faction who see them sour on
+## you, and, if they have standing with you, it drops (they tell the rest).
+func _unprovoked(victim: Entity, until: int) -> void:
+	var faction := Factions.faction_of(self, victim)
+	if faction == "" or not Factions.REPUTATION_FACTIONS.has(faction):
+		return
+	for eid in actors():
+		var other: Entity = entities[eid]
+		if other == victim or eid == hero_id or Factions.faction_of(self, other) != faction:
+			continue
+		if TileGrid.distance(other.pos, victim.pos) <= SIGHT_RADIUS and grid.can_see(other.pos, victim.pos):
+			(other.get_part("Brain") as Brain).add_opinion(hero_id, Factions.WITNESS_OPINION, "you attacked %s" % name_of(victim.id), until)
+	if hero_data != null:
+		hero_data.change_reputation(faction, -Factions.STRIKE_COST, "you struck %s" % name_of(victim.id))
 
 
 func intent_of(eid: String) -> Dictionary:
@@ -383,6 +680,8 @@ func describe_intent(eid: String) -> String:
 		"move":
 			if bool(it.get("lured", false)):
 				return "Moves toward the noise."
+			if str(it.get("goal_kind", "")) == "follow":
+				return "Following %s." % ("you" if str(it["target"]) == hero_id else name_of(str(it["target"])))
 			if it.has("activity"):
 				return "On the way: %s." % it["activity"]
 			var target := str(it.get("target", ""))
@@ -392,6 +691,8 @@ func describe_intent(eid: String) -> String:
 		"flee":
 			return "Flees toward home."
 		"wait":
+			if str(it.get("goal_kind", "")) == "follow":
+				return "Following %s." % ("you" if str(it["target"]) == hero_id else name_of(str(it["target"])))
 			if bool(it.get("blocked", false)):
 				return "Waits: the way is blocked."
 			if it.has("activity"):
@@ -417,6 +718,8 @@ func plan_all() -> void:
 
 ## Runs everyone due before the hero: each does its shown intent, then shows the next.
 func advance() -> void:
+	Trade.restock(self)
+	_turn_tick()
 	var guard := 0
 	while guard < 10000:
 		guard += 1
@@ -426,6 +729,10 @@ func advance() -> void:
 		if next_id == "":
 			return
 		now = maxi(now, int(next_at[next_id]))
+		_turn_tick()
+		_tick_effects(entities[next_id])
+		if not _alive(entities[next_id]):
+			continue
 		if next_id == hero_id:
 			var powers := hero().get_part("SystemPowers") as SystemPowers
 			if powers != null:
@@ -433,9 +740,30 @@ func advance() -> void:
 			_show_attacks()
 			return
 		var e: Entity = entities[next_id]
-		next_at[next_id] = int(next_at[next_id]) + _execute(e)
+		next_at[next_id] = int(next_at[next_id]) + execute(e)
 		if _alive(e):
 			_plan(e)
+
+
+## When the clock passes into a new turn, one turn_tick {zone, turn, turns} goes to every
+## entity with a part that wants it (a hook for Q6's burning, drying and decay).
+func _turn_tick() -> void:
+	var t := turn()
+	if ticked_turn < 0 or t < ticked_turn:
+		ticked_turn = t
+		return
+	if t == ticked_turn:
+		return
+	var passed := t - ticked_turn
+	ticked_turn = t
+	for eid: String in entities.keys():
+		var e: Entity = entities.get(eid)
+		if e == null:
+			continue
+		for p in e.parts:
+			if p.wants(&"turn_tick"):
+				e.fire(GameEvent.new(&"turn_tick", {"zone": self, "turn": t, "turns": passed}))
+				break
 
 
 ## The hero's turn has come: every attack now on show may land when its turn comes.
@@ -449,7 +777,35 @@ func _show_attacks() -> void:
 ## Does the creature's shown intent. Returns the ticks it took. An attack planned since the
 ## hero last acted has not been seen yet, so it does not land: the creature closes in or
 ## squares up instead, and the attack lands next time.
-func _execute(e: Entity) -> int:
+func execute(e: Entity) -> int:
+	var cost := _act_out(e)
+	return _dazed_cost(e, cost)
+
+
+## A dazed creature's action takes twice as long; then the daze is gone. Never a lost turn.
+func _dazed_cost(e: Entity, cost: int) -> int:
+	var fx := e.get_part("Effects") as Effects
+	if fx != null and fx.has("dazed"):
+		fx.remove("dazed")
+		return cost * 2
+	return cost
+
+
+## Effects tick once at the start of each of the creature's turns: bleeding hurts its part.
+func _tick_effects(e: Entity) -> void:
+	var fx := e.get_part("Effects") as Effects
+	if fx == null or fx.ticked_at == int(next_at[e.id]):
+		return
+	fx.ticked_at = int(next_at[e.id])
+	for effect: Dictionary in fx.list.duplicate():
+		if str(effect["kind"]) != "bleeding" or not _alive(e):
+			continue
+		effect["turns"] = int(effect["turns"]) - 1
+		hurt(e, str(effect["part"]), 1, entities.get(str(effect.get("by", ""))))
+	fx.list = fx.list.filter(func(effect: Dictionary) -> bool: return str(effect["kind"]) != "bleeding" or int(effect["turns"]) > 0)
+
+
+func _act_out(e: Entity) -> int:
 	var brain := e.get_part("Brain") as Brain
 	var it: Dictionary = brain.intent if brain != null else {}
 	if it.has("ready") and not bool(it["ready"]):
@@ -489,42 +845,155 @@ func _execute(e: Entity) -> int:
 	return delay(e, ACTION_COST)
 
 
-## Shows this creature's next action, in this order: go to a noise (sound hunters); run
-## from a feared faction; strike the nearest hostile beside it, or go to it; run from a
-## threat ("flees"); follow the schedule; wait.
+## Shows this creature's next action: Caves of Qud's goal stack. What it senses rebuilds the
+## goals it reacts with (investigate a noise, flee what it fears, kill what it hates, flee a
+## threat) on top of its standing goals (hunt, follow, stay, guard, wander); the top goal's next
+## step is the shown intent. With no goal it follows its schedule, or waits.
 func _plan(e: Entity) -> void:
 	var brain := e.get_part("Brain") as Brain
 	if brain == null:
 		return
-	if brain.has_tag("hunts_sound") and lure != NO_LURE:
-		brain.intent = {"kind": "move", "target": "", "goal": lure, "lured": true, "step": _next_step(e, lure)}
-		return
+	_perceive(e, brain)
+	brain.intent = _goal_intent(e, brain)
+	if brain.intent.is_empty():
+		brain.intent = _scheduled(e)
+
+
+## Goals rebuilt every plan from what it senses, lowest first.
+const REACTIVE_GOALS: PackedStringArray = ["flee", "kill", "investigate"]
+## Turns a creature keeps looking where it last saw a target it lost (Qud's MoveTo after Kill).
+const HUNT_TURNS := 5
+
+
+func _perceive(e: Entity, brain: Brain) -> void:
+	var old_kill: Dictionary = {}
+	var standing: Array = []
+	for g: Dictionary in brain.goals:
+		if str(g["kind"]) == "kill":
+			old_kill = g
+		elif not REACTIVE_GOALS.has(str(g["kind"])):
+			standing.append(g)
+	var target := _nearest_hostile(e)
+	if target != null:
+		standing = standing.filter(func(g: Dictionary) -> bool: return str(g["kind"]) != "hunt")
+	elif not old_kill.is_empty():
+		var lost: Entity = entities.get(str(old_kill["target"]))
+		if lost != null and _alive(lost) and old_kill.has("last_seen"):
+			standing = standing.filter(func(g: Dictionary) -> bool: return str(g["kind"]) != "hunt")
+			standing.append({"kind": "hunt", "target": lost.id, "to": old_kill["last_seen"], "until": turn() + HUNT_TURNS})
+	var reactive: Array = []
+	if target == null and brain.has_tag("flees"):
+		var threat := _nearest_threat(e)
+		if threat != null:
+			reactive.append({"kind": "flee", "from": threat.id})
+	if target != null:
+		reactive.append({"kind": "kill", "target": target.id, "last_seen": target.pos})
 	var feared := _nearest_threat(e, brain.fears) if not brain.fears.is_empty() else null
 	if feared != null:
-		brain.intent = {"kind": "flee", "from": feared.id, "step": _flee_step(e, feared)}
-		return
-	var target := _nearest_hostile(e)
-	if target == null:
-		var threat := _nearest_threat(e) if brain.has_tag("flees") else null
-		if threat != null:
-			brain.intent = {"kind": "flee", "from": threat.id, "step": _flee_step(e, threat)}
-		else:
-			brain.intent = _scheduled(e)
-		return
+		reactive.append({"kind": "flee", "from": feared.id})
+	if brain.has_tag("hunts_sound") and lure != NO_LURE:
+		reactive.append({"kind": "investigate", "at": lure})
+	brain.goals = standing + reactive
+
+
+## The top goal's next step, popping goals that are done. Returns {} when no goal is left.
+func _goal_intent(e: Entity, brain: Brain) -> Dictionary:
+	while not brain.goals.is_empty():
+		var goal := brain.top_goal()
+		var shown := _goal_step(e, brain, goal)
+		if not shown.is_empty():
+			return shown
+		brain.goals.pop_back()
+	return {}
+
+
+## One goal's next step, or {} when the goal is done or can't go on.
+func _goal_step(e: Entity, brain: Brain, goal: Dictionary) -> Dictionary:
+	match str(goal["kind"]):
+		"investigate":
+			return {"kind": "move", "target": "", "goal": lure, "lured": true, "step": _next_step(e, lure)}
+		"flee":
+			var threat: Entity = entities.get(str(goal["from"]))
+			if threat == null:
+				return {}
+			return {"kind": "flee", "from": threat.id, "step": _flee_step(e, threat)}
+		"kill":
+			var target: Entity = entities.get(str(goal["target"]))
+			if target == null or not _alive(target):
+				return {}
+			return _attack_intent(e, brain, target)
+		"hunt":
+			var to: Vector2i = goal["to"]
+			if turn() > int(goal["until"]) or e.pos == to:
+				return {}
+			var step := _next_step(e, to)
+			if step == e.pos or blocker(step) != "":
+				return {}
+			return {"kind": "move", "target": str(goal["target"]), "goal": to, "lured": false, "step": step, "goal_kind": "hunt"}
+		"follow":
+			var leader_id := str(goal["leader"])
+			var leader: Entity = entities.get(leader_id)
+			if fallen.has(leader_id) or (leader != null and not _alive(leader)):
+				return {}
+			if leader == null:  # gone to another zone: the order stands until they return
+				return {"kind": "wait", "target": leader_id, "goal_kind": "follow"}
+			var shown := {"kind": "wait", "target": leader.id, "goal_kind": "follow"}
+			if TileGrid.distance(e.pos, leader.pos) > 2:
+				var step := _next_step(e, leader.pos)
+				if step != e.pos and blocker(step) == "":
+					shown = {"kind": "move", "target": leader.id, "goal": leader.pos, "lured": false, "step": step, "goal_kind": "follow"}
+			return shown
+		"stay":
+			return _go_and_wait(e, goal["at"], "waiting here", "stay")
+		"guard":
+			var at: Vector2i = goal["at"]
+			if TileGrid.distance(e.pos, at) <= int(goal.get("radius", 0)):
+				return {"kind": "wait", "activity": "guarding this place", "goal_kind": "guard"}
+			return _go_and_wait(e, at, "guarding this place", "guard")
+		"wander":
+			return _wander_step(e, goal["at"], int(goal.get("radius", 3)))
+	return {}
+
+
+## Walk to `at` and wait there, showing `activity` either way.
+func _go_and_wait(e: Entity, at: Vector2i, activity: String, kind: String) -> Dictionary:
+	if e.pos == at:
+		return {"kind": "wait", "activity": activity, "goal_kind": kind}
+	var step := _next_step(e, at)
+	if step == e.pos or blocker(step) != "":
+		return {"kind": "wait", "blocked": true, "activity": activity, "goal_kind": kind}
+	return {"kind": "move", "target": "", "goal": at, "lured": false, "step": step, "activity": activity, "goal_kind": kind}
+
+
+## Qud's Wander, made deterministic: the open neighbours within `radius` of `at`, in N, E, S, W
+## order, and the turn number picks one.
+func _wander_step(e: Entity, at: Vector2i, radius: int) -> Dictionary:
+	var options: Array[Vector2i] = []
+	var barred := _barred_to(e)
+	for d in TileGrid.NEIGHBOURS:
+		var p: Vector2i = e.pos + d
+		if grid.can_step(e.pos, p) and blocker(p) == "" and not barred.has(p) and TileGrid.distance(p, at) <= radius:
+			options.append(p)
+	if options.is_empty():
+		return {"kind": "wait", "activity": "wandering", "goal_kind": "wander"}
+	return {"kind": "move", "target": "", "goal": at, "lured": false, "step": options[turn() % options.size()], "activity": "wandering", "goal_kind": "wander"}
+
+
+## Strike the target if beside it, shoot if it is a thrower in range, else close in.
+func _attack_intent(e: Entity, brain: Brain, target: Entity) -> Dictionary:
 	if brain.has_tag("ranged") and not TileGrid.is_adjacent(e.pos, target.pos) and TileGrid.distance(e.pos, target.pos) <= THROW_RANGE:
-		var shot := Combat.preview(e, target, "torso")
-		brain.intent = {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"], "ready": false}
-	elif TileGrid.is_adjacent(e.pos, target.pos):
+		var shot := Combat.preview(e, target, "torso", 0, self)
+		return {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"], "ready": false}
+	if TileGrid.is_adjacent(e.pos, target.pos):
 		var part := "torso"
 		if not brain.aim_parts.is_empty():
 			part = brain.aim_parts[brain.attacks_made % brain.aim_parts.size()]
 			var aimed := (target.get_part("Anatomy") as Anatomy).body.part(part)
 			if aimed == null or aimed.is_crippled():
 				part = "torso"
-		var blow := Combat.preview(e, target, part)
-		brain.intent = {"kind": "melee", "target": target.id, "part": blow["part"], "damage": blow["damage"], "ready": false}
-	else:
-		brain.intent = {"kind": "move", "target": target.id, "goal": target.pos, "lured": false, "step": _next_step(e, target.pos)}
+		var blow := Combat.preview(e, target, part, 0, self)
+		return {"kind": "melee", "target": target.id, "part": blow["part"], "damage": blow["damage"], "ready": false}
+	return {"kind": "move", "target": target.id, "goal": target.pos, "lured": false, "step": _next_step(e, target.pos)}
 
 
 ## With nothing hostile in sight: go where the schedule says, or wait there.
@@ -555,9 +1024,10 @@ func _flee_step(e: Entity, threat: Entity) -> Vector2i:
 			return step
 	var best := e.pos
 	var best_d := TileGrid.distance(e.pos, threat.pos)
+	var barred := _barred_to(e)
 	for d in TileGrid.NEIGHBOURS:
 		var p: Vector2i = e.pos + d
-		if grid.can_step(e.pos, p) and blocker(p) == "" and TileGrid.distance(p, threat.pos) > best_d:
+		if grid.can_step(e.pos, p) and blocker(p) == "" and not barred.has(p) and TileGrid.distance(p, threat.pos) > best_d:
 			best = p
 			best_d = TileGrid.distance(p, threat.pos)
 	return best
@@ -568,6 +1038,11 @@ func _replan_harmless() -> void:
 	for eid in actors():
 		if eid != hero_id and not ["melee", "ranged"].has(str(intent_of(eid).get("kind", ""))):
 			_plan(entities[eid])
+
+
+## True when something that would attack e is in its sight.
+func threat_in_sight(e: Entity) -> bool:
+	return _nearest_threat(e) != null
 
 
 ## The nearest actor in sight that e would attack: by distance, then insertion order.
@@ -582,9 +1057,11 @@ func _nearest_threat(e: Entity, factions: PackedStringArray = []) -> Entity:
 
 func _nearest(e: Entity, threats: bool, factions: PackedStringArray = []) -> Entity:
 	var best: Entity = null
+	var brain := e.get_part("Brain") as Brain
+	var reach := brain.sight if brain != null and brain.sight > 0 else SIGHT_RADIUS
 	for eid in actors():
 		var other: Entity = entities[eid]
-		if other == e or TileGrid.distance(e.pos, other.pos) > SIGHT_RADIUS or not grid.can_see(e.pos, other.pos):
+		if other == e or TileGrid.distance(e.pos, other.pos) > reach or not grid.can_see(e.pos, other.pos):
 			continue
 		if not factions.is_empty() and not factions.has(Factions.faction_of(self, other)):
 			continue
@@ -596,7 +1073,7 @@ func _nearest(e: Entity, threats: bool, factions: PackedStringArray = []) -> Ent
 
 
 func _next_step(e: Entity, goal: Vector2i) -> Vector2i:
-	var occupied := {}
+	var occupied := _barred_to(e)
 	for eid: String in entities:
 		var other: Entity = entities[eid]
 		if other != e and blocker(other.pos) != "":
@@ -620,6 +1097,12 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
 	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
 	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
+	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "zone": id, "turn": turn()}
+	var faction := Factions.faction_of(self, victim)
+	if credit == DeedLog.CREDIT_PLAYER:
+		Rite.on_killed_by_hero(self, hero_data, victim.id)
+	if credit == DeedLog.CREDIT_PLAYER and hero_data != null and Factions.REPUTATION_FACTIONS.has(faction):
+		hero_data.change_reputation(faction, -Factions.KILL_COST, "you killed %s" % name_of(victim.id))
 	var brain := victim.get_part("Brain") as Brain
 	if credit == DeedLog.CREDIT_PLAYER and hero_data != null and brain != null:
 		hero_data.gain_xp(hero_data.kill_xp(brain.level), db)
@@ -630,6 +1113,95 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 		if entities.has(item_id):
 			(entities[item_id] as Entity).pos = victim.pos
 	inv.items = PackedStringArray()
+
+
+## Takes an entity out of the zone with everything it carries (its items first-in order),
+## for moving it to another zone. Returns [entity, carried items...]; empty if absent.
+func remove_entity(eid: String) -> Array[Entity]:
+	var out: Array[Entity] = []
+	var e: Entity = entities.get(eid)
+	if e == null:
+		return out
+	out.append(e)
+	var inv := e.get_part("Inventory") as Inventory
+	if inv != null:
+		for item_id in inv.items:
+			if entities.has(item_id):
+				out.append_array(remove_entity(item_id))
+	var missile := e.get_part("MissileWeapon") as MissileWeapon
+	if missile != null and missile.loaded != "" and entities.has(missile.loaded):
+		out.append_array(remove_entity(missile.loaded))  # the round in a loaded sling goes too
+	entities.erase(eid)
+	next_at.erase(eid)
+	arrival.erase(eid)
+	if eid == hero_id:
+		hero_id = ""
+	return out
+
+
+## Brings entities from another zone in: the first stands on the free tile nearest `at`,
+## the rest are what it carries. The first becomes the hero when `as_hero`. Acts at `now`.
+func bring_in(moving: Array[Entity], at: Vector2i, as_hero := false) -> bool:
+	if moving.is_empty():
+		return false
+	var e := moving[0]
+	e.pos = CARRIED
+	var spot := place_near(e, at)
+	if spot == NO_LURE:
+		return false
+	e.pos = spot
+	for m in moving:
+		entities[m.id] = m
+		arrival[m.id] = _arrivals
+		_arrivals += 1
+	if as_hero:
+		hero_id = e.id
+	if _is_actor(e):
+		next_at[e.id] = now
+	return true
+
+
+## The free walkable tile nearest `at` (by distance, then row, then column) that no solid
+## thing other than `e` holds, or (-1, -1) if there is none. Things that are not solid
+## (a boat, a rock) can share a tile, so only the terrain matters for them.
+func place_near(e: Entity, at: Vector2i) -> Vector2i:
+	var physics := e.get_part("Physics") as Physics
+	var shares := physics != null and not physics.solid and not e.has_part("Anatomy")
+	var reach := maxi(grid.width, grid.height)
+	for r in reach + 1:
+		for y in range(at.y - r, at.y + r + 1):
+			for x in range(at.x - r, at.x + r + 1):
+				var p := Vector2i(x, y)
+				if TileGrid.distance(p, at) != r or not grid.in_bounds(p) or grid.blocks_move(p):
+					continue
+				var b := blocker(p)
+				if shares or b == "" or b == e.id:
+					return p
+	return NO_LURE
+
+
+## A frozen zone wakes at `to_ticks`. Nothing fought while it slept: the living with a
+## schedule stand where it puts them now (the nearest free tile if theirs is taken),
+## everyone acts from now, old noises are forgotten, and intents are shown afresh.
+func catch_up(to_ticks: int) -> void:
+	now = maxi(now, to_ticks)
+	lure = NO_LURE
+	for eid in actors():
+		if eid == hero_id:
+			continue
+		next_at[eid] = now
+		var e: Entity = entities[eid]
+		var schedule := e.get_part("Schedule") as Schedule
+		if schedule == null:
+			continue
+		var entry := schedule.entry_at(minute_of_day())
+		if entry.is_empty() or e.pos == entry["at"]:
+			continue
+		var was := e.pos
+		e.pos = CARRIED
+		var spot := place_near(e, entry["at"])
+		e.pos = spot if spot != NO_LURE else was
+	plan_all()
 
 
 ## After loading: the Hero behind hero_id gets kill experience again, and the hero entity
@@ -655,7 +1227,9 @@ func to_dict() -> Dictionary:
 		"arrival": arrival.duplicate(),
 		"arrivals": _arrivals,
 		"lure": [lure.x, lure.y],
+		"ticked_turn": ticked_turn,
 		"deeds": deeds.to_dict(),
+		"fallen": fallen.duplicate(true),
 	}
 
 
@@ -674,9 +1248,12 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 	for key: String in d.get("arrival", {}):
 		z.arrival[key] = int(d["arrival"][key])
 	z._arrivals = int(d.get("arrivals", z.arrival.size()))
+	z.ticked_turn = int(d.get("ticked_turn", -1))
 	var l: Array = d.get("lure", [-1, -1])
 	z.lure = Vector2i(int(l[0]), int(l[1]))
 	z.deeds = DeedLog.from_dict(d.get("deeds", {}))
+	for eid: String in d.get("fallen", {}):
+		z.fallen[eid] = JsonUtil.decode(d["fallen"][eid])
 	return z
 
 

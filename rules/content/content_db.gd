@@ -6,11 +6,15 @@ extends RefCounted
 const CREATION_DIR := "res://content/creation"
 const CLASSES_DIR := "res://content/classes"
 const BLUEPRINTS_DIR := "res://content/blueprints"
+const CONVERSATIONS_DIR := "res://content/conversations"
+const QUESTS_DIR := "res://content/quests"
 const SKILLS: PackedStringArray = ["melee", "throwing", "first_aid", "mechanics"]
 
 var options: Dictionary = {}  # id -> CreationOption
 var classes: Dictionary = {}  # id -> ClassDef
 var blueprints := Blueprints.new()
+var conversations: Dictionary = {}  # id -> ConversationDef
+var quests: Dictionary = {}  # id -> QuestDef
 var errors: PackedStringArray = []
 
 
@@ -19,7 +23,77 @@ static func load_default() -> ContentDB:
 	db.load_options(CREATION_DIR)
 	db.load_classes(CLASSES_DIR)
 	db.blueprints.load_dir(BLUEPRINTS_DIR)
+	for def: Resource in _load_resources(QUESTS_DIR):
+		if def is QuestDef:
+			db.add_quest(def)
+	for def: Resource in _load_resources(CONVERSATIONS_DIR):
+		if def is ConversationDef:
+			db.add_conversation(def)
+			db.errors.append_array(db.validate_conversation(def))
 	return db
+
+
+static func _load_resources(dir_path: String) -> Array:
+	var out: Array = []
+	var files := DirAccess.get_files_at(dir_path)
+	files.sort()
+	for file_name in files:
+		var clean := file_name.trim_suffix(".remap")
+		if clean.ends_with(".tres"):
+			out.append(load("%s/%s" % [dir_path, clean]))
+	return out
+
+
+func add_quest(def: QuestDef) -> void:
+	if quests.has(def.id):
+		errors.append("duplicate quest id: %s" % def.id)
+		return
+	quests[def.id] = def
+
+
+func add_conversation(def: ConversationDef) -> void:
+	if conversations.has(def.id):
+		errors.append("duplicate conversation id: %s" % def.id)
+		return
+	conversations[def.id] = def
+
+
+## Problems with a conversation: unknown nodes, conditions, actions, quests or items.
+func validate_conversation(def: ConversationDef) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not def.nodes.has("start"):
+		out.append("%s: no start node" % def.id)
+	for node_id: String in def.nodes:
+		var node: Dictionary = def.nodes[node_id]
+		var checks: Array = []
+		for v: Dictionary in node.get("variants", []):
+			checks.append_array(v.get("if", []))
+		for c: Dictionary in node.get("choices", []):
+			var goto := str(c.get("goto", "start"))
+			if goto != "end" and not def.nodes.has(goto):
+				out.append("%s/%s/%s: no node %s" % [def.id, node_id, c.get("id", "?"), goto])
+			checks.append_array(c.get("if", []))
+			for action: Dictionary in c.get("do", []):
+				out.append_array(_check_term(def.id, node_id, action, Talk.ACTIONS))
+		for cond: Dictionary in checks:
+			out.append_array(_check_term(def.id, node_id, cond, Talk.CONDITIONS))
+	return out
+
+
+func _check_term(conv: String, node_id: String, term: Dictionary, known: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for key: String in term:
+		if not known.has(key):
+			out.append("%s/%s: unknown %s" % [conv, node_id, key])
+			continue
+		var value: Variant = term[key]
+		if key.contains("quest"):
+			var quest_id := str(value[0]) if value is Array else str(value)
+			if not quests.has(quest_id):
+				out.append("%s/%s: unknown quest %s" % [conv, node_id, quest_id])
+		if key in ["give_item", "take_item", "has_item"] and not blueprints.defs.has(str(value)):
+			out.append("%s/%s: unknown item %s" % [conv, node_id, value])
+	return out
 
 
 func load_classes(dir_path: String) -> void:

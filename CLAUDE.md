@@ -15,6 +15,10 @@ determination and some luck make the difference. All characters are invented.
 Functionally the game should be very close to Caves of Qud, almost a mod overhaul (Ruairi
 2026-12-20): copy Qud's systems unless a deliberate difference applies (no dice, shown intents,
 hand-built zones, per-part wounds, LitRPG growth, gentle first hour, HD-2D look, failing technology).
+Qud baseline rule (Ruairi 2026-12-20 11:19): the game starts out as a clone of Caves of Qud. It differs
+only in its world, its isometric view, the added features and the goals stated here. Keep
+docs/design/qud-parity.md current: every Qud system is In, Partly, Not yet or Different on purpose.
+Tell Ruairi whenever you are deciding whether to add, drop or change a Qud feature.
 The story is optional; no planned fights beyond the introduction; no railroading. Combustion,
 electricity and explosions barely work since the System arrived; magic and classes carry people.
 Islanders follow you only if you ask; party combat is not a focus. The art direction is NOT Qud's:
@@ -62,13 +66,14 @@ Deckbuilding, party combat as a focus (one main character; followers only when t
 2026-12-20), planned fights or a railroaded story beyond the introduction, node-map ladders, procedural level
 layouts (hand-built sites for now), side or top-down views (isometric 2.5D, Ruairi 2026-12-20),
 real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20),
-regular raids on the hub (a possible future goal, Ruairi 2026-12-20), multiplayer,
+regular raids on the hub (a possible future goal, Ruairi 2026-12-20), getting lost on the world map
+(out of scope, Ruairi 2026-12-20 17:29), multiplayer,
 monetisation, percentage-bonus progression. Heir/succession UI is postponed: reserve data fields only.
 
 ## Where things are
 - docs/STATE.md        current milestone, last verified checkpoint, next action (read every session; keep < 60 lines)
 - docs/design/         milestones.md, progression.md, tactics.md, hub.md, art-direction.md, bloodlines.md,
-                       plugins.md
+                       plugins.md, qud-parity.md (which Qud systems are in, partly in, not yet, or different)
 - docs/superpowers/specs/  milestone designs (Q3: 2026-12-20-island-hub-design.md)
 - Full pre-production pitch: Ruairi's "RPG pre-production direction" doc (ask Ruairi for access)
 - docs/decisions.md    one line per decision: date, decision, reason, evidence path

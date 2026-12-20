@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cellar_hatch"
+inherits = "base_object"
+abstract = false
+display_name = "Cellar hatch"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "cellar_hatch", "name": "Cellar hatch"}}, {"type": "Description", "params": {"text": "A trapdoor under the rubbish of a shop floor, its ring rusted shut. Examine it to see what someone hid below."}}, {"type": "Physics", "params": {"weight": 300}}, {"type": "Secret", "params": {"note": "Under the hatch, someone stacked tins, rope and lamp oil in the first week, then never came back for them. Whoever it was expected the shops to stay shut."}}])

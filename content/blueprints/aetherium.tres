@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "aetherium"
+inherits = "base_item"
+abstract = false
+display_name = "Aetherium"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "aetherium", "name": "Aetherium"}}, {"type": "Description", "params": {"text": "Small green-gold crystals that came with the System. People trade with them now that banks and cards are dead."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Stack", "params": {"count": 1}}, {"type": "Commerce", "params": {"value": 1}}])

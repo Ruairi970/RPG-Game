@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "arrow"
+inherits = "base_item"
+abstract = false
+display_name = "Arrow"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Arrow"}}, {"type": "Description", "params": {"text": "A fletched arrow. It can be picked up again after a shot."}}, {"type": "Physics", "params": {"weight": 1, "throw_damage": 1}}, {"type": "Commerce", "params": {"value": 1}}])

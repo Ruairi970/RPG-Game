@@ -1,14 +1,24 @@
 extends GdUnitTestSuite
 ## The isometric screen explains itself (pillar 5) and drives the zone's rules without
-## changing them. Default zone: Church Bay at 08:00.
+## changing them. A new game starts at Ballycastle harbour; these tests start in Church Bay at
+## 08:00, where the Q3 cast lives.
 
 const SCENE := "res://scenes/iso_zone.tscn"
 
 
-func _view() -> Node:
+func _view(zone_id := "church_bay", minute := 480) -> Node:
 	var view: Node = auto_free(load(SCENE).instantiate())
 	add_child(view)
+	view.start(zone_id, minute)
 	return view
+
+
+func _beside(view: Node, npc_id: String, offset := Vector2i(-1, 0)) -> Entity:
+	var zone: Zone = view.zone
+	var npc: Entity = zone.entities[npc_id]
+	zone.hero().pos = npc.pos + offset
+	zone.plan_all()
+	return npc
 
 
 func test_every_tile_explains_itself_on_hover() -> void:
@@ -25,8 +35,10 @@ func test_every_tile_explains_itself_on_hover() -> void:
 func test_every_refusal_has_plain_words() -> void:
 	var view := _view()
 	var regex := RegEx.create_from_string('(?:_fail\\(|return |veto\\()"([a-z_]+)"')
-	for path in ["res://rules/world/zone.gd", "res://rules/world/parts/system_powers.gd", "res://rules/world/parts/anatomy.gd"]:
-		for m in regex.search_all(FileAccess.get_file_as_string(path)):
+	var world_regex := RegEx.create_from_string('(?:_refuse\\(|"reason": )"([a-z_]+)"')
+	for path in ["res://rules/world/zone.gd", "res://rules/world/world.gd", "res://rules/world/talk.gd", "res://rules/world/trade.gd", "res://rules/world/parts/system_powers.gd", "res://rules/world/parts/anatomy.gd"]:
+		var plain: bool = path.ends_with("world.gd") or path.ends_with("talk.gd") or path.ends_with("trade.gd")
+		for m in (world_regex if plain else regex).search_all(FileAccess.get_file_as_string(path)):
 			var reason := m.get_string(1)
 			assert_bool(view.REASONS.has(reason)).override_failure_message("%s in %s" % [reason, path]).is_true()
 
@@ -56,8 +68,10 @@ func test_hover_explains_armour_and_hits() -> void:
 	var text: String = view._hover_text()
 	assert_str(text).contains("AV")
 	assert_str(text).contains("hit")
+	# The ram is grazing, not hunting you: your blow would be an unaware crit (Q5).
+	assert_str(text).contains("Crit: they are unaware of you")
 	view.aim_part = "head"
-	assert_str(view._hover_text()).contains("turned aside")
+	assert_str(view._hover_text()).contains("against head AV")
 
 
 func test_hover_names_an_islanders_activity() -> void:
@@ -71,7 +85,7 @@ func test_hover_names_an_islanders_activity() -> void:
 	assert_str(view._status_text()).starts_with("08:00")
 
 
-func test_clicking_someone_friendly_asks_before_striking() -> void:
+func test_clicking_someone_friendly_talks_and_x_strikes() -> void:
 	var view := _view()
 	var zone: Zone = view.zone
 	var cathal: Entity = zone.entities["cathal"]
@@ -79,9 +93,76 @@ func test_clicking_someone_friendly_asks_before_striking() -> void:
 	zone.plan_all()
 	view._click(cathal.pos)
 	assert_int(zone.deeds.of_type("hero_struck").size()).is_equal(0)
-	assert_str(view.log_lines[-1]).contains("again")
+	assert_bool(view.talk_view.is_empty()).is_false()
+	assert_str(str(view.talk_view["speaker"])).is_equal("Cathal")
+	view.talk_view = {}
+	view.mode = "attack"
 	view._click(cathal.pos)
 	assert_int(zone.deeds.of_type("hero_struck").size()).is_equal(1)
+
+
+func test_talk_panel_lists_numbered_choices() -> void:
+	var view := _view()
+	_beside(view, "siobhan")
+	view._click((view.zone.entities["siobhan"] as Entity).pos)
+	view._refresh()
+	assert_bool(view._ui_panel.visible).is_true()
+	var buttons: Array = view._ui_panel_buttons.get_children()
+	assert_int(buttons.size()).is_greater(2)
+	assert_str((buttons[0] as Button).text).starts_with("1. ")
+	assert_str(view._ui_panel_text.text).contains("Siobhán")
+	var trade := -1
+	for i in buttons.size():
+		if (buttons[i] as Button).text.contains("trade"):
+			trade = i
+	assert_int(trade).is_greater_equal(0)
+	view._pick(trade)
+	view._refresh()
+	assert_str(view._ui_panel_text.text).contains("aetherium")
+	var texts := PackedStringArray()
+	for b in view._ui_panel_buttons.get_children():
+		texts.append((b as Button).text)
+	assert_str(" ".join(texts)).contains("Buy Spear for")
+
+
+func test_clicking_beyond_an_edge_crosses() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	zone.hero().pos = Vector2i(0, 1)
+	zone.plan_all()
+	view.hover = Vector2i(-1, -1)  # nowhere (the start value) and corners lead nowhere
+	assert_str(view._hover_text()).starts_with("Point at")
+	view.hover = Vector2i(-4, 1)  # far off the map
+	assert_str(view._hover_text()).starts_with("Point at")
+	view.hover = Vector2i(-1, 1)
+	assert_str(view._hover_text()).contains("Brockley")
+	view._click(Vector2i(-1, 1))
+	assert_str((view.zone as Zone).id).is_equal("brockley")
+	assert_str("\n".join(view.log_lines)).contains("You come to Brockley.")
+
+
+func test_map_panel_lists_known_places_with_turns() -> void:
+	var view := _view()
+	(view.hero as Hero).visited.append("east_light")
+	view.map_open = true
+	view._refresh()
+	assert_bool(view._ui_panel.visible).is_true()
+	assert_str(view._ui_panel_text.text).contains("Church Bay")
+	var button := view._ui_panel_buttons.get_child(0) as Button
+	assert_str(button.text).contains("the East Lighthouse: 60 turns on foot (cliff 60 at the East Lighthouse).")
+	view._pick(0)
+	assert_str((view.zone as Zone).id).is_equal("east_light")
+
+
+func test_hover_lists_feeling_reasons() -> void:
+	var view := _view()
+	var cathal := _beside(view, "cathal")
+	view.mode = "attack"
+	view._click(cathal.pos)
+	view.hover = cathal.pos
+	var text: String = view._hover_text()
+	assert_str(text).contains("feeling")
+	assert_str(text).contains("hurt")
 
 
 func test_a_throw_shows_where_it_lands_and_says_what_happened() -> void:
@@ -96,11 +177,98 @@ func test_a_throw_shows_where_it_lands_and_says_what_happened() -> void:
 
 func test_the_game_saves_and_loads_from_the_screen() -> void:
 	var view := _view()
-	var path := "user://test_view_save.json"
+	var path := "user://test_view_save"
 	view._do({"type": "wait"})
-	var before := JSON.stringify((view.zone as Zone).to_dict())
+	var before := JSON.stringify((view.world as World).to_dict())
 	assert_int(view.save_game(path)).is_equal(OK)
 	view._do({"type": "wait"})
 	assert_bool(view.load_game(path)).is_true()
-	assert_str(JSON.stringify((view.zone as Zone).to_dict())).is_equal(before)
+	assert_str(JSON.stringify((view.world as World).to_dict())).is_equal(before)
+	for f in ["hero.json", "world.json"]:
+		DirAccess.remove_absolute(path + "/" + f)
 	DirAccess.remove_absolute(path)
+
+
+## Review fix I3: a Q3 save (one file at user://game.json) still loads from the screen.
+func test_the_screen_loads_a_q3_save() -> void:
+	var view := _view()
+	var folder := "user://test_no_save_here"
+	view.save_path = folder
+	var legacy := "user://game.json"
+	assert_int(SaveStore.save_game(legacy, view.hero, view.streams, view.zone)).is_equal(OK)
+	view.legacy_save_path = legacy
+	assert_bool(view.load_game(folder)).is_true()
+	assert_str((view.zone as Zone).id).is_equal("church_bay")
+	DirAccess.remove_absolute(legacy)
+
+
+## Q5 Task 10: F readies a missile weapon (and then aims it), L loads it, and hover in fire
+## mode says what the shot would hit before you take it.
+func test_fire_and_reload_from_the_screen() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	# Every survivor starts with a sling and two stones (Q5 kit).
+	var ram: Entity = zone.entities["system_ram"]
+	h.pos = zone.place_near(h, ram.pos + Vector2i(-4, 0))
+	zone.plan_all()
+	view.fire_key()
+	assert_str((zone.entities[(h.get_part("Inventory") as Inventory).wielded] as Entity).blueprint).is_equal("sling")
+	assert_str(view.mode).is_equal("")
+	view.fire_key()  # not loaded yet
+	assert_str("\n".join(view.log_lines)).contains("Can't: it isn't loaded")
+	view.reload_key()
+	assert_str((zone.entities[(zone.held_missile(h) as MissileWeapon).loaded] as Entity).blueprint).is_equal("sling_stone")
+	view.fire_key()
+	assert_str(view.mode).is_equal("fire")
+	view.hover = ram.pos
+	assert_str(view._hover_text()).contains("Your sling stone would hit")
+	view._click(ram.pos)
+	assert_str(view.mode).is_equal("")
+	assert_str((zone.held_missile(h) as MissileWeapon).loaded).is_equal("")
+
+
+## Q5: the log says in words what the new rules did: finds, shots, crits, severing, secrets.
+func test_log_reports_q5_deeds() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	zone.hero().pos = Vector2i(29, 14)
+	zone.plan_all()
+	view._do({"type": "search"})
+	assert_str("\n".join(view.log_lines)).contains("You find a hatchet.")
+	_beside(view, "siobhan")
+	view._open_talk("siobhan")
+	view._choose("base_rite")
+	view._choose("rite_buy_secret")
+	assert_str("\n".join(view.log_lines)).contains("Secret: Siobhán keeps a cache of tools")
+	var ram: Entity = zone.entities["system_ram"]
+	zone.deeds.record("crit", zone.turn(), {"actor": zone.hero_id, "target": "system_ram", "why": "unaware", "rider": "cleave", "part": "leg_fl", "credit": "player"})
+	zone.deeds.record("severed", zone.turn(), {"actor": zone.hero_id, "target": "system_ram", "part": "leg_fl", "credit": "player"})
+	zone.deeds.record("hero_shot", zone.turn(), {"actor": zone.hero_id, "target": "system_ram", "at": str(ram.pos), "item": "sling_stone", "part": "torso", "pens": 1, "damage": 2, "credit": "player", "intent": "deliberate"})
+	view._report(zone, zone.deeds.entries.size() - 3)
+	var log := "\n".join(view.log_lines)
+	assert_str(log).contains("Crit! System ram didn't see you coming; the blow cleaves armour.")
+	assert_str(log).contains("System ram's front left leg comes off.")
+	assert_str(log).contains("Your sling stone hits System ram in the torso for 2.")
+
+
+## Review fix I2: hover names a creature's effects and the limbs it has lost.
+func test_hover_shows_effects_and_lost_limbs() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	var ram: Entity = zone.entities["system_ram"]
+	Effects.of(ram).add({"kind": "bleeding", "part": "torso", "turns": 3, "by": zone.hero_id})
+	Effects.of(ram).add({"kind": "dazed"})
+	(ram.get_part("Anatomy") as Anatomy).body.sever("leg_fl")
+	view.hover = ram.pos
+	var text: String = view._hover_text()
+	assert_str(text).contains("Bleeding from the torso (3 turns).")
+	assert_str(text).contains("Dazed: the next action takes twice as long.")
+	assert_str(text).contains("Lost: front left leg")
+
+
+## Review fix I3: a shot out of range or without a clear line says so in a shot's words.
+func test_shot_refusals_have_their_own_words() -> void:
+	var view := _view()
+	assert_str(str(view.REASONS["out_of_missile_range"])).contains("range")
+	assert_str(str(view.REASONS["no_clear_shot"])).contains("shot")

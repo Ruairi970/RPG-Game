@@ -1,14 +1,18 @@
 extends Node3D
-## The isometric view of one zone, HD-2D style: block tiles in a lit 3D world, pixel
-## billboards, depth of field and glow. Reads a Zone and forwards input only.
+## The isometric view of the world, HD-2D style: block tiles in a lit 3D world, pixel
+## billboards, depth of field and glow. Reads the World's active zone and forwards input only.
 ##
-## Mouse: left-click a tile beside you to step there, a creature beside you to strike it,
-## your own tile or one beside you to pick up what lies there.
-## Keys: 1-6 aim at a part of the creature under the pointer, R throw a rock, N throw a
-## noisemaker, A use your archetype action (Mark, Hold or Salvage), Space wait, Esc cancel,
-## F5 save, F9 load. Striking someone who isn't hostile asks for a second click.
+## Mouse: left-click a tile beside you to step there (off an open edge to walk to the next
+## place), a creature beside you to strike it, a person beside you to talk, your own tile or
+## one beside you to pick up what lies there, the currach beside you to row across the Sound,
+## a carved stone beside you to examine it, and the heart you stand on to claim it.
+## Keys: 1-6 aim at a part of the creature under the pointer (1-9 pick a choice while talking),
+## R throw a rock, N throw a noisemaker, A use your archetype action (Mark, Hold or Salvage),
+## X strike someone who isn't hostile, W wield or put away your best weapon, F take up and
+## aim a sling or bow, L load it, M the world map,
+## S search, Space wait, Esc cancel, F5 save, F9 load.
 ## Dev flags after "--": --zone=<id> (alias --site=) --minute=<0-1439> --archetype=<id>
-## --origin=<id> --actions=<step:x,y;strike:id;wait:30;...> --shot=path.png (save and quit).
+## --origin=<id> --actions=<step:x,y;strike:id;wait:30;talk:id;choose:id;...> --shot=path.png
 
 const TILE_TOP := 0.2
 const WALL_H := 1.4
@@ -36,24 +40,57 @@ const REASONS := {
 	"not_carried": "you aren't carrying one",
 	"out_of_range": "that's more than 5 tiles away",
 	"no_clear_line": "you can't see that tile, so you can't aim a throw at it",
+	"out_of_missile_range": "that's beyond your sling or bow's range",
+	"no_clear_shot": "you can't see that tile, so you have no clear shot",
 	"not_in_sight": "you can't see it from here (walls block sight; low walls don't)",
 	"nothing_to_salvage": "there is nothing to strip from it (creatures must be wounded first)",
 	"already_salvaged": "you already took what you could",
 	"not_enough_energy": "not enough energy; it comes back each turn",
 	"too_costly_for_your_soul": "that costs more energy than your Soul can channel at once",
 	"not_learned": "your archetype can't do that",
+	"not_a_weapon": "that isn't something you can fight with",
+	"nothing_wielded": "you aren't holding a weapon",
+	"no_boat": "there is no boat here to row",
+	"here": "you are already here",
+	"not_visited": "you haven't been there yet, so you can't find it on the map",
+	"across_the_sound": "it is across the Sound: row the currach from a slip",
+	"no_way": "there is no way there over land",
+	"no_hand": "you have no hand left to hold it",
+	"no_missile_weapon": "you aren't holding a sling or a bow",
+	"not_loaded": "it isn't loaded: reload first",
+	"already_loaded": "it is already loaded",
+	"no_ammo": "you have nothing it can shoot",
+	"hostile_in_sight": "something hostile is in sight, so you can't slip away on the map",
+	"unknown_place": "that place isn't on the map",
+	"no_one_there": "there is no one there to talk to",
+	"they_are_dead": "they are dead",
+	"cannot_talk": "it can't talk",
+	"hostile": "they won't talk to you while they want to fight you",
+	"not_talking": "you aren't talking to anyone",
+	"not_a_choice": "you can't say that now",
+	"not_for_sale": "they aren't selling that",
+	"not_enough_aetherium": "you don't have enough aetherium",
+	"they_cannot_afford_it": "they can't pay that much",
+	"will_not_trade": "they won't deal with you",
+	"no_heart_here": "there is no heart here to claim",
+	"already_claimed": "it is already claimed",
+	"hostile_beside_you": "not with something hostile beside you",
 }
-const FACTION_NAMES := {"islanders": "Islander", "beasts": "Beast", "player": "You"}
+const FACTION_NAMES := {"islanders": "Islander", "mainlanders": "Mainlander", "beasts": "Beast", "player": "You"}
 const LIGHT_SPRITES := {"foghorn": Color("ffb35c")}
 
 var db: ContentDB
 var hero: Hero
-var zone: Zone
-var mode := ""  # "", "rock", "noisemaker", "archetype"
+var world: World
+var zone: Zone  # world.active, kept in step after every crossing
+var mode := ""  # "", "rock", "noisemaker", "archetype", "attack"
+var talk_view: Dictionary = {}  # the open conversation (Talk.view), or {}
+var map_open := false
 var aim_part := "torso"
 var hover := Vector2i(-1, -1)
 var log_lines: PackedStringArray = []
-var save_path := "user://game.json"
+var save_path := "user://save"
+var legacy_save_path := "user://game.json"  # where Q3 kept its single-file save
 var streams := RngStreams.new(1)
 var _confirm_strike := ""  # someone not hostile: a second click on them strikes
 
@@ -66,13 +103,17 @@ var _ui_order: Label
 var _ui_hover: Label
 var _ui_actions: Label
 var _ui_log: Label
+var _ui_panel: PanelContainer  # the talk and map panel
+var _ui_panel_text: Label
+var _ui_panel_buttons: VBoxContainer
 var _shot_path := ""
+var preset_hero: Hero = null  # set by the creation screen before the view enters the tree
 
 
 func _ready() -> void:
 	db = ContentDB.load_default()
-	var zone_id := "church_bay"
-	var minute := 480
+	var zone_id := Zones.START_ZONE
+	var minute := Zones.START_MINUTE
 	var archetype := "breaker"
 	var origin := "butcher"
 	var actions := ""
@@ -91,16 +132,10 @@ func _ready() -> void:
 			actions = arg.trim_prefix("--actions=")
 		elif arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
-	if not Zones.LAYOUTS.has(zone_id):
-		zone_id = "church_bay"
-	var made := Hero.create(db, "hero", "Survivor", origin, "ordinary", PackedStringArray(), "coppervein", archetype)
-	if not made["ok"]:
-		made = Hero.create(db, "hero", "Survivor", "butcher", "ordinary", PackedStringArray(), "coppervein", "breaker")
-	hero = made["hero"]
-	zone = Zones.build(zone_id, hero, db, minute)
-	_build_world()
-	_build_ui()
-	_say("You arrive. Everyone shows what they will do next: point at them to read it.")
+	if preset_hero != null:
+		start_with(preset_hero, zone_id, minute)
+	else:
+		start(zone_id, minute, archetype, origin)
 	if actions != "":
 		_apply_dev_actions(actions)
 	_refresh()
@@ -109,6 +144,43 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_shot_path)
 		get_tree().quit()
+
+
+## Starts a new game in `zone_id` at `minute` (the harbour at 07:50 by default).
+func start(zone_id: String, minute: int, archetype := "breaker", origin := "butcher") -> void:
+	if not Zones.LAYOUTS.has(zone_id):
+		zone_id = Zones.START_ZONE
+	var made := Hero.create(db, "hero", "Survivor", origin, "ordinary", PackedStringArray(), "coppervein", archetype)
+	if not made["ok"]:
+		made = Hero.create(db, "hero", "Survivor", "butcher", "ordinary", PackedStringArray(), "coppervein", "breaker")
+	start_with(made["hero"], zone_id, minute)
+
+
+## Starts a new game with a survivor already made (by the creation screen).
+func start_with(survivor: Hero, zone_id: String, minute: int) -> void:
+	if not Zones.LAYOUTS.has(zone_id):
+		zone_id = Zones.START_ZONE
+	hero = survivor
+	world = World.new_game(hero, db, zone_id, minute)
+	zone = world.active
+	log_lines = PackedStringArray()
+	_rebuild()
+	for d: Dictionary in zone.deeds.of_type("the_light"):
+		_say(str(d["text"]))
+	_say("Everyone shows what they will do next: point at them to read it.")
+	_refresh()
+
+
+## Rebuilds the 3D scene and the UI for the active zone (after a crossing or a load).
+func _rebuild() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	_sprites.clear()
+	talk_view = {}
+	map_open = false
+	_build_world()
+	_build_ui()
 
 
 # --- world -------------------------------------------------------------------------------
@@ -283,6 +355,27 @@ func _build_ui() -> void:
 	_ui_log = _label(layer, Vector2(16, 170), 13)
 	_ui_log.custom_minimum_size = Vector2(600, 0)
 	_ui_log.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_ui_panel = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.09, 0.12, 0.92)
+	style.border_color = Color("6fe3e0")
+	style.set_border_width_all(1)
+	style.set_content_margin_all(10)
+	_ui_panel.add_theme_stylebox_override("panel", style)
+	_ui_panel.position = Vector2(16, 250)
+	_ui_panel.custom_minimum_size = Vector2(540, 0)
+	var box := VBoxContainer.new()
+	_ui_panel.add_child(box)
+	_ui_panel_text = Label.new()
+	_ui_panel_text.add_theme_font_size_override("font_size", 15)
+	_ui_panel_text.add_theme_color_override("font_color", Color("e6dcc4"))
+	_ui_panel_text.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_ui_panel_text.custom_minimum_size = Vector2(520, 0)
+	box.add_child(_ui_panel_text)
+	_ui_panel_buttons = VBoxContainer.new()
+	box.add_child(_ui_panel_buttons)
+	_ui_panel.visible = false
+	layer.add_child(_ui_panel)
 
 
 func _label(layer: CanvasLayer, at: Vector2, font_size: int) -> Label:
@@ -309,7 +402,7 @@ func _refresh() -> void:
 	for eid: String in _sprites:
 		var s: Sprite3D = _sprites[eid]
 		var e: Entity = zone.entities.get(eid)
-		s.visible = e != null and e.pos != Zone.CARRIED and zone.is_alive(e)
+		s.visible = e != null and e.pos != Zone.CARRIED and zone.is_alive(e) and not zone.is_hidden(e)
 		if s.visible:
 			s.position = _world(e.pos)
 			s.modulate = Color(1, 0.75, 0.75) if powers != null and powers.marks.has(eid) else Color.WHITE
@@ -338,6 +431,7 @@ func _refresh() -> void:
 	_ui_actions.text = _actions_text()
 	_ui_log.text = "\n".join(log_lines.slice(maxi(0, log_lines.size() - 5)))
 	_ui_hover.text = _hover_text()
+	_refresh_panel()
 	_hover_box.visible = zone.grid.in_bounds(hover)
 	if _hover_box.visible:
 		_hover_box.position = _world(hover) + Vector3(0, 0.02, 0)
@@ -380,29 +474,42 @@ func _status_text() -> String:
 		"%s    %s, level %d %s    XP %d (next level at %d)" % [_clock(), hero.display_name, hero.level, db.options[hero.archetype_id].display_name, hero.xp, hero.level * Hero.XP_PER_LEVEL],
 		"Energy %d/%d (+%d each turn)" % [powers.energy, powers.max_energy, powers.restored],
 		"Body: " + ", ".join(parts),
-		"Aiming at: %s    Rocks %d, noisemakers %d" % [aim_part.replace("_", " "), _carried_count("rock"), _carried_count("noisemaker")],
+		"Aiming at: %s    Rocks %d, noisemakers %d, sling stones %d    Aetherium %d    %s" % [aim_part.replace("_", " "), _carried_count("rock"), _carried_count("noisemaker"), _carried_count("sling_stone"), Trade.aetherium(zone, h), _wielding_text(h)],
 	])
+	var quest := _quest_line()
+	if quest != "":
+		lines.append(quest)
 	if not zone.is_alive(h):
 		lines.append("YOU HAVE DIED.")
 	return "\n".join(lines)
 
 
+## The open quest you are on and its next step, or "".
+func _quest_line() -> String:
+	for quest_id: String in hero.quests:
+		if Quests.done(hero, quest_id) or not db.quests.has(quest_id):
+			continue
+		var def: QuestDef = db.quests[quest_id]
+		for step in def.steps:
+			if not (hero.quests[quest_id]["steps_done"] as Array).has(step):
+				return "Quest: %s. Next: %s" % [def.name, str(def.step_text.get(step, step))]
+	return ""
+
+
 func _actions_text() -> String:
 	var verb: String = {"breaker": "Hold (3 energy)", "wildcaller": "Mark (4 energy)", "artificer": "Salvage (2 energy)"}.get(hero.archetype_id, "-")
-	var now: String = {"": "Click a tile beside you to step, someone beside you to strike, or your tile to pick up.",
+	var now: String = {"": "Click a tile beside you to step (off an edge to travel), someone beside you to talk or strike, or your tile to pick up.",
 		"rock": "Throw a rock: click a tile in sight within 5.",
 		"noisemaker": "Throw a noisemaker: click a tile. Sound hunters go to it.",
-		"archetype": "%s: click a target." % verb}[mode]
-	return "%s\n[1-6] aim at a part of who you point at  [R] rock  [N] noisemaker  [A] %s  [Space] wait  [Esc] cancel" % [now, verb]
+		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
+		"archetype": "%s: click a target." % verb,
+		"attack": "Strike: click someone beside you. They will remember it."}[mode]
+	return "%s\n[1-6] aim  [R] rock  [N] noisemaker  [A] %s  [X] strike  [W] wield  [F] fire  [L] load  [M] map  [S] search  [Space] wait  [Esc] cancel" % [now, verb]
 
 
 ## How someone feels about you, in one word.
 func _attitude(e: Entity) -> String:
-	if Factions.hostile(zone, e, zone.hero()):
-		return "hostile"
-	if Factions.feeling(zone, e, zone.hero()) >= 50:
-		return "friendly"
-	return "wary"
+	return Factions.attitude(zone, e, zone.hero())
 
 
 ## In a throw mode: where the carried item would land if thrown at the hovered tile.
@@ -414,8 +521,29 @@ func _throw_preview() -> Dictionary:
 
 func _hover_text() -> String:
 	if not zone.grid.in_bounds(hover):
+		var beyond := _edge_leads_to(hover)
+		if beyond != "":
+			return "Beyond this edge: %s. Walk off the edge to go there." % beyond
 		return "Point at a tile, a person, a creature or yourself to see what it is."
 	var lines := PackedStringArray([TERRAIN_HELP.get(zone.grid.terrain(hover), "")])
+	for d in TileGrid.NEIGHBOURS:
+		var outside: Vector2i = hover + d
+		if not zone.grid.in_bounds(outside) and not zone.grid.blocks_move(hover) and _edge_leads_to(outside) != "":
+			lines.append("This edge leads to %s." % _edge_leads_to(outside))
+			break
+	if mode == "fire":
+		var shot := zone.fire_preview(hover)
+		if not bool(shot["ok"]):
+			lines.append("Can't fire there: %s." % REASONS.get(str(shot["reason"]), str(shot["reason"]).replace("_", " ")))
+		else:
+			var ammo := zone.name_of((zone.held_missile(zone.hero()) as MissileWeapon).loaded).to_lower()
+			if str(shot["hit"]) != "":
+				var crit := ""
+				if str(shot["crit"]) != "":
+					crit = " (crit: %s)" % {"unaware": "they are unaware of you", "flanked": "they are flanked"}.get(str(shot["crit"]), str(shot["crit"]))
+				lines.append("Your %s would hit %s in the %s for %d%s." % [ammo, _name(str(shot["hit"])), str(shot["part"]).replace("_", " "), int(shot["damage"]), crit])
+			else:
+				lines.append("Your %s would land at %d,%d and hit no one." % [ammo, shot["land"].x, shot["land"].y])
 	var throw := _throw_preview()
 	if not throw.is_empty():
 		if not bool(throw["ok"]):
@@ -425,17 +553,33 @@ func _hover_text() -> String:
 			if str(throw["hit"]) != "":
 				what += ", hitting %s in the head for %d (armour doesn't stop a throw)" % [_name(str(throw["hit"])), int(throw["damage"])]
 			lines.append(what + ".")
+	if zone.senses(hover):
+		lines.append("You sense something here. Search (S) to look closely.")
 	var items := PackedStringArray()
 	for eid in zone.at(hover):
 		var e: Entity = zone.entities[eid]
 		var anatomy := e.get_part("Anatomy") as Anatomy
 		if anatomy == null:
 			var physics := e.get_part("Physics") as Physics
-			if physics != null and physics.solid:
+			var desc_text := ""
+			var thing_desc := e.get_part("Description") as Description
+			if thing_desc != null:
+				desc_text = thing_desc.text
+			if e.has_part("Boat") or e.has_part("Sanctuary") or e.has_part("Secret"):
+				lines.append("")
+				lines.append("%s. %s" % [zone.name_of(eid), desc_text])
+				if e.has_part("Boat") and Zones.CROSSINGS.has(zone.id):
+					var crossing: Dictionary = Zones.CROSSINGS[zone.id]
+					lines.append("Click it from beside it to row to %s (%d turns)." % [Zones.MAP[crossing["to"]]["name"], int(crossing["turns"])])
+				var heart := e.get_part("Sanctuary") as Sanctuary
+				if heart != null and heart.claimed_by != "":
+					lines.append("Claimed: it is yours.")
+			elif physics != null and physics.solid:
 				lines.append("")
 				lines.append("%s. Blocks the way. An Artificer can salvage it." % zone.name_of(eid))
 			else:
-				items.append(zone.name_of(eid))
+				var stack := e.get_part("Stack") as Stack
+				items.append(zone.name_of(eid) + (" (%d)" % stack.count if stack != null else ""))
 			continue
 		if not zone.is_alive(e):
 			items.append("the body of %s" % zone.name_of(eid))
@@ -448,11 +592,24 @@ func _hover_text() -> String:
 			lines.append(desc.text)
 		if eid != zone.hero_id:
 			var faction := Factions.faction_of(zone, e)
-			lines.append("%s: %s" % [FACTION_NAMES.get(faction, faction.capitalize()), _attitude(e)])
+			lines.append("%s: %s (feeling %d)" % [FACTION_NAMES.get(faction, faction.capitalize()), _attitude(e), Factions.feeling(zone, e, zone.hero())])
+			if Factions.REPUTATION_FACTIONS.has(faction) or not (e.get_part("Brain") as Brain).opinions.is_empty():
+				for why in Factions.reasons(zone, e, zone.hero()):
+					lines.append("  " + why)
+			if Talk.can_talk(zone, e):
+				lines.append("Click them from beside them to talk; press X first to strike.")
 		for part_id: String in anatomy.body.parts:
 			var part: BodyPart = anatomy.body.parts[part_id]
 			var av := Combat.armor_value(e, part_id)
 			lines.append("  %s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, "  AV %d" % av if av > 0 else ""])
+		if not anatomy.body.severed.is_empty():
+			var lost := PackedStringArray()
+			for part_id in anatomy.body.severed:
+				lost.append(str(Body.LIMB_WORDS.get(part_id, part_id.replace("_", " "))))
+			lines.append("Lost: %s." % ", ".join(lost))
+		var fx := e.get_part("Effects") as Effects
+		if fx != null:
+			lines.append_array(fx.describe())
 		if eid == zone.hero_id:
 			continue
 		lines.append("Next: " + zone.describe_intent(eid))
@@ -492,9 +649,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(_tile_under(event.position))
 	elif event is InputEventKey and event.pressed:
+		if _ui_panel.visible and event.keycode >= KEY_1 and event.keycode <= KEY_9:
+			_pick(event.keycode - KEY_1)
+			_refresh()
+			return
 		match event.keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 				_aim(event.keycode - KEY_1)
+			KEY_X:
+				mode = "attack"
+			KEY_W:
+				_toggle_wield()
+			KEY_M:
+				map_open = not map_open
+				talk_view = {}
 			KEY_R:
 				mode = "rock"
 			KEY_N:
@@ -504,11 +672,20 @@ func _unhandled_input(event: InputEvent) -> void:
 					_do({"type": "hold"})
 				else:
 					mode = "archetype"
+			KEY_S:
+				_do({"type": "search"})
+			KEY_F:
+				fire_key()
+			KEY_L:
+				reload_key()
 			KEY_SPACE:
 				_do({"type": "wait"})
 			KEY_ESCAPE:
 				mode = ""
 				_confirm_strike = ""
+				talk_view = {}
+				map_open = false
+				world.talking = {}
 			KEY_F5:
 				_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
 			KEY_F9:
@@ -560,20 +737,42 @@ func _loose_item_at(p: Vector2i) -> String:
 
 func _click(p: Vector2i) -> void:
 	if not zone.grid.in_bounds(p):
+		if zone.hero() != null and TileGrid.is_adjacent(p, zone.hero().pos):
+			_do({"type": "step", "to": p})
+		_refresh()
 		return
 	var creature := _creature_at(p)
 	match mode:
 		"rock", "noisemaker":
 			_do({"type": "throw", "item": _carried_id(mode), "to": p})
+		"fire":
+			_do({"type": "fire", "to": p})
 		"archetype":
 			var verb: String = {"wildcaller": "mark", "artificer": "salvage"}.get(hero.archetype_id, "")
 			var target := creature.id if creature != null else (zone.at(p)[0] if not zone.at(p).is_empty() else "")
 			_do({"type": verb, "target": target})
+		"attack":
+			if creature != null:
+				_do({"type": "strike", "target": creature.id, "part": aim_part})
 		_:
 			var item := _loose_item_at(p)
-			if creature != null and not Factions.hostile(zone, creature, zone.hero()) and _confirm_strike != creature.id and TileGrid.is_adjacent(p, zone.hero().pos):
-				_confirm_strike = creature.id
-				_say("%s isn't hostile. Click them again to strike anyway; they will remember it." % _name(creature.id))
+			var near := p == zone.hero().pos or TileGrid.is_adjacent(p, zone.hero().pos)
+			var thing := _thing_at(p)
+			if creature != null and not Factions.hostile(zone, creature, zone.hero()) and TileGrid.is_adjacent(p, zone.hero().pos):
+				if Talk.can_talk(zone, creature):
+					_open_talk(creature.id)
+				elif _confirm_strike != creature.id:
+					_confirm_strike = creature.id
+					_say("%s isn't hostile. Click them again to strike anyway; they will remember it." % _name(creature.id))
+				else:
+					_confirm_strike = ""
+					_do({"type": "strike", "target": creature.id, "part": aim_part})
+			elif thing != null and near and thing.has_part("Boat"):
+				_do({"type": "row", "boat": thing.id})
+			elif thing != null and p == zone.hero().pos and thing.has_part("Sanctuary"):
+				_do({"type": "claim"})
+			elif thing != null and near and thing.has_part("Secret"):
+				_do({"type": "examine", "target": thing.id})
 			elif creature != null:
 				_confirm_strike = ""
 				_do({"type": "strike", "target": creature.id, "part": aim_part})
@@ -585,16 +784,55 @@ func _click(p: Vector2i) -> void:
 
 
 func _do(action: Dictionary) -> void:
+	var was := zone
 	var before := zone.deeds.entries.size()
-	var result := zone.act(action)
+	var quests_before := hero.quests.duplicate(true)
+	var xp_before := hero.xp
+	var result := world.act(action)
 	if not result["ok"]:
 		_say("Can't: %s." % REASONS.get(str(result["reason"]), str(result["reason"]).replace("_", " ")))
 		return
 	mode = ""
 	if str(action["type"]) == "pick_up":
 		_say("You pick up the %s." % zone.name_of(str(action["item"])).to_lower())
-	for i in range(before, zone.deeds.entries.size()):
-		var d: Dictionary = zone.deeds.entries[i]
+	if str(action["type"]) == "wield":
+		_say("You take up the %s." % zone.name_of(str(action["item"])).to_lower())
+	_report(was, before)
+	if not world.talking.is_empty() and Talk.still_open(world) != "":
+		world.talking = {}
+		talk_view = {}
+	if str(action["type"]) == "row":
+		_say("You row the currach across the Sound. It takes an hour and a half.")
+	_after(quests_before, xp_before)
+
+
+## After anything that can move you or change your quests: follow the hero into a new zone
+## and say what changed in the journal.
+func _after(quests_before: Dictionary, xp_before: int) -> void:
+	if world.active != zone:
+		zone = world.active
+		_rebuild()
+		_say("You come to %s." % Zones.MAP.get(zone.id, {}).get("name", zone.id))
+	for quest_id: String in hero.quests:
+		var def: QuestDef = db.quests.get(quest_id)
+		if def == null:
+			continue
+		var had: Array = quests_before.get(quest_id, {}).get("steps_done", [])
+		if not quests_before.has(quest_id):
+			_say("New quest: %s." % def.name)
+		for step: String in hero.quests[quest_id]["steps_done"]:
+			if not had.has(step):
+				_say("Journal: %s Done." % str(def.step_text.get(step, step)))
+		if Quests.done(hero, quest_id) and not bool(quests_before.get(quest_id, {}).get("done", false)):
+			_say("Quest finished: %s." % def.name)
+	if hero.xp > xp_before:
+		_say("+%d experience." % (hero.xp - xp_before))
+
+
+## Says in plain words what the deeds recorded since `before` were.
+func _report(was: Zone, before: int) -> void:
+	for i in range(before, was.deeds.entries.size()):
+		var d: Dictionary = was.deeds.entries[i]
 		var whom := "you" if str(d["target"]) == zone.hero_id else _name(str(d["target"]))
 		match str(d["type"]):
 			"hero_struck":
@@ -622,29 +860,254 @@ func _do(action: Dictionary) -> void:
 					_say("Your %s hits %s." % [item, _name(str(d["hit"]))])
 				else:
 					_say("Your %s lands." % item + (" It clatters." if item == "noisemaker" else ""))
+			"claimed":
+				_say("You claim the heart. The System marks you as its guardian; the place is yours.")
+			"found":
+				_say("You find %s." % _a(was.name_of(str(d["target"])).to_lower()))
+			"hero_shot":
+				var ammo: String = db.blueprints.defs[str(d["item"])].display_name.to_lower() if db.blueprints.defs.has(str(d["item"])) else str(d["item"])
+				if str(d["target"]) == "":
+					_say("Your %s lands." % ammo)
+				elif int(d["pens"]) == 0:
+					_say("Your %s glances off %s." % [ammo, _name(str(d["target"]))])
+				else:
+					_say("Your %s hits %s in the %s for %d." % [ammo, _name(str(d["target"])), str(d["part"]).replace("_", " "), int(d["damage"])])
+			"crit":
+				var why := "didn't see you coming" if str(d["why"]) == "unaware" else "was flanked"
+				var rider := str(d.get("rider", ""))
+				var tail := "; the blow %s" % Combat.RIDER_WORDS[rider] if Combat.RIDER_WORDS.has(rider) and rider != "pierce" else ""
+				_say("Crit! %s %s%s." % [_name(str(d["target"])), why, tail])
+			"severed":
+				_say("%s's %s comes off." % [_name(str(d["target"])), str(Body.LIMB_WORDS.get(str(d["part"]), str(d["part"]).replace("_", " ")))])
+			"secret_found":
+				var thing: Entity = was.entities.get(str(d["target"]))
+				var secret := thing.get_part("Secret") as Secret if thing != null else null
+				_say("Secret: %s" % (secret.note if secret != null else ""))
 
 
-## Saves the hero and this zone. Returns OK or the error; a failed write keeps the old save.
+## Saves the hero and the world (a folder: hero.json and world.json). Returns OK or the
+## error; a failed write keeps the old save.
 func save_game(path: String) -> Error:
-	return SaveStore.save_game(path, hero, streams, zone)
+	return SaveStore.save_world(path, hero, streams, world)
 
 
-## Loads the hero and their zone and redraws. False if there is no usable save.
+## Loads the hero and the world and redraws. False if there is no usable save.
 func load_game(path: String) -> bool:
-	var loaded := SaveStore.load_game(path, db)
-	if not loaded["ok"] or loaded["zone"] == null:
+	if not DirAccess.dir_exists_absolute(path) and FileAccess.file_exists(legacy_save_path):
+		path = legacy_save_path
+	var loaded := SaveStore.load_world(path, db)
+	if not loaded["ok"]:
 		return false
 	hero = loaded["hero"]
 	streams = loaded["rng"]
-	zone = loaded["zone"]
-	for child in get_children():
-		child.queue_free()
-	_sprites.clear()
-	_build_world()
-	_build_ui()
+	world = loaded["world"]
+	zone = world.active
+	_rebuild()
 	_say("Loaded.")
 	_refresh()
 	return true
+
+
+# --- talk, trade and the map -------------------------------------------------------------
+
+func _open_talk(npc_id: String) -> void:
+	map_open = false
+	var v := Talk.open(world, npc_id)
+	if not v["ok"]:
+		_say("Can't: %s." % REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
+		talk_view = {}
+		return
+	talk_view = v
+	_refresh()
+
+
+## Picks the n-th line of the open panel (talk choices or map places).
+func _pick(n: int) -> void:
+	if map_open:
+		var options := world.travel_options()
+		var shown := options.filter(func(o: Dictionary) -> bool: return str(o["reason"]) != "here" and str(o["reason"]) != "not_visited")
+		if n < shown.size():
+			_travel(str(shown[n]["zone"]))
+		return
+	if talk_view.is_empty():
+		return
+	var choices: Array = talk_view["choices"]
+	if n < choices.size():
+		_choose(str(choices[n]["id"]))
+
+
+func _choose(choice_id: String) -> void:
+	var quests_before := hero.quests.duplicate(true)
+	var xp_before := hero.xp
+	var before := zone.deeds.entries.size()
+	var secrets_before := hero.secrets.keys()
+	var v := Talk.choose(world, choice_id)
+	for secret_id: String in hero.secrets:
+		if not secrets_before.has(secret_id):
+			_say("Secret: %s" % str(hero.secrets[secret_id]["text"]))
+	if not v["ok"] and not bool(v.get("closed", false)):
+		_say("Can't: %s." % REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
+		return
+	for i in range(before, zone.deeds.entries.size()):
+		var d: Dictionary = zone.deeds.entries[i]
+		match str(d["type"]):
+			"bought":
+				_say("You buy a %s for %d aetherium." % [db.blueprints.defs[str(d["item"])].display_name.to_lower(), int(d["price"])])
+			"sold":
+				_say("You sell a %s for %d aetherium." % [db.blueprints.defs[str(d["item"])].display_name.to_lower(), int(d["price"])])
+			"gave":
+				_say("You give %s a %s." % [_name(str(d["target"])), db.blueprints.defs[str(d["item"])].display_name.to_lower()])
+			"recruited":
+				_say("%s comes with you." % _name(str(d["target"])))
+	talk_view = {} if bool(v.get("closed", false)) else v
+	if bool(v.get("closed", false)) and str(v["reason"]) != "":
+		_say("The talk ends: %s." % REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
+	_after(quests_before, xp_before)
+	_refresh()
+
+
+func _travel(zone_id: String) -> void:
+	var quests_before := hero.quests.duplicate(true)
+	var xp_before := hero.xp
+	var result := world.travel(zone_id)
+	if not result["ok"]:
+		_say("Can't: %s." % REASONS.get(str(result["reason"]), str(result["reason"]).replace("_", " ")))
+		return
+	map_open = false
+	_after(quests_before, xp_before)
+	_refresh()
+
+
+## Wields the best weapon you carry, or puts it away if you hold one.
+static func _a(noun: String) -> String:
+	return ("an " if "aeiou".contains(noun.left(1)) else "a ") + noun
+
+
+func _wielding_text(h: Entity) -> String:
+	var missile := zone.held_missile(h)
+	if missile != null:
+		return "Wielding: %s (%s)" % [missile.name, "loaded" if missile.loaded != "" else "empty: press L"]
+	return "Wielding: %s" % str(Combat.weapon(h, zone)["name"])
+
+
+## F: take up a carried sling or bow if you hold none; then aim it (click a tile to loose).
+func fire_key() -> void:
+	var h := zone.hero()
+	if zone.held_missile(h) == null:
+		var inv := h.get_part("Inventory") as Inventory
+		for item_id in inv.items:
+			if (zone.entities[item_id] as Entity).has_part("MissileWeapon"):
+				_do({"type": "wield", "item": item_id})
+				_say("Press L to load it, then F to aim.")
+				_refresh()
+				return
+		_say("Can't: %s." % REASONS["no_missile_weapon"])
+		return
+	var w := zone.held_missile(h)
+	if w.loaded == "":
+		_say("Can't: %s." % REASONS["not_loaded"])
+		return
+	mode = "fire"
+	_refresh()
+
+
+## L: load the held sling or bow.
+func reload_key() -> void:
+	_do({"type": "reload"})
+	_refresh()
+
+
+func _toggle_wield() -> void:
+	var inv := zone.hero().get_part("Inventory") as Inventory
+	if inv.wielded != "":
+		_do({"type": "unwield"})
+		return
+	var best := ""
+	var best_damage := 0
+	for item_id in inv.items:
+		var w := (zone.entities[item_id] as Entity).get_part("MeleeWeapon") as MeleeWeapon
+		if w != null and w.damage > best_damage:
+			best = item_id
+			best_damage = w.damage
+	if best == "":
+		_say("Can't: you carry nothing to fight with.")
+		return
+	_do({"type": "wield", "item": best})
+
+
+## The talk or map panel's text and numbered choices.
+func _panel_lines() -> Dictionary:
+	if map_open:
+		var lines: Array = []
+		for o: Dictionary in world.travel_options():
+			if str(o["reason"]) == "here" or str(o["reason"]) == "not_visited":
+				continue
+			if bool(o["ok"]):
+				lines.append({"text": "%s: %d turns on foot (%s)." % [str(o["name"]), int(o["turns"]), str(o["why"])], "enabled": true})
+			else:
+				lines.append({"text": "%s: %s." % [str(o["name"]), REASONS.get(str(o["reason"]), str(o["reason"]))], "enabled": false})
+		var known := PackedStringArray()
+		for zid in hero.visited:
+			known.append(str(Zones.MAP.get(zid, {}).get("name", zid)))
+		return {"text": "The world map. You are at %s. Places you know: %s." % [Zones.MAP.get(zone.id, {}).get("name", zone.id), ", ".join(known)], "lines": lines}
+	if talk_view.is_empty():
+		return {}
+	var out: Array = []
+	for c: Dictionary in talk_view["choices"]:
+		out.append({"text": str(c["text"]) + ("" if bool(c["enabled"]) else "  (%s)" % c["why"]), "enabled": bool(c["enabled"])})
+	var said := str(talk_view["text"])
+	var speaker := str(talk_view["speaker"])
+	var narration := said.begins_with(speaker + " ") or said.begins_with("What will you") or said.begins_with("You ")
+	return {"text": said if narration else "%s: \"%s\"" % [speaker, said], "lines": out}
+
+
+func _refresh_panel() -> void:
+	if _ui_panel == null:
+		return
+	var shown := _panel_lines()
+	_ui_panel.visible = not shown.is_empty()
+	for child in _ui_panel_buttons.get_children():
+		_ui_panel_buttons.remove_child(child)
+		child.queue_free()
+	if shown.is_empty():
+		return
+	_ui_panel_text.text = str(shown["text"])
+	var i := 0
+	for line: Dictionary in shown["lines"]:
+		var b := Button.new()
+		b.text = "%d. %s" % [i + 1, line["text"]]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.disabled = not bool(line["enabled"])
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD
+		b.custom_minimum_size = Vector2(520, 0)
+		b.add_theme_font_size_override("font_size", 14)
+		var n := i
+		b.pressed.connect(func() -> void:
+			_pick(n)
+			_refresh())
+		_ui_panel_buttons.add_child(b)
+		i += 1
+
+
+## What lies past the edge at `outside` (a tile just off one side of the grid), or "".
+func _edge_leads_to(outside: Vector2i) -> String:
+	var off_x := outside.x == -1 or outside.x == zone.grid.width
+	var off_y := outside.y == -1 or outside.y == zone.grid.height
+	var in_x := outside.x >= 0 and outside.x < zone.grid.width
+	var in_y := outside.y >= 0 and outside.y < zone.grid.height
+	if not ((off_x and in_y) or (off_y and in_x)):
+		return ""
+	var next := str((Zones.EDGES.get(zone.id, {}) as Dictionary).get(world.edge_of(outside), ""))
+	return str(Zones.MAP.get(next, {}).get("name", next)) if next != "" else ""
+
+
+## The first thing on a tile that is not a creature: a boat, a heart, a carved stone.
+func _thing_at(p: Vector2i) -> Entity:
+	for eid in zone.at(p):
+		var e: Entity = zone.entities[eid]
+		if not e.has_part("Anatomy") and (e.has_part("Boat") or e.has_part("Sanctuary") or e.has_part("Secret")):
+			return e
+	return null
 
 
 ## Dev only: "step:3,2;strike:system_ram;wait:30;throw:noisemaker:4,5;mark:seal_bull;hold;
@@ -666,6 +1129,16 @@ func _apply_dev_actions(spec: String) -> void:
 			"wait":
 				for i in (int(bits[1]) if bits.size() > 1 else 1):
 					_do({"type": "wait"})
+			"search":
+				_do({"type": "search"})
+			"wield":
+				_do({"type": "wield", "item": bits[1]})
+			"fire_at":
+				_do({"type": "fire", "to": (zone.entities[bits[1]] as Entity).pos})
+			"fire_key":
+				fire_key()
+			"reload":
+				reload_key()
 			"hover":
 				var xy := bits[1].split(",")
 				hover = Vector2i(int(xy[0]), int(xy[1]))
@@ -677,5 +1150,20 @@ func _apply_dev_actions(spec: String) -> void:
 				var xy := bits[2].split(",")
 				(zone.entities[bits[1]] as Entity).pos = Vector2i(int(xy[0]), int(xy[1]))
 				zone.plan_all()
+			"talk":
+				_open_talk(bits[1])
+			"choose":
+				_choose(":".join(bits.slice(1)))
+			"travel":
+				_travel(bits[1])
+			"map":
+				map_open = true
+			"row":
+				for eid: String in zone.entities:
+					if (zone.entities[eid] as Entity).has_part("Boat"):
+						_do({"type": "row", "boat": eid})
+						break
+			"examine", "wield":
+				_do({"type": bits[0], "target": bits[1], "item": bits[1]})
 			_:
 				_do({"type": bits[0]})

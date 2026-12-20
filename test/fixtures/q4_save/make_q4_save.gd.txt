@@ -1,0 +1,17 @@
+extends SceneTree
+## Plays a short Q4 game and writes its save folder (run against the Q4 build).
+func _init():
+	var db := ContentDB.load_default()
+	var hero := Hero.create(db, "h", "Tess", "butcher", "ordinary", PackedStringArray(), "coppervein", "breaker")["hero"] as Hero
+	var w := World.new_game(hero, db, Zones.START_ZONE, Zones.START_MINUTE)
+	var boat: Entity = w.active.entities["currach"]
+	w.active.hero().pos = w.active.place_near(w.active.hero(), boat.pos)
+	w.active.plan_all()
+	var r := w.act({"type": "row", "boat": "currach"})
+	print("row: ", r, " now in ", w.active.id)
+	for i in 3:
+		w.act({"type": "wait"})
+	var streams := RngStreams.new()
+	var out := OS.get_environment("OUT")
+	print("save: ", SaveStore.save_world(out, hero, streams, w))
+	quit()

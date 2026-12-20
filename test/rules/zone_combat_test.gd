@@ -86,7 +86,7 @@ func test_critical_condition_then_death() -> void:
 
 func test_strength_sets_the_strike() -> void:
 	var weak := Zone.hero_entity(_hero(), db)
-	var strong := Zone.hero_entity(_hero({"str": 5}), db)
+	var strong := Zone.hero_entity(_hero({"str": 4}), db)  # Strength 8, the most creation allows (Q5)
 	var weak_fists := weak.get_part("MeleeWeapon") as MeleeWeapon
 	var strong_fists := strong.get_part("MeleeWeapon") as MeleeWeapon
 	assert_int(strong_fists.damage).is_greater(weak_fists.damage - 1)
@@ -123,7 +123,7 @@ func test_islanders_are_not_hostile_until_you_hurt_one() -> void:
 	assert_str(str(z.intent_of("islander")["kind"])).is_not_equal("melee")
 	_ok(z, {"type": "strike", "target": "islander", "part": "torso"})
 	var brain := islander.get_part("Brain") as Brain
-	assert_int(int(brain.feelings[z.hero_id])).is_equal(-100)
+	assert_int(brain.opinion_of(z.hero_id, z.now)).is_equal(-100)
 	assert_bool(Factions.hostile(z, islander, z.hero())).is_true()
 	assert_str(str(z.intent_of("islander")["kind"])).is_equal("melee")
 

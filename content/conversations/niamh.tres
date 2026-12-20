@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ConversationDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/conversation_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "niamh"
+nodes = {
+"start": {"text": "You got past the bull? It hunts by sound. Crank the foghorn and it'll go to it like a dog to a whistle.", "choices": [{"id": "keeper", "text": "Where is the keeper?", "goto": "keeper"}]},
+"keeper": {"text": "Gone to Church Bay the morning it happened. I stayed with the light. The lamp won't light any more, but the System's in the glass somehow."}
+}

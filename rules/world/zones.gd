@@ -4,11 +4,61 @@ extends RefCounted
 ## (PLACES); see TileGrid for the terrain symbols. Every person here is invented.
 
 const LAYOUTS := {
+	# Ballycastle harbour on the mainland, the morning the System came: the marina slip runs
+	# out into the Sound with the currach tied at its end, the ferry terminal stands empty
+	# behind the harbour wall, and two rail hounds prowl it. Maren is shut in the ticket office.
+	"ballycastle_harbour": [
+		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%c.%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+		"#.......====================....",
+		"#...............................",
+		"#...............................",
+		"#....######.........h...........",
+		"#....#m...#.....................",
+		"#....#....#........h............",
+		"#....#....#.....................",
+		"#....###.##.....................",
+		"#...............................",
+		"#...........::..................",
+		"#..H........::...........####...",
+		"#........................#..#...",
+		"#........................##.#...",
+		"#...............................",
+		"#...............................",
+		"################################",
+	],
+	# Ballycastle seafront: the beach road, the promenade wall and two rows of overgrown
+	# houses and shops. The way inland is blocked for now.
+	"ballycastle_seafront": [
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+		"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+		"................................",
+		"................................",
+		"=====..==========..=============",
+		"................................",
+		"..####..####..####..####..####..",
+		"..#..#..#..#..#..#..#..#..#..#..",
+		"..##.#..##.#..##.#..##.#..##.#..",
+		"................................",
+		"......::........::.......::.....",
+		"................................",
+		"..####..####........####..####..",
+		"..#..#..#..#........#..#..#..#..",
+		"..##.#..##.#........##.#..##.#..",
+		"................................",
+		"................................",
+		"................................",
+		"################################",
+	],
 	# Church Bay on Rathlin: cottages above the harbour wall, a slip running into the sea,
-	# sheep fields to the north-east. Cathal mends nets on the slip in the mornings.
+	# sheep fields to the north-east, and Siobhán's Boathouse at the east end of the harbour.
+	# Cathal mends nets on the slip in the mornings. Brockley is west, the East Lighthouse east.
 	"church_bay": [
-		"%%..............................",
-		"%%..............................",
+		"................................",
+		"................................",
 		"%%..####..####..####........r...",
 		"%%..#..#..#..#..#..#............",
 		"%%..##.#..##.#..##.#......::....",
@@ -19,14 +69,39 @@ const LAYOUTS := {
 		"%%..#..#..#..#..#..#............",
 		"%%..##.#..##.#..##.#............",
 		"%%....i.........................",
-		"%%...........3......::..........",
-		"%%............2.................",
-		"%%..........===========.........",
-		"%%........o.....................",
+		"%%...........3......::.....####.",
+		"%%............2............#..#.",
+		"%%..........===========....##.#.",
+		"%%........o..................b..",
 		"%%....H.........................",
 		"%%%%%%.1%%%%%%%%%%%%%%%%%%%%%%%%",
 		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
 		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+	],
+	# Brockley, in the west of the island: the old stone-axe working site on the uplands,
+	# where the System's energy pools. A ring of old field walls stands round the heart,
+	# and its newly woken warden stands beside it. Scree and cliffs fall away to the west.
+	"brockley": [
+		"##########::....................",
+		"########::......................",
+		"######::........................",
+		"#####::.....::..................",
+		"####::.....::::.................",
+		"####:.......::.......=.=........",
+		"###::.............==.....==.....",
+		"###:.............=.....w...=....",
+		"##::.............=....Y....=....",
+		"##:..............=.........=....",
+		"##::..............==.....==.....",
+		"###:.................=.=........",
+		"###::...........................",
+		"####:...x.......................",
+		"####::..........................",
+		"#####::.........................",
+		"######::::......................",
+		"########::::....................",
+		"##########::::::................",
+		"############::::::::::::::::....",
 	],
 	# A flooded tram platform on the mainland: two fast hounds that go for the legs.
 	"platform": [
@@ -38,35 +113,105 @@ const LAYOUTS := {
 		"#..::......h.#",
 		"##############",
 	],
-	# The East Lighthouse yard on Rathlin: a System-swollen seal bull, slow and heavy, that
-	# hunts sound. The old foghorn can still be sounded to pull it away.
+	# The East Lighthouse on Rathlin's eastern tip: the lighthouse on the cliffs, its old
+	# foghorn in the yard, and a System-swollen seal bull, slow and heavy, that hunts sound.
+	# The foghorn can still be sounded to pull it away. Niamh is kept inside the lighthouse.
 	"east_light": [
-		"############",
-		"#..........#",
-		"#.H...#....#",
-		"#.....#..s.#",
-		"#..f.......#",
-		"#......::..#",
-		"############",
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%%%%%%%%%%%%%%%::::::%%%%%%",
+		"..............:::::::.....::%%%%",
+		"...........................::%%%",
+		"..................######....:%%%",
+		"..................#..n.#....:%%%",
+		"..................#....#....:%%%",
+		"..................##.###....:%%%",
+		"...................f........:%%%",
+		"............................:%%%",
+		"...........................::%%%",
+		"..................s........:%%%%",
+		"..............::...........:%%%%",
+		".............................%%%",
+		"..........::.................%%%",
+		"..........................::%%%%",
+		"%%%%.....................::%%%%%",
+		"%%%%%%%%::::::::%%%%%%%%%%%%%%%%",
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
 	],
 }
 
 const MARKERS := {
 	"H": "survivor", "h": "rail_hound", "s": "seal_bull", "f": "foghorn",
-	"i": "islander", "r": "system_ram", "o": "rock",
+	"i": "islander", "r": "system_ram", "o": "rock", "c": "currach", "b": "islander",
+	"m": "mainlander", "n": "islander", "w": "stone_warden", "Y": "heart_stone", "x": "axe_mark",
 }
 ## Spots that schedules use; they are floor.
 const PLACES := {"1": "the slip", "2": "the harbour wall", "3": "the green above the harbour"}
+## Which zone lies past each open edge. Walking off an edge with no neighbour is blocked.
+const EDGES := {
+	"ballycastle_harbour": {"east": "ballycastle_seafront"},
+	"ballycastle_seafront": {"west": "ballycastle_harbour"},
+	"church_bay": {"west": "brockley", "east": "east_light"},
+	"brockley": {"east": "church_bay"},
+	"east_light": {"west": "church_bay"},
+}
+## The world map: each place's name, the land it is on and its terrain. Travel goes along
+## the edges between places you have been, on the same land.
+const MAP := {
+	"ballycastle_harbour": {"name": "Ballycastle harbour", "land": "mainland", "terrain": "road"},
+	"ballycastle_seafront": {"name": "Ballycastle seafront", "land": "mainland", "terrain": "road"},
+	"church_bay": {"name": "Church Bay", "land": "Rathlin", "terrain": "grass"},
+	"brockley": {"name": "Brockley", "land": "Rathlin", "terrain": "moor"},
+	"east_light": {"name": "the East Lighthouse", "land": "Rathlin", "terrain": "cliff"},
+}
+## Turns to pass into a place on the map, by its terrain (Qud's world map travel).
+const TERRAIN_TURNS := {"road": 20, "grass": 30, "moor": 40, "cliff": 60}
+## Rowing across the Sound: from a slip to the other side's slip, in turns.
+const CROSSINGS := {
+	"ballycastle_harbour": {"to": "church_bay", "turns": 90},
+	"church_bay": {"to": "ballycastle_harbour", "turns": 90},
+}
+## Where a boat lies at each slip.
+const MOORINGS := {"ballycastle_harbour": Vector2i(6, 1), "church_bay": Vector2i(7, 19)}
+## Hidden things, by zone (Q5): found by walking past them with Dexterity + Ethera at least
+## their difficulty, by searching (+2), or by learning the secret that names them.
+const HIDDEN := {
+	# Siobhán's tool cache under the loose board inside the Boathouse door.
+	"church_bay": [{"blueprint": "hatchet", "id": "boathouse_cache", "at": Vector2i(29, 13), "difficulty": 11, "secret": "boathouse_cache"}],
+	# A shop cellar on the seafront that a careful walker notices.
+	"ballycastle_seafront": [{"blueprint": "cellar_hatch", "id": "cellar_hatch", "at": Vector2i(3, 8), "difficulty": 8}],
+}
 ## Entity ids for named people, by zone and marker.
-const NAMED := {"church_bay": {"i": "cathal"}}
-## What the hero carries in: two rocks and a noisemaker.
-const KIT := ["rock", "rock", "noisemaker"]
+## A list names each of several things from one marker, in reading order.
+const NAMED := {
+	"church_bay": {"i": "cathal", "b": "siobhan"},
+	"ballycastle_harbour": {"h": ["terminal_hound", "marina_hound"], "m": "maren"},
+	"east_light": {"n": "niamh"},
+}
+## The people, all invented: name, description, conversation, and what they carry to trade.
+const PEOPLE := {
+	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal", "teaches": "throwing"},
+	"siobhan": {"name": "Siobhán", "text": "Siobhán, who ran the Boathouse for visitors and now trades what is useful.", "conversation": "siobhan", "secret_id": "boathouse_cache", "secret_text": "Siobhán keeps a cache of tools under the Boathouse floor: the loose board by the door.", "goods": ["spear", "sling_stone", "sling_stone"], "aetherium": 20},
+	"maren": {"name": "Maren", "text": "Maren, a ferry mechanic, shut in the harbour ticket office when the rail hounds came.", "conversation": "maren", "teaches": "mechanics"},
+	"niamh": {"name": "Niamh", "text": "Niamh, the lighthouse keeper's assistant, kept inside by the seal bull.", "conversation": "niamh", "teaches": "first_aid", "secret_id": "seal_bull_ears", "secret_text": "The seal bull hunts by sound and barely sees: a noise across the yard draws it off the lighthouse door."},
+}
+## Where and when a new game starts: Ballycastle harbour at 07:50, the morning the System came.
+const START_ZONE := "ballycastle_harbour"
+const START_MINUTE := 7 * 60 + 50
+## The System's first gift: a pouch of aetherium.
+const START_AETHERIUM := 20  # Q5: a spear costs 17 at Ethera 4
+## The introduction ("The light over Rathlin"): the steps the world marks as you go.
+const INTRO_QUEST := "light_over_rathlin"
+const INTRO_STEPS := {"row": "cross_the_sound", "enter:brockley": "reach_brockley", "claim": "claim_heart"}
+## What the hero carries in: two rocks, a noisemaker, and a sling with two stones (Q5).
+const KIT := ["rock", "rock", "noisemaker", "sling", "sling_stone", "sling_stone"]
 
 
 static func ids() -> PackedStringArray:
 	return PackedStringArray(LAYOUTS.keys())
 
 
+## A zone with the hero standing on its H marker (or the nearest free tile), carrying the kit.
 static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 480) -> Zone:
 	var z := Zone.new()
 	z.id = zone_id
@@ -76,11 +221,32 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 	z.deeds = DeedLog.new(zone_id)
 	var h := Zone.hero_entity(hero, db)
 	z.hero_data = hero
-	z.add(h, z.grid.markers["H"][0], true)
+	var start: Vector2i = z.grid.markers["H"][0] if z.grid.markers.has("H") else Vector2i(z.grid.width / 2, z.grid.height / 2)
+	h.pos = Vector2i(-1, -1)
+	z.add(h, z.place_near(h, start), true)
 	var i := 0
 	for item_id: String in KIT:
 		z.give(h, db.blueprints.spawn(item_id, "kit_%s_%d" % [item_id, i]))
 		i += 1
+	Trade.add_aetherium(z, h, START_AETHERIUM)
+	_populate(z, zone_id, db)
+	hero.visit(zone_id, db)
+	return z
+
+
+## A zone as it is before the hero first walks in: its people and things, no hero.
+static func build_zone(zone_id: String, db: ContentDB, start_minute := 480) -> Zone:
+	var z := Zone.new()
+	z.id = zone_id
+	z.db = db
+	z.grid = TileGrid.from_layout(PackedStringArray(LAYOUTS[zone_id]))
+	z.now = start_minute * Zone.TICKS_PER_TURN
+	z.deeds = DeedLog.new(zone_id)
+	_populate(z, zone_id, db)
+	return z
+
+
+static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 	for mark: String in z.grid.markers:
 		if mark == "H" or not MARKERS.has(mark):
 			continue
@@ -89,13 +255,39 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 			var blueprint := str(MARKERS[mark])
 			var eid := blueprint if spots.size() == 1 else "%s_%d" % [blueprint, n]
 			if (NAMED.get(zone_id, {}) as Dictionary).has(mark):
-				eid = str(NAMED[zone_id][mark])
+				var named: Variant = NAMED[zone_id][mark]
+				eid = str(named[n]) if named is Array else str(named)
 			z.add(db.blueprints.spawn(blueprint, eid), spots[n])
+	for thing: Dictionary in HIDDEN.get(zone_id, []):
+		var e := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
+		Zone.hide_thing(e, int(thing["difficulty"]), str(thing.get("secret", "")))
+		z.add(e, thing["at"])
+	for person: String in PEOPLE:
+		if z.entities.has(person):
+			_dress(z, z.entities[person], PEOPLE[person], db)
+	for eid: String in z.entities:
+		var sanctuary := (z.entities[eid] as Entity).get_part("Sanctuary") as Sanctuary
+		if sanctuary != null:
+			sanctuary.place = zone_id
 	if zone_id == "church_bay":
 		_people_of_church_bay(z)
 	z.plan_all()
-	hero.visit(zone_id, db)
-	return z
+
+
+## Names a person, gives them their words and their goods.
+static func _dress(z: Zone, e: Entity, person: Dictionary, db: ContentDB) -> void:
+	(e.get_part("Render") as Render).name = str(person["name"])
+	(e.get_part("Description") as Description).text = str(person["text"])
+	var talk := PartRegistry.create("Conversation") as Conversation
+	talk.conversation = str(person["conversation"])
+	talk.secret_id = str(person.get("secret_id", ""))
+	talk.secret_text = str(person.get("secret_text", ""))
+	talk.teaches = str(person.get("teaches", ""))
+	e.add_part(talk)
+	if not (person.get("goods", []) as Array).is_empty():
+		Trade.stock(z, e, PackedStringArray(person["goods"]))
+	if int(person.get("aetherium", 0)) > 0:
+		Trade.add_aetherium(z, e, int(person["aetherium"]))
 
 
 ## Cathal lives at the doorway of the west cottage: the slip at 06:00, the harbour wall at
@@ -103,8 +295,6 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 ## harbour from 08:30, and goes back up at 15:00; it charges whoever it sees on the way.
 static func _people_of_church_bay(z: Zone) -> void:
 	var cathal: Entity = z.entities["cathal"]
-	(cathal.get_part("Render") as Render).name = "Cathal"
-	(cathal.get_part("Description") as Description).text = "Cathal, who mends nets on the slip most mornings and knows every rock in the bay."
 	var schedule := PartRegistry.create("Schedule") as Schedule
 	schedule.home = cathal.pos
 	schedule.entries = [
@@ -122,3 +312,8 @@ static func _people_of_church_bay(z: Zone) -> void:
 		{"from": 15 * 60, "at": ram.pos, "activity": "grazing"},
 	]
 	ram.add_part(daily)
+	var siobhan: Entity = z.entities["siobhan"]
+	var minding := PartRegistry.create("Schedule") as Schedule
+	minding.home = siobhan.pos
+	minding.entries = [{"from": 0, "at": siobhan.pos, "activity": "minding the Boathouse"}]
+	siobhan.add_part(minding)

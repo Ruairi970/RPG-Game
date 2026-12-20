@@ -1,53 +1,39 @@
 # STATE
 
-**Milestone:** Q3 Bones 1 (entities and one living zone), built 2026-12-20 from the approved plan
-docs/plans/q3-bones-1.md (design: docs/superpowers/specs/2026-12-20-qud-bones-design.md, revision 4,
-approved by Ruairi 03:14 with Qud's XP mix). Waiting for Ruairi to walk Church Bay.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 98 tests, 0 failures (after the review fixes).
+**Milestone:** Q5 Bones 3 (closing the Caves of Qud gaps), built 2026-12-20 from
+docs/plans/q5-bones-3.md after Ruairi's go-ahead (11:19) and scope call (11:23). Q4 Bones 2 and Q5
+are both on PR 7 (not merged). Waiting for Ruairi to look at Q5.
+**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 195 tests, 0 failures (after the review fixes). Scope report docs/plans/q5-scope-report.md.
 
-## What exists
-- **Entity core** (`rules/world/`): Entity bags of Parts that answer GameEvents in order (first veto
-  stops them); PartRegistry; BlueprintDef Resources with inheritance in `content/blueprints/`
-  (survivor, rail hound, seal bull, System ram, islander, rock, noisemaker, foghorn); JsonUtil so saves
-  round-trip byte for byte.
-- **Parts:** Render, Description, Physics, Speed, Anatomy (humanoid, quadruped, pinniped bodies),
-  Armor (AV per part), MeleeWeapon, Inventory, Brain (faction, temperament, feelings, shown intent,
-  level), CriticalCondition, SystemPowers (mark, hold, salvage), Schedule.
-- **Zone** (`zone.gd`): grid, entities, world clock (1000 ticks a turn, 1440 turns a day), Qud's energy
-  timeline (quickness, move speed, terrain, crippled legs); step, strike, throw anything light, pick up,
-  wait and the powers; intents melee, ranged, move, flee and wait, all shown and exactly what happens
-  (an attack planned since your last action is shown for a turn before it can land);
-  penetration `clamp(1 + floor((PV - AV) / 3), 0, 3)`; noise lures sound hunters; death drops what was
-  carried; sight radius 8.
-- **Factions** (`factions.gd`): beasts hate the player and islanders; islanders are neutral until hurt.
-- **Zones** (`zones.gd`): church_bay (32x20: cottages, harbour wall, the slip; Cathal mends nets at
-  06:00, eats at the wall at 12:00, rests at home at 18:00, and flees home from beasts; the System ram
-  grazes its field and comes down to the green above the harbour from 08:30 to 15:00), platform and
-  east_light.
-- **Saves:** `SaveStore.save_game/load_game` keep the hero and their zone (a "world" section);
-  F5 and F9 in the view.
-- **Experience:** creatures by level gap (`5 x max(0, their level - yours + 3)`), 25 for a first visit
-  (saved), 100 a level, cap 12. Quests and secrets come in Bones 2.
-- **Growth rules** (`rules/progression/`, `rules/hero/hero.gd`): attributes, aspects, archetypes, the
-  My Path journal, classes at the level 5 gate, bloodlines, skills by use.
-- **Isometric screen** (`scenes/iso_zone.tscn`, the main scene; `game/iso/iso_zone_view.gd`):
-  `--zone=church_bay|platform|east_light`, clock in the status block, hover shows quickness, faction
-  and attitude, activity, armour per part and the combat line for your aimed blow; in a throw mode,
-  where the item lands and what it hits; a second click is needed to strike someone not hostile. Evidence:
-  docs/evidence/q3/ (automated captures only).
-
-## Removed in Bones 1
-- TacticsFight, TacticsActor and Sites (Q1). Their tests were ported to the zone tests first; the grid
-  tests moved to test/rules/tile_grid_test.gd.
+## New in Bones 3 (docs/design/qud-parity.md tracks each against Qud)
+- **Goal stack** (`zone.gd` `_perceive`, `_goal_intent`): standing goals (follow, stay, guard,
+  wander, hunt) under reactive ones (flee, kill, investigate); a lost target is hunted for 5 turns;
+  a creature you hurt hunts you.
+- **Crits and riders** (`combat.gd`, `parts/effects.gd`): a blow on an unaware or flanked creature
+  crits (+1 PV, shown before you strike); weapon classes add bleed, cleave, daze or pierce.
+- **Slings and bows** (`parts/missile_weapon.gd`): F takes up and aims, L loads; the first creature
+  or wall on the line takes it; the hover says what it would hit. Every survivor starts with a sling.
+- **Severing:** a cleave on a ruined limb takes it off; no hand, no wielding; one leg, half speed.
+- **Salt rite** (`rite.gd`): Qud's water ritual. Rite balance buys secrets, skills and company;
+  true gossip from the world's dead; killing someone you shared salt with makes you an oathbreaker.
+- **Trade** (`trade.gd`): price multiplier from presence (Ethera plus standing bands),
+  0.20 + 0.04 x presence; feeling only gates trade; merchants restock at dawn. Start purse 20.
+- **Hidden things** (`parts/hidden.gd`): found by walking past (Dexterity + Ethera), Search (S, +2) or a
+  secret; Siobhán's Boathouse cache and a seafront cellar hatch.
+- **Travel by terrain:** road 20, grass 30, moor 40, cliff 60 turns per place passed into.
+- **Creation** (`rules/hero/creation_draft.gd`, `scenes/creation.tscn`, now the main scene): Qud's
+  order with point-buy (2 to 8).
+- **Hooks for Q6:** body slots, `Inventory.worn`, `turn_tick`, `World.companions_for_crossing`,
+  reserved event names. A real Q4 save loads (test/fixtures/q4_save).
 
 ## Gates
-- [x] Every Q1 test ported and passing on the new core
-- [x] Save and load match byte for byte (zone_test, zone_powers_test, church_bay_test)
-- [x] The same 40 actions replay identically in Church Bay
-- [x] Every tile, person and refusal explains itself (iso_view_test)
-- [ ] Ruairi walks Church Bay: an islander follows their day, a beast comes, the islander flees, you
-      throw a rock, every number shows on hover
+- [x] Q3 and Q4 gates (test/rules/q4_gate_test.gd still passes)
+- [x] Q5 gate run as an automated test (test/rules/q5_gate_test.gd): creation with point-buy, a sling
+      shot, the rite and a bought secret finding the cache, an unaware cleave severing a leg, an
+      unaware sling crit, terrain travel, a dawn restock
+- [ ] Ruairi looks at Q5 (stills and clip: docs/evidence/q5, /mnt/project-files/evidence/q5/)
 
 ## Next action
-Ruairi walks Church Bay. The place of power is Brockley and the currency is aetherium. Then,
-with his go-ahead, plan Q4 Bones 2 (many zones, factions and talk).
+Ruairi answered the open Qud questions (17:29): sneaking yes (Q6), getting lost out of scope, and a
+starting kit per archetype like Qud's callings (Q6). With his go-ahead, plan Q6 Bones 4 (materials,
+equipment slots, hostiles following you, sneaking, archetype kits).

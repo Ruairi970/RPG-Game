@@ -1,0 +1,93 @@
+# Caves of Qud parity ledger
+
+Ruairi (2026-12-20 11:19): the game starts out as a clone of Caves of Qud. It differs only in its
+world, its view, some extra features and the project's other stated goals. When deciding whether to
+add a Qud feature, tell Ruairi. This file tracks every Qud system and where it stands. Update it in the
+same PR as any change to one of these systems.
+
+Status: **In** (built and tested), **Partly** (what is missing is named), **Not yet** (the planned
+milestone is given), **Different on purpose** (the reason and who decided are given). Anything
+not marked Different on purpose is meant to end up working like Qud. Source for Qud's
+behaviour: docs/research/caves-of-qud-deep-dive.md.
+
+## World and time
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Zones linked by edges, world map travel, no travel with a hostile in view | In (Q4) | Zones are 32x20, not Qud's 80x25. |
+| Zone persistence, freezing, catch-up on return | In (Q4) | Catch-up follows schedules. |
+| Travel time by terrain | In (Q5) | Each place has a terrain: road 20, grass 30, moor 40, cliff 60 turns. A trip adds up each place passed into, and the map says how. |
+| Getting lost on the world map | Different on purpose | Out of scope (Ruairi 2026-12-20 17:29): world-map travel always arrives. Now a CLAUDE.md non-goal. |
+| Depth and strata (caves under zones) | Not yet | Unplanned. Candidates: Bruce's Cave, sea caves. |
+| Procedurally generated zones, villages, quests and history (sultans) | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |
+| Energy timeline: quickness, move speed, action costs | In (Q3) | No ±10% jitter; fixed tie-break; the order of who acts next is shown. |
+| Day and night clock | Partly | Clock and schedules exist; no darkness yet (Q6). |
+
+## Combat and body
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| To-hit roll against DV | Different on purpose | No dice (pillar 3, Ruairi). Dodging is done by moving out of a shown attack. |
+| Penetration against AV | In (Q3) | A deterministic count of penetrations. |
+| Shown enemy intent | Different on purpose | An addition (pillar 3). |
+| Critical hits, weapon-class riders (bleed, daze, cleave) | In (Q5) | A crit happens when the target is unaware of you (not hunting you) or flanked, and adds +1 PV. Riders: blade bleeds (3 turns), axe cleaves armour (-1 AV), cudgel dazes (the next action takes twice as long, never a lost turn), spear and long blade pierce (+1 PV more). Hover shows the crit before you strike. [diff] Qud crits on a natural 20. Prone and stuck crits wait for Q6 statuses. |
+| Missile weapons (bows, slings) with an exact path | In (Q5) | Sling (sling stones, range 8) and short bow (arrows, range 10). Wield, reload (a move), fire: the first creature or wall on the exact line is hit, shown before you loose; penetration and crits as in melee; the ammunition lies where it struck; the shot makes a noise there. Beasts tagged ranged keep their throws. |
+| Throw anything | In (Q3) | |
+| Single HP pool | Different on purpose | Wounds per body part with a critical condition (Ruairi). |
+| Anatomy with body parts and slots | Partly | Per-part wounds, armour and severing work. Body parts declare Qud's slots (head, face, body, back, arms, hands, feet) and `Inventory.worn` exists, empty: wearing things comes in Q6. |
+| Dismemberment and severed parts | In (Q5) | An axe crit that brings a limb (never the head or torso) to 0 takes it off: it drops as an item ("Cathal's left arm"), what that hand held falls, a lost leg doubles move time, no arms means nothing can be wielded. Hover warns when a blow would sever. [diff] Qud rolls for dismemberment. |
+| Regrowing limbs | Not yet | Planned through cultivation (Q8). |
+| Permadeath | Partly | The hero can die; the bloodline carrying on is reserved for later. |
+
+## Character and growth
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Genotype, calling and caste | Different on purpose | Origins, Aspects and archetypes (Ruairi's progression brief). |
+| Starting equipment by calling or caste | Not yet (Q6) | Ruairi (17:29): each archetype, and later each class, starts with its own kit, as Qud's callings and castes do (a Greybeard starts with torches, arrows and jerky). Today everyone gets the same rocks, noisemaker and sling, which is for testing and pre-production only. |
+| Point-buy attributes | In (Q5) | Five attributes (S, D, C, E, R); 5 points at creation, each attribute from 2 to 8 (lowering one gives its point back). The creation screen walks Qud's order: origin, archetype, body and traits, attributes, name, summary. |
+| XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
+| Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
+| Skill trees bought with points, faction trainers | Partly | Ruairi (11:27): skills grow by use and trainers can teach a rank (Cathal throwing, Maren mechanics, Niamh first aid) for rite balance. Each taught rank records its source, so the System can grant skills later, as in Path of Dragons. Skill trees (prerequisites, techniques) are not built yet. |
+| Cybernetics | Different on purpose | Technology fails (Ruairi). It could come back as System-bonded runes. **Ask Ruairi** when Q8 is planned. |
+| Glimmer (psychic power draws hunters) | Not yet | Unplanned. |
+
+## People and society
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Brain, goal stack, AI parts | In (Q5) | Goals: kill, hunt (where it last saw you, 5 turns), flee, investigate a noise, follow, stay, guard, wander (deterministic). The top goal's next step is the shown intent. Qud's add-on AI parts (flocking, keeping distance) are not built yet. |
+| Faction and demeanor hostility | In (Q4) | |
+| Reputation with factions | In (Q4) | Covers islanders and mainlanders. |
+| Personal opinions with reasons and duration | In (Q4) | Last 7 days. |
+| Conversations with predicates and actions, base conversation | In (Q4) | |
+| Followers: ask, command, equip them from gifts | In (Q4) | Only when the player asks (Ruairi). Commands are follow, stay and go home. Since Q5 a follow order outlasts the leader leaving the zone. |
+| Water ritual | In (Q5) | The salt rite: the first rite with a named person who doesn't dislike you gives +100 standing (+50 if they are wary) and a rite balance (50, up to 150). Earn it by sharing a secret (+50) or true gossip (+100); spend it on their secret (-50), their training (-50) or their company (-100). Killing someone you shared it with makes you an oathbreaker (-150 with every faction). [diff] Salt and water, not water alone. |
+| Proselytize, beguile, other ways to gain followers | Not yet | Unplanned. |
+| Trade with physical currency, prices from reputation and Ego | In (Q5) | Aetherium is a stack (Ruairi). Presence = Ethera (our Ego) plus standing bands (liked +1, loved +3, disliked -1, hated -3); multiplier 0.20 + 0.04 x presence, 5% to 95%; buy = value / multiplier, sell = value x multiplier. Feeling only decides whether they trade (not when hostile or hating). Merchants restock their starting goods each dawn (06:00). Qud's base is 0.35 at an ordinary Ego; ours is 0.36 at a starting Ethera of 4. |
+| Secrets as tradeable journal entries | In (Q5) | Secrets are bought and shared in the salt rite, once per person; learning one pays 25 XP once. Gossip is made from the deaths the world remembers, so it is true. |
+| Quests pay once, by any route; optional main quest | In (Q4) | Only the introduction is guided (Ruairi). |
+| Hostiles following you across zone edges | Not yet (Q6) | Who crosses with you is decided in `World.companions_for_crossing` (followers today); Q6 adds chasing hostiles there. |
+
+## Items and the physical world
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Liquids: drams, pools, pouring, coating, mixing | Not yet | Q6. |
+| Temperature, fire, burning | Not yet | Q6. |
+| Electricity | Not yet | Q6, as lightning magic; mundane power barely works (Ruairi). |
+| Gas | Not yet | Unplanned; it would need deterministic spread. |
+| Light radius and darkness | Not yet | Q6. |
+| Destructible walls, digging | Not yet | Q6. |
+| Containers, weight, carry limit | Not yet | Q6. |
+| Stealth and noticing | Partly (sneaking in Q6) | A creature is unaware of you until it sees you (its own sight radius; the seal bull sees 2) or you hurt it; unaware blows crit. Ruairi (17:29) wants sneaking. Qud has no player stealth, so this is [diff] on purpose, borrowed from Cataclysm: a sneak mode that slows and quiets you, sight cut by light and cover, noise that draws creatures. Deterministic and shown on hover. |
+| Hidden things and searching | In (Q5), different on purpose | No roll: a hidden thing is found when you stand next to it and Dexterity + Ethera reaches its difficulty, or by Search (S, one turn, +2), or by learning the secret that names it. Hover beside one says "You sense something here." Qud rolls Intelligence. Siobhán's Boathouse cache (11) and a seafront cellar hatch (8). |
+| Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
+| Tinkering: bits, disassembly, schematics, item mods | Not yet | Q6 (salvage, one recipe, mods). |
+| Cooking and meal effects | Not yet | Unplanned. |
+| Hunger and thirst | Different on purpose | Not now (CLAUDE.md non-goal, Ruairi 2026-12-20); possibly later. |
+| Water as currency | Different on purpose | Aetherium (Ruairi 10:05). |
+
+## Engine and presentation
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| GameObject, Parts, Blueprints, Events | In (Q3) | |
+| Saves | In | A folder holding hero.json and world.json. A real Q4 save (test/fixtures/q4_save) loads and plays on in Q5. |
+| Wander mode, Roleplay mode | Not yet | Unplanned. |
+| ASCII tiles, look mode | Different on purpose | HD-2D isometric view with hover explanations (Ruairi). |
+| Steep start | Different on purpose | A gentle first hour (pillar 5). |

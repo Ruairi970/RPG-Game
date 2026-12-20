@@ -56,6 +56,6 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary) -> Journal:
 	var j := Journal.new()
 	for entry: Dictionary in data.get("entries", []):
-		j.entries.append(entry.duplicate())
+		j.entries.append(JsonUtil.decode(entry.duplicate()))  # JSON numbers come back as floats
 		j._keys[str(entry["key"])] = true
 	return j
