@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
-## Q2: the isometric screen explains itself (pillar 5) and drives the rules without changing them.
+## The isometric screen explains itself (pillar 5) and drives the zone's rules without
+## changing them. Default zone: Church Bay at 08:00.
 
-const SCENE := "res://scenes/iso_fight.tscn"
+const SCENE := "res://scenes/iso_zone.tscn"
 
 
 func _view() -> Node:
@@ -12,9 +13,9 @@ func _view() -> Node:
 
 func test_every_tile_explains_itself_on_hover() -> void:
 	var view := _view()
-	var fight: TacticsFight = view.fight
-	for y in fight.grid.height:
-		for x in fight.grid.width:
+	var zone: Zone = view.zone
+	for y in zone.grid.height:
+		for x in zone.grid.width:
 			view.hover = Vector2i(x, y)
 			assert_str(view._hover_text()).override_failure_message("%d,%d" % [x, y]).is_not_empty()
 	for terrain in TileGrid.LEGEND.values():
@@ -23,25 +24,48 @@ func test_every_tile_explains_itself_on_hover() -> void:
 
 func test_every_refusal_has_plain_words() -> void:
 	var view := _view()
-	var source := FileAccess.get_file_as_string("res://rules/tactics/tactics_fight.gd")
-	var regex := RegEx.create_from_string('(?:_fail\\(|return )"([a-z_]+)"')
-	for m in regex.search_all(source):
-		var reason := m.get_string(1)
-		assert_bool(view.REASONS.has(reason)).override_failure_message(reason).is_true()
+	var regex := RegEx.create_from_string('(?:_fail\\(|return |veto\\()"([a-z_]+)"')
+	for path in ["res://rules/world/zone.gd", "res://rules/world/parts/system_powers.gd", "res://rules/world/parts/anatomy.gd"]:
+		for m in regex.search_all(FileAccess.get_file_as_string(path)):
+			var reason := m.get_string(1)
+			assert_bool(view.REASONS.has(reason)).override_failure_message("%s in %s" % [reason, path]).is_true()
 
 
 func test_enemy_hover_shows_its_next_action() -> void:
 	var view := _view()
-	var fight: TacticsFight = view.fight
-	view.hover = (fight.actors["hound_0"] as TacticsActor).pos
+	var zone: Zone = view.zone
+	view.hover = (zone.entities["system_ram"] as Entity).pos
 	assert_str(view._hover_text()).contains("Next: ")
+	assert_str(view._hover_text()).contains("Beast: hostile")
 
 
 func test_clicks_go_through_the_rules() -> void:
 	var view := _view()
-	var fight: TacticsFight = view.fight
-	var start := fight.hero().pos
+	var zone: Zone = view.zone
+	var start := zone.hero().pos
 	view._click(start + Vector2i(1, 0))
-	assert_object(fight.hero().pos).is_equal(start + Vector2i(1, 0))
-	view._click(Vector2i(0, 0))  # a wall corner far away: refused in plain words
+	assert_object(zone.hero().pos).is_equal(start + Vector2i(1, 0))
+	view._click(Vector2i(0, 0))  # deep water far away: refused in plain words
 	assert_str(view.log_lines[-1]).starts_with("Can't:")
+
+
+func test_hover_explains_armour_and_hits() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	view.hover = (zone.entities["system_ram"] as Entity).pos
+	var text: String = view._hover_text()
+	assert_str(text).contains("AV")
+	assert_str(text).contains("hit")
+	view.aim_part = "head"
+	assert_str(view._hover_text()).contains("turned aside")
+
+
+func test_hover_names_an_islanders_activity() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	view.hover = (zone.entities["cathal"] as Entity).pos
+	var text: String = view._hover_text()
+	assert_str(text).contains("Cathal")
+	assert_str(text).contains("Islander: wary")
+	assert_str(text).contains("mending nets")
+	assert_str(view._status_text()).starts_with("08:00")

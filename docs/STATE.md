@@ -1,50 +1,48 @@
 # STATE
 
-**Milestone:** Q3, design revision 4 ("Qud bones", docs/superpowers/specs/2026-12-20-qud-bones-design.md)
-waiting for Ruairi's approval and his choice of XP sources. Revision 3 (island-hub-design.md) holds the
-setting and the later hub. It covers Rathlin, one seamless Qud and
-Cataclysm-style world, NPCs who live lives and can die, and a System-made medieval fantasy tone. Q2
-is built, but Ruairi has not played it yet.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 50 tests, 0 failures. This is after
-the side-view build was removed.
+**Milestone:** Q3 Bones 1 (entities and one living zone), built 2026-12-20 from the approved plan
+docs/plans/q3-bones-1.md (design: docs/superpowers/specs/2026-12-20-qud-bones-design.md, revision 4,
+approved by Ruairi 03:14 with Qud's XP mix). Waiting for Ruairi to walk Church Bay.
+**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 88 tests, 0 failures.
 
 ## What exists
-- **Grid rules** (`rules/tactics/`):
-  - TileGrid: walls, low walls, water and rubble; symmetric line of sight; deterministic paths with no
-    corner cutting.
-  - TacticsFight: a speed timeline. Every enemy shows its next action. Melee lands only if the target
-    is still adjacent, ranged attacks hit locked tiles, and noise lures sound hunters. Strike, throw,
-    step and wait. Mark, Hold and Salvage cost energy. Critical condition, and crippled legs slow steps.
-  - Two hand-built sites: "platform" (rail hounds) and "east_light" (Rathlin's East Lighthouse yard, a
-    seal bull and a foghorn).
-  - Tests: test/rules/tactics_test.gd.
-- **Body rules** (`rules/body/`) and the **deed log** (`rules/progression/deed_log.gd`).
-- **Growth rules** (`rules/progression/`, `rules/hero/hero.gd`, `content/classes/`):
-  - attributes, aspects and archetypes;
-  - the My Path journal;
-  - classes earned at the level 5 gate;
-  - creator content, bloodlines and skills by use.
-  - Tests: progression_test.gd, creation_test.gd and save_test.gd.
-- **Isometric screen** (`scenes/iso_fight.tscn`, the main scene; `game/iso/`):
-  - block tiles, cutaway, placeholder pixel billboards, lights, glow, depth of field and SSAO setup;
-  - click and key controls;
-  - intents drawn on tiles, and hover help for everything.
-  - Evidence: docs/evidence/q2/.
+- **Entity core** (`rules/world/`): Entity bags of Parts that answer GameEvents in order (first veto
+  stops them); PartRegistry; BlueprintDef Resources with inheritance in `content/blueprints/`
+  (survivor, rail hound, seal bull, System ram, islander, rock, noisemaker, foghorn); JsonUtil so saves
+  round-trip byte for byte.
+- **Parts:** Render, Description, Physics, Speed, Anatomy (humanoid, quadruped, pinniped bodies),
+  Armor (AV per part), MeleeWeapon, Inventory, Brain (faction, temperament, feelings, shown intent,
+  level), CriticalCondition, SystemPowers (mark, hold, salvage), Schedule.
+- **Zone** (`zone.gd`): grid, entities, world clock (1000 ticks a turn, 1440 turns a day), Qud's energy
+  timeline (quickness, move speed, terrain, crippled legs); step, strike, throw anything light, pick up,
+  wait and the powers; intents melee, ranged, move, flee and wait, all shown and exactly what happens;
+  penetration `clamp(1 + floor((PV - AV) / 3), 0, 3)`; noise lures sound hunters; death drops what was
+  carried; sight radius 8.
+- **Factions** (`factions.gd`): beasts hate the player and islanders; islanders are neutral until hurt.
+- **Zones** (`zones.gd`): church_bay (32x20: cottages, harbour wall, the slip; Cathal mends nets at
+  06:00, eats at the wall at 12:00, rests at home at 18:00, and flees home from the ram), platform and
+  east_light.
+- **Experience:** creatures by level gap (`5 x max(0, their level - yours + 3)`), 25 for a first visit
+  (saved), 100 a level, cap 12. Quests and secrets come in Bones 2.
+- **Growth rules** (`rules/progression/`, `rules/hero/hero.gd`): attributes, aspects, archetypes, the
+  My Path journal, classes at the level 5 gate, bloodlines, skills by use.
+- **Isometric screen** (`scenes/iso_zone.tscn`, the main scene; `game/iso/iso_zone_view.gd`):
+  `--zone=church_bay|platform|east_light`, clock in the status block, hover shows quickness, faction
+  and attitude, activity, armour per part and the combat line for your aimed blow. Evidence:
+  docs/evidence/q3/ (automated captures only).
 
-## Removed 2026-12-20 (Ruairi: drop the bell garden and the Darkest Dungeon leftovers)
-- The side-view build: rules/combat (except the body rules), expedition, settlement, growth offers and
-  evidence, scenarios, evolutions, structures, game/campaign, the graybox, scenes/main.tscn, and their
-  tests and docs.
-- The bell garden became the East Lighthouse, and Death's Door became critical condition.
-- Origin and bloodline verbs have no grid version yet; they come in the depth milestone.
+## Removed in Bones 1
+- TacticsFight, TacticsActor and Sites (Q1). Their tests were ported to the zone tests first; the grid
+  tests moved to test/rules/tile_grid_test.gd.
 
 ## Gates
-- [x] A hand-built site plays end to end headless (platform, east_light)
-- [x] The same trace replays identically
-- [x] Every tile explains itself on hover (tested)
-- [ ] Ruairi plays a fight and says whether it reads clearly
-- [ ] Ruairi approves the Q3 design (revision 4, Qud bones) and picks XP sources
+- [x] Every Q1 test ported and passing on the new core
+- [x] Save and load match byte for byte (zone_test, zone_powers_test, church_bay_test)
+- [x] The same 40 actions replay identically in Church Bay
+- [x] Every tile, person and refusal explains itself (iso_view_test)
+- [ ] Ruairi walks Church Bay: an islander follows their day, a beast comes, the islander flees, you
+      throw a rock, every number shows on hover
 
 ## Next action
-Once Ruairi approves: write the Q3 plan with superpowers:writing-plans in docs/plans/, then build it
-test-first. Bones 1 first: the entity, part, blueprint and event core, porting every Q1 test before adding anything.
+Ruairi walks Church Bay and answers the open questions (the place of power, the currency name). Then,
+with his go-ahead, plan Q4 Bones 2 (many zones, factions and talk).

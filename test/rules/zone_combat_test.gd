@@ -134,3 +134,28 @@ func test_beasts_attack_islanders_too() -> void:
 	assert_str(str(it["kind"])).is_equal("melee")
 	assert_str(str(it["target"])).is_equal("islander")
 	assert_str(z.describe_intent("system_ram")).contains("Islander")
+
+
+## Stand and fight: strike the nearest adjacent hostile, else step toward the nearest one.
+func _brawl(z: Zone, limit := 80) -> void:
+	for n in limit:
+		var target: Entity = null
+		for eid in z.actors():
+			var e: Entity = z.entities[eid]
+			if eid != z.hero_id and Factions.hostile(z, e, z.hero()) and (target == null or TileGrid.distance(e.pos, z.hero().pos) < TileGrid.distance(target.pos, z.hero().pos)):
+				target = e
+		if target == null or not z.is_alive(z.hero()):
+			return
+		if TileGrid.is_adjacent(target.pos, z.hero().pos):
+			z.act({"type": "strike", "target": target.id, "part": "torso"})
+		else:
+			var steps := z.grid.path(z.hero().pos, target.pos, {}, true)
+			if steps.is_empty() or not z.act({"type": "step", "to": steps[0]})["ok"]:
+				z.act({"type": "wait"})
+
+
+func test_a_breaker_wins_the_platform_by_standing_and_fighting() -> void:
+	var z := Zones.build("platform", _hero(), db)
+	_brawl(z)
+	assert_bool(z.is_alive(z.hero())).is_true()
+	assert_int(z.deeds.of_type("killed").size()).is_equal(2)
