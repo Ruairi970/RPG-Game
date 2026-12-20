@@ -1,14 +1,24 @@
 extends GdUnitTestSuite
 ## The isometric screen explains itself (pillar 5) and drives the zone's rules without
-## changing them. Default zone: Church Bay at 08:00.
+## changing them. A new game starts at Ballycastle harbour; these tests start in Church Bay at
+## 08:00, where the Q3 cast lives.
 
 const SCENE := "res://scenes/iso_zone.tscn"
 
 
-func _view() -> Node:
+func _view(zone_id := "church_bay", minute := 480) -> Node:
 	var view: Node = auto_free(load(SCENE).instantiate())
 	add_child(view)
+	view.start(zone_id, minute)
 	return view
+
+
+func _beside(view: Node, npc_id: String, offset := Vector2i(-1, 0)) -> Entity:
+	var zone: Zone = view.zone
+	var npc: Entity = zone.entities[npc_id]
+	zone.hero().pos = npc.pos + offset
+	zone.plan_all()
+	return npc
 
 
 func test_every_tile_explains_itself_on_hover() -> void:
@@ -73,7 +83,7 @@ func test_hover_names_an_islanders_activity() -> void:
 	assert_str(view._status_text()).starts_with("08:00")
 
 
-func test_clicking_someone_friendly_asks_before_striking() -> void:
+func test_clicking_someone_friendly_talks_and_x_strikes() -> void:
 	var view := _view()
 	var zone: Zone = view.zone
 	var cathal: Entity = zone.entities["cathal"]
@@ -81,9 +91,76 @@ func test_clicking_someone_friendly_asks_before_striking() -> void:
 	zone.plan_all()
 	view._click(cathal.pos)
 	assert_int(zone.deeds.of_type("hero_struck").size()).is_equal(0)
-	assert_str(view.log_lines[-1]).contains("again")
+	assert_bool(view.talk_view.is_empty()).is_false()
+	assert_str(str(view.talk_view["speaker"])).is_equal("Cathal")
+	view.talk_view = {}
+	view.mode = "attack"
 	view._click(cathal.pos)
 	assert_int(zone.deeds.of_type("hero_struck").size()).is_equal(1)
+
+
+func test_talk_panel_lists_numbered_choices() -> void:
+	var view := _view()
+	_beside(view, "siobhan")
+	view._click((view.zone.entities["siobhan"] as Entity).pos)
+	view._refresh()
+	assert_bool(view._ui_panel.visible).is_true()
+	var buttons: Array = view._ui_panel_buttons.get_children()
+	assert_int(buttons.size()).is_greater(2)
+	assert_str((buttons[0] as Button).text).starts_with("1. ")
+	assert_str(view._ui_panel_text.text).contains("Siobhán")
+	var trade := -1
+	for i in buttons.size():
+		if (buttons[i] as Button).text.contains("trade"):
+			trade = i
+	assert_int(trade).is_greater_equal(0)
+	view._pick(trade)
+	view._refresh()
+	assert_str(view._ui_panel_text.text).contains("aetherium")
+	var texts := PackedStringArray()
+	for b in view._ui_panel_buttons.get_children():
+		texts.append((b as Button).text)
+	assert_str(" ".join(texts)).contains("Buy Spear for")
+
+
+func test_clicking_beyond_an_edge_crosses() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	zone.hero().pos = Vector2i(0, 1)
+	zone.plan_all()
+	view.hover = Vector2i(-1, -1)  # nowhere (the start value) and corners lead nowhere
+	assert_str(view._hover_text()).starts_with("Point at")
+	view.hover = Vector2i(-4, 1)  # far off the map
+	assert_str(view._hover_text()).starts_with("Point at")
+	view.hover = Vector2i(-1, 1)
+	assert_str(view._hover_text()).contains("Brockley")
+	view._click(Vector2i(-1, 1))
+	assert_str((view.zone as Zone).id).is_equal("brockley")
+	assert_str("\n".join(view.log_lines)).contains("You come to Brockley.")
+
+
+func test_map_panel_lists_known_places_with_turns() -> void:
+	var view := _view()
+	(view.hero as Hero).visited.append("east_light")
+	view.map_open = true
+	view._refresh()
+	assert_bool(view._ui_panel.visible).is_true()
+	assert_str(view._ui_panel_text.text).contains("Church Bay")
+	var button := view._ui_panel_buttons.get_child(0) as Button
+	assert_str(button.text).contains("the East Lighthouse: 30 turns on foot.")
+	view._pick(0)
+	assert_str((view.zone as Zone).id).is_equal("east_light")
+
+
+func test_hover_lists_feeling_reasons() -> void:
+	var view := _view()
+	var cathal := _beside(view, "cathal")
+	view.mode = "attack"
+	view._click(cathal.pos)
+	view.hover = cathal.pos
+	var text: String = view._hover_text()
+	assert_str(text).contains("feeling")
+	assert_str(text).contains("hurt")
 
 
 func test_a_throw_shows_where_it_lands_and_says_what_happened() -> void:
@@ -98,11 +175,13 @@ func test_a_throw_shows_where_it_lands_and_says_what_happened() -> void:
 
 func test_the_game_saves_and_loads_from_the_screen() -> void:
 	var view := _view()
-	var path := "user://test_view_save.json"
+	var path := "user://test_view_save"
 	view._do({"type": "wait"})
-	var before := JSON.stringify((view.zone as Zone).to_dict())
+	var before := JSON.stringify((view.world as World).to_dict())
 	assert_int(view.save_game(path)).is_equal(OK)
 	view._do({"type": "wait"})
 	assert_bool(view.load_game(path)).is_true()
-	assert_str(JSON.stringify((view.zone as Zone).to_dict())).is_equal(before)
+	assert_str(JSON.stringify((view.world as World).to_dict())).is_equal(before)
+	for f in ["hero.json", "world.json"]:
+		DirAccess.remove_absolute(path + "/" + f)
 	DirAccess.remove_absolute(path)
