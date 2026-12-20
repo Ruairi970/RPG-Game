@@ -14,6 +14,7 @@ const MAX_THROW_WEIGHT := 5
 const CARRIED := Vector2i(-1, -1)  # where a carried item is: in someone's Inventory
 const NO_LURE := Vector2i(-1, -1)
 const SIGHT_RADIUS := 8  # how far creatures notice others, in tiles
+const CARRY_PER_STRENGTH := 15  # Caves of Qud's carry capacity
 
 var id := ""
 var grid: TileGrid
@@ -275,6 +276,8 @@ func act(action: Dictionary) -> Dictionary:
 			var to: Vector2i = action.get("to", Vector2i(-1, -1))
 			if not grid.can_step(h.pos, to) or blocker(to) != "":
 				return _fail("blocked")
+			if overburdened(h):
+				return _fail("overburdened")
 			cost = step_delay(h, to)
 			h.pos = to
 		"strike":
@@ -312,6 +315,18 @@ func act(action: Dictionary) -> Dictionary:
 			if (h.get_part("Anatomy") as Anatomy).body.wield_hand() == "":
 				return _fail("no_hand")
 			inv.wielded = item_id
+			cost = delay(h, ACTION_COST)
+		"drop":
+			var inv := h.get_part("Inventory") as Inventory
+			var item_id := str(action.get("item", ""))
+			if inv == null or not inv.take_out(item_id):
+				return _fail("not_carried")
+			(entities[item_id] as Entity).pos = h.pos
+			cost = delay(h, ACTION_COST)
+		"take", "put":
+			var reason := _container_move(h, str(action["type"]), str(action.get("container", "")), str(action.get("item", "")))
+			if reason != "":
+				return _fail(reason)
 			cost = delay(h, ACTION_COST)
 		"wear":
 			var reason := Equipment.wear(self, h, str(action.get("item", "")))
@@ -376,6 +391,67 @@ func act(action: Dictionary) -> Dictionary:
 	_replan_harmless()
 	advance()
 	return {"ok": true, "reason": ""}
+
+
+## How much `e` can carry (Caves of Qud: 15 x Strength); Pack mule adds 15. Only the hero
+## has a limit for now: the people and beasts here carry little.
+func carry_capacity(e: Entity) -> int:
+	if e.id != hero_id or hero_data == null:
+		return 1 << 30
+	return CARRY_PER_STRENGTH * int(hero_data.attrs.get("str", 0)) + CARRY_PER_STRENGTH * hero_data.mod(db, "pack")
+
+
+## The weight of everything `e` carries, held and worn included. A stack weighs as one thing.
+func carried_weight(e: Entity) -> int:
+	var inv := e.get_part("Inventory") as Inventory
+	var total := 0
+	if inv == null:
+		return 0
+	for item_id in inv.items:
+		var item: Entity = entities.get(item_id)
+		var physics := item.get_part("Physics") as Physics if item != null else null
+		total += physics.weight if physics != null else 0
+	return total
+
+
+## Over capacity you can't move, but you can still act (Caves of Qud).
+func overburdened(e: Entity) -> bool:
+	return carried_weight(e) > carry_capacity(e)
+
+
+## Takes an item out of, or puts one into, a container next to (or under) the hero. Taking from
+## a container someone owns while they can see you is theft. Returns "" or why not.
+func _container_move(h: Entity, kind: String, container_id: String, item_id: String) -> String:
+	var box: Entity = entities.get(container_id)
+	var holder := box.get_part("ItemContainer") as ItemContainer if box != null else null
+	if holder == null or box.pos == CARRIED:
+		return "no_container"
+	if box.pos != h.pos and not TileGrid.is_adjacent(h.pos, box.pos):
+		return "out_of_reach"
+	var from := box if kind == "take" else h
+	var to := h if kind == "take" else box
+	if not (from.get_part("Inventory") as Inventory).take_out(item_id):
+		return "not_in_it" if kind == "take" else "not_carried"
+	(to.get_part("Inventory") as Inventory).items.append(item_id)
+	if kind == "take" and holder.owner != "":
+		_theft(holder.owner, box)
+	return ""
+
+
+## Someone who owns what you took sours on you if they saw, and tells the rest of their people.
+func _theft(owner_id: String, box: Entity) -> void:
+	var owner: Entity = entities.get(owner_id)
+	if owner == null or not _alive(owner) or owner.get_part("Brain") == null:
+		return
+	var h := hero()
+	if TileGrid.distance(owner.pos, h.pos) > SIGHT_RADIUS or not grid.can_see(owner.pos, h.pos):
+		return
+	var until := now + Brain.OPINION_DAYS * TURNS_PER_DAY * TICKS_PER_TURN
+	(owner.get_part("Brain") as Brain).add_opinion(hero_id, Factions.WITNESS_OPINION, "you took from %s" % name_of(box.id).to_lower(), until)
+	var faction := Factions.faction_of(self, owner)
+	if hero_data != null and Factions.REPUTATION_FACTIONS.has(faction):
+		hero_data.change_reputation(faction, -Factions.STRIKE_COST, "you stole from %s" % name_of(owner.id))
+	deeds.record("stole", turn(), {"actor": hero_id, "target": owner_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 
 
 ## Claims the heart the hero stands on. Returns "" or why not.

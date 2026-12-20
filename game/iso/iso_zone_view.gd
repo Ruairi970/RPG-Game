@@ -29,6 +29,14 @@ const TERRAIN_HELP := {
 ## Plain words for every refusal the rules can give.
 const REASONS := {
 	"no_hero": "you are dead",
+	"overburdened": "you carry too much to move; drop something (D)",
+	"no_container": "there is nothing there to open",
+	"not_in_it": "that isn't in there",
+	"not_wearable": "that isn't something you can wear",
+	"no_free_slot": "you're already wearing something there; take it off first",
+	"no_slot": "you have nowhere to wear that",
+	"already_worn": "you're already wearing that",
+	"not_worn": "you aren't wearing that",
 	"not_your_turn": "it isn't your turn yet",
 	"cannot_walk": "both legs are crippled",
 	"blocked": "you can't step there (walls, water, someone in the way, or a wall's corner)",

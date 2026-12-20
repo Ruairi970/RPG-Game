@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chest"
+inherits = "base_object"
+abstract = false
+display_name = "Chest"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Chest"}}, {"type": "Description", "params": {"text": "A wooden sea chest with rope handles. Stand next to it to take things out or put things in."}}, {"type": "Physics", "params": {"solid": true, "weight": 30}}, {"type": "Inventory", "params": {}}, {"type": "ItemContainer", "params": {}}])

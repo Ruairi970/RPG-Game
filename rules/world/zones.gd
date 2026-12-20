@@ -181,6 +181,13 @@ const HIDDEN := {
 	# A shop cellar on the seafront that a careful walker notices.
 	"ballycastle_seafront": [{"blueprint": "cellar_hatch", "id": "cellar_hatch", "at": Vector2i(3, 8), "difficulty": 8}],
 }
+## Chests (Q6): where they stand, who owns them, and what is in them.
+const CONTAINERS := {
+	# Siobhán's chest in the Boathouse, beside her tool cache.
+	"church_bay": [{"id": "boathouse_chest", "at": Vector2i(28, 13), "owner": "siobhan", "items": ["rope", "lamp_oil_flask"]}],
+	# The lighthouse store: paraffin for the lamp that no longer lights, and spare torches.
+	"east_light": [{"id": "lighthouse_store", "at": Vector2i(19, 6), "owner": "niamh", "items": ["lamp_oil_flask", "lamp_oil_flask", "torch"]}],
+}
 ## Entity ids for named people, by zone and marker.
 ## A list names each of several things from one marker, in reading order.
 const NAMED := {
@@ -312,6 +319,14 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 		var e := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
 		Zone.hide_thing(e, int(thing["difficulty"]), str(thing.get("secret", "")))
 		z.add(e, thing["at"])
+	for box: Dictionary in CONTAINERS.get(zone_id, []):
+		var chest := db.blueprints.spawn("chest", str(box["id"]))
+		(chest.get_part("ItemContainer") as ItemContainer).owner = str(box.get("owner", ""))
+		z.add(chest, box["at"])
+		var n := 0
+		for bp_id: String in box["items"]:
+			z.give(chest, db.blueprints.spawn(bp_id, "%s_%s_%d" % [box["id"], bp_id, n]))
+			n += 1
 	for person: String in PEOPLE:
 		if z.entities.has(person):
 			_dress(z, z.entities[person], PEOPLE[person], db)

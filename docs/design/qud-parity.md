@@ -74,7 +74,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Gas | Not yet | Unplanned; it would need deterministic spread. |
 | Light radius and darkness | Not yet | Q6. |
 | Destructible walls, digging | Not yet | Q6. |
-| Containers, weight, carry limit | Not yet | Q6. |
+| Containers, weight, carry limit | In (Q6) | Capacity is Qud's 15 x Strength (Pack mule +15); held and worn things count, and a stack weighs as one thing. Over it you can't move but can still act and drop (D). Chests hold things; take and put cost an action. Taking from an owned chest while the owner sees you is theft: their opinion -25 and -50 standing with their people, without making them hostile. Only the hero has a limit for now. |
 | Stealth and noticing | Partly (sneaking in Q6) | A creature is unaware of you until it sees you (its own sight radius; the seal bull sees 2) or you hurt it; unaware blows crit. Ruairi (17:29) wants sneaking. Qud has no player stealth, so this is [diff] on purpose, borrowed from Cataclysm: a sneak mode that slows and quiets you, sight cut by light and cover, noise that draws creatures. Deterministic and shown on hover. |
 | Hidden things and searching | In (Q5), different on purpose | No roll: a hidden thing is found when you stand next to it and Dexterity + Ethera reaches its difficulty, or by Search (S, one turn, +2), or by learning the secret that names it. Hover beside one says "You sense something here." Qud rolls Intelligence. Siobhán's Boathouse cache (11) and a seafront cellar hatch (8). |
 | Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
