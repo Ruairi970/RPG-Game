@@ -28,5 +28,5 @@ there. You claim it in the introduction and become its guardian. You cultivate t
 trouble. It is its own zone, walked to like Church Bay. Slieveard, Bruce's Cave and the East Lighthouse
 stay as places in the world; Bruce's Cave is a good candidate for a secret.
 
-**Currency: ethereum** (Ruairi, 2026-12-20 10:04), the name Path of Dragons uses. Nothing spends it yet;
+**Currency: aetherium** (Ruairi, 2026-12-20 10:05), a spin on the Path of Dragons name that avoids the real cryptocurrency. Nothing spends it yet;
 trade arrives in Q4 Bones 2.
