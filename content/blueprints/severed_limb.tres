@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "severed_limb"
+inherits = "base_item"
+abstract = false
+display_name = "Severed limb"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Severed limb"}}, {"type": "Description", "params": {"text": "A limb taken off by an axe. It will not grow back on its own."}}, {"type": "Physics", "params": {"weight": 2, "throw_damage": 1}}])

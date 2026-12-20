@@ -52,6 +52,7 @@ const REASONS := {
 	"not_visited": "you haven't been there yet, so you can't find it on the map",
 	"across_the_sound": "it is across the Sound: row the currach from a slip",
 	"no_way": "there is no way there over land",
+	"no_hand": "you have no hand left to hold it",
 	"no_missile_weapon": "you aren't holding a sling or a bow",
 	"not_loaded": "it isn't loaded: reload first",
 	"already_loaded": "it is already loaded",

@@ -126,6 +126,9 @@ static func _ride(zone: Zone, attacker: Entity, victim: Entity, part: String, ri
 			Effects.of(victim).add({"kind": "bleeding", "part": part, "turns": BLEED_TURNS, "by": attacker.id})
 		"cleave":
 			Effects.of(victim).add({"kind": "cleaved", "part": part})
+			var limb := (victim.get_part("Anatomy") as Anatomy).body.part(part)
+			if limb != null and not limb.vital and limb.hp <= 0:
+				zone.sever(victim, part, attacker)
 		"daze":
 			Effects.of(victim).add({"kind": "dazed"})
 
@@ -138,6 +141,10 @@ static func explain(zone: Zone, attacker: Entity, victim: Entity, part: String) 
 	if int(p["pens"]) > 0:
 		result = "%d %s of %d damage" % [int(p["pens"]), "hit" if int(p["pens"]) == 1 else "hits", int(w["damage"])]
 	var line := "%s: PV %d against %s AV %d: %s" % [w["name"], int(p["pv"]), str(p["part"]).replace("_", " "), int(p["av"]), result]
+	if str(p["rider"]) == "cleave" and zone != null:
+		var limb := (victim.get_part("Anatomy") as Anatomy).body.part(str(p["part"]))
+		if limb != null and not limb.vital and int(p["damage"]) >= limb.hp:
+			line += ". It would sever the %s" % str(Body.LIMB_WORDS.get(str(p["part"]), str(p["part"])))
 	if str(p["crit"]) != "":
 		var ride := str(RIDER_WORDS.get(str(p["rider"]), ""))
 		line += ". Crit: %s (+1 PV%s)" % [("they are unaware of you" if str(p["crit"]) == "unaware" else "flanked"), ", " + ride if ride != "" else ""]

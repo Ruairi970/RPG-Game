@@ -33,7 +33,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Throw anything | In (Q3) | |
 | Single HP pool | Different on purpose | Wounds per body part with a critical condition (Ruairi). |
 | Anatomy with body parts and slots | Partly | Per-part wounds and armour work; only one wielded weapon, no equipment slots. |
-| Dismemberment and severed parts | Not yet | Unplanned. |
+| Dismemberment and severed parts | In (Q5) | An axe crit that brings a limb (never the head or torso) to 0 takes it off: it drops as an item ("Cathal's left arm"), what that hand held falls, a lost leg doubles move time, no arms means nothing can be wielded. Hover warns when a blow would sever. [diff] Qud rolls for dismemberment. |
 | Regrowing limbs | Not yet | Planned through cultivation (Q8). |
 | Permadeath | Partly | The hero can die; the bloodline carrying on is reserved for later. |
 

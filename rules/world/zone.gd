@@ -249,6 +249,8 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("not_carried")
 			if not (entities[item_id] as Entity).has_part("MeleeWeapon") and not (entities[item_id] as Entity).has_part("MissileWeapon"):
 				return _fail("not_a_weapon")
+			if (h.get_part("Anatomy") as Anatomy).body.wield_hand() == "":
+				return _fail("no_hand")
 			inv.wielded = item_id
 			cost = delay(h, ACTION_COST)
 		"unwield":
@@ -436,6 +438,31 @@ func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
 	if physics.noisy_on_land:
 		_noise(land)
 	return ""
+
+
+## Takes a limb off `victim` (Caves of Qud severing): it drops as an item where they stand,
+## and what that hand held falls too. Returns false for a vital part or one already gone.
+func sever(victim: Entity, part_id: String, by: Entity) -> bool:
+	var body := (victim.get_part("Anatomy") as Anatomy).body
+	var held_in := body.wield_hand()
+	if not body.sever(part_id):
+		return false
+	var fx := victim.get_part("Effects") as Effects
+	if fx != null:
+		fx.list = fx.list.filter(func(effect: Dictionary) -> bool: return str(effect.get("part", "")) != part_id)
+	var inv := victim.get_part("Inventory") as Inventory
+	if inv != null and inv.wielded != "" and held_in == part_id:
+		var item_id := inv.wielded
+		inv.wielded = ""
+		if inv.items.has(item_id):
+			inv.items.remove_at(inv.items.find(item_id))
+		if entities.has(item_id):
+			(entities[item_id] as Entity).pos = victim.pos
+	var limb := db.blueprints.spawn("severed_limb", "%s_%s" % [victim.id, part_id])
+	(limb.get_part("Render") as Render).name = "%s's %s" % [name_of(victim.id), str(Body.LIMB_WORDS.get(part_id, part_id.replace("_", " ")))]
+	add(limb, victim.pos)
+	deeds.record("severed", turn(), {"actor": by.id if by != null else "", "target": victim.id, "part": part_id, "credit": DeedLog.CREDIT_PLAYER if by != null and by.id == hero_id else DeedLog.CREDIT_NONE})
+	return true
 
 
 ## The missile weapon the hero holds, or null.
