@@ -84,11 +84,15 @@ monetisation, percentage-bonus progression. Heir/succession UI is postponed: res
 - Honesty: distinguish automated results, direct observation, hypothesis and human feedback. Never claim
   a playtest, listening session or screenshot that did not happen. Agents cannot judge fun; ask Ruairi.
 
-## Specialist plugins (sponticelli/gamedev-claude-plugins)
-They are advisors and document templates. They do not build or run the game. See docs/design/plugins.md
-for the routing table. Defaults:
-- Prefer a plugin command (runs in this session, cheap) over spawning a plugin agent (cold start, costly).
-- Spawn a plugin agent only for an independent critique or a bounded specialist question. Give it file
+## Specialist plugins (sponticelli/gamedev-claude-plugins, vendored into .claude/)
+Advisors and document templates, vendored at a pinned commit by scripts/sync_gamedev_plugins.py
+(prefixed names: `/game-design-loop-check`, agent `game-design-mechanics-architect`). They do not
+build or run the game. docs/design/plugins.md has the working loop and the routing per milestone.
+Ruairi (2026-12-20): use them and plan carefully; speed is not the top priority. Defaults:
+- Every milestone: plan (brainstorm, pre-mortem, scope check, written plan in docs/plans/), specs,
+  test-first build, code review and verify-implementation, scope report.
+- Prefer a command (runs in this session, cheap) over an agent (cold start, costly). If a command is
+  not registered in this session, read its file in .claude/commands and follow it inline.
+- Spawn an agent only for an independent critique or a bounded specialist question. Give it file
   paths, the pillars and the exact question; ask for a verdict plus at most 5 recommendations.
 - At most 4 agent consults per milestone unless Ruairi asks for more.
-- If a plugin is not loaded in this session, say so once and apply its checklist inline.

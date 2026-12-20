@@ -41,3 +41,4 @@
 | 2026-12-20 | No hunger or thirst for now; keep it possible to add later | Ruairi | CLAUDE.md |
 | 2026-12-20 | The isometric fight is the main scene; the old side-view graybox stays at scenes/main.tscn | The pivot's build is what Ruairi should open first | project.godot |
 | 2026-12-20 | Walls nearest the camera are cut low (cutaway) so no tile is hidden | Readability pillar; standard isometric practice | docs/evidence/q2/platform_start.png |
+| 2026-12-20 | Vendor 16 gamedev-claude-plugins (MIT, pinned fa5e042) into .claude/agents and .claude/commands with plugin-prefixed names; a planning loop runs every milestone | Ruairi asked to use the plugins for a more sophisticated, well-planned workflow; threads load repo .claude/ but not marketplaces | docs/design/plugins.md |

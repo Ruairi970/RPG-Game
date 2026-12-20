@@ -34,3 +34,7 @@ Sources: [Godot 2D lights docs](https://docs.godotengine.org/en/4.8/tutorials/2d
 ## 2026-12-20: HD-2D in Godot
 - Godot 4.7.1 built-ins cover it: Sprite3D billboards in a 3D scene, WorldEnvironment glow, camera depth of field, SSAO. Licence MIT (engine). No add-on needed, so no new dependency.
 - Risks from forum reports: pixel jitter on moving sprites (https://forum.godotengine.org/t/145750), sprites and far depth of field (https://forum.godotengine.org/t/78070). Test both in Q2.
+
+## 2026-12-20: gamedev-claude-plugins
+- sponticelli/gamedev-claude-plugins v1.2.0, commit fa5e0422ce4f5482863cce1268ceccf69d81f8e8, MIT. Plain markdown agents and commands, no code, no tool grants in frontmatter; scanned for URLs and shell commands before vendoring (none that act).
+- Risk: prompt files can drift from our pillars or over-produce documents; mitigated by the routing table and the 4-consult cap. Decision: vendor 16 of 24 plugins.
