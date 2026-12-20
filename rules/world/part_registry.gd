@@ -1,0 +1,34 @@
+class_name PartRegistry
+extends RefCounted
+## Part type name -> script. Content refers to parts by these names.
+
+static var _scripts: Dictionary = {}
+
+
+static func _builtin() -> Dictionary:
+	return {}
+
+
+static func register(type_name: String, script: Script) -> void:
+	_scripts[type_name] = script
+
+
+static func _all() -> Dictionary:
+	var out := _builtin()
+	out.merge(_scripts)
+	return out
+
+
+static func types() -> PackedStringArray:
+	var out := PackedStringArray(_all().keys())
+	out.sort()
+	return out
+
+
+static func create(type_name: String) -> Part:
+	var script: Script = _all().get(type_name)
+	if script == null:
+		return null
+	var p: Part = script.new()
+	p.type = type_name
+	return p
