@@ -42,6 +42,15 @@ const REASONS := {
 	"not_enough_energy": "not enough energy; it comes back each turn",
 	"too_costly_for_your_soul": "that costs more energy than your Soul can channel at once",
 	"not_learned": "your archetype can't do that",
+	"not_a_weapon": "that isn't something you can fight with",
+	"nothing_wielded": "you aren't holding a weapon",
+	"no_boat": "there is no boat here to row",
+	"here": "you are already here",
+	"not_visited": "you haven't been there yet, so you can't find it on the map",
+	"across_the_sound": "it is across the Sound: row the currach from a slip",
+	"no_way": "there is no way there over land",
+	"hostile_in_sight": "something hostile can see you, so you can't slip away on the map",
+	"unknown_place": "that place isn't on the map",
 }
 const FACTION_NAMES := {"islanders": "Islander", "beasts": "Beast", "player": "You"}
 const LIGHT_SPRITES := {"foghorn": Color("ffb35c")}

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spear"
+inherits = "base_item"
+abstract = false
+display_name = "Spear"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Spear"}}, {"type": "Description", "params": {"text": "A leaf of car-spring steel lashed to an ash pole. Wield it to strike harder through armour than fists can."}}, {"type": "Physics", "params": {"weight": 3, "throw_damage": 2}}, {"type": "MeleeWeapon", "params": {"name": "Spear", "damage": 3, "pv": 3, "max_pv": 4}}])

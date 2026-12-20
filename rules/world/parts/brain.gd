@@ -17,7 +17,32 @@ var attacks_made := 0
 var level := 1  # sets the experience a kill pays (Hero.kill_xp)
 
 
+## Orders it is carrying out, newest on top: {"kind": "follow", "leader": id} or
+## {"kind": "stay", "at": Vector2i}. The top one shapes its intent when nothing threatens it.
+var goals: Array = []
+
 const OPINION_DAYS := 7
+
+
+func push_goal(goal: Dictionary) -> void:
+	goals.append(goal)
+
+
+func top_goal() -> Dictionary:
+	return goals[goals.size() - 1] if not goals.is_empty() else {}
+
+
+## Drops every goal of this kind ("" drops them all).
+func clear_goals(kind := "") -> void:
+	goals = goals.filter(func(g: Dictionary) -> bool: return kind != "" and str(g["kind"]) != kind)
+
+
+## The id it follows, or "".
+func leader() -> String:
+	for i in range(goals.size() - 1, -1, -1):
+		if str(goals[i]["kind"]) == "follow":
+			return str(goals[i]["leader"])
+	return ""
 
 
 ## Adds an opinion, or renews one with the same subject and reason.

@@ -231,6 +231,21 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("too_heavy")
 			give(h, item)
 			cost = delay(h, ACTION_COST)
+		"wield":
+			var inv := h.get_part("Inventory") as Inventory
+			var item_id := str(action.get("item", ""))
+			if inv == null or not inv.items.has(item_id) or not entities.has(item_id):
+				return _fail("not_carried")
+			if not (entities[item_id] as Entity).has_part("MeleeWeapon"):
+				return _fail("not_a_weapon")
+			inv.wielded = item_id
+			cost = delay(h, ACTION_COST)
+		"unwield":
+			var inv := h.get_part("Inventory") as Inventory
+			if inv == null or inv.wielded == "":
+				return _fail("nothing_wielded")
+			inv.wielded = ""
+			cost = delay(h, ACTION_COST)
 		"mark", "hold", "salvage":
 			_use_power(h, str(action["type"]), str(action.get("target", "")))
 			cost = delay(h, ACTION_COST)
@@ -245,6 +260,27 @@ func act(action: Dictionary) -> Dictionary:
 	_replan_harmless()
 	advance()
 	return {"ok": true, "reason": ""}
+
+
+## Someone picks up the best weapon they carry if it does more damage than what they
+## strike with now. Returns true if they took up a new one.
+func consider_wielding(e: Entity) -> bool:
+	var inv := e.get_part("Inventory") as Inventory
+	if inv == null:
+		return false
+	var best := ""
+	var best_damage := int(Combat.weapon(e, self)["damage"])
+	for item_id in inv.items:
+		var item: Entity = entities.get(item_id)
+		var w := item.get_part("MeleeWeapon") as MeleeWeapon if item != null else null
+		if w != null and w.damage > best_damage:
+			best = item_id
+			best_damage = w.damage
+	if best == "":
+		return false
+	inv.wielded = best
+	plan_all()
+	return true
 
 
 ## A power the hero's SystemPowers already allowed in before_action.
@@ -404,6 +440,8 @@ func describe_intent(eid: String) -> String:
 		"move":
 			if bool(it.get("lured", false)):
 				return "Moves toward the noise."
+			if str(it.get("goal_kind", "")) == "follow":
+				return "Following %s." % ("you" if str(it["target"]) == hero_id else name_of(str(it["target"])))
 			if it.has("activity"):
 				return "On the way: %s." % it["activity"]
 			var target := str(it.get("target", ""))
@@ -413,6 +451,8 @@ func describe_intent(eid: String) -> String:
 		"flee":
 			return "Flees toward home."
 		"wait":
+			if str(it.get("goal_kind", "")) == "follow":
+				return "Following %s." % ("you" if str(it["target"]) == hero_id else name_of(str(it["target"])))
 			if bool(it.get("blocked", false)):
 				return "Waits: the way is blocked."
 			if it.has("activity"):
@@ -530,10 +570,12 @@ func _plan(e: Entity) -> void:
 		if threat != null:
 			brain.intent = {"kind": "flee", "from": threat.id, "step": _flee_step(e, threat)}
 		else:
-			brain.intent = _scheduled(e)
+			brain.intent = _goal_intent(e, brain)
+			if brain.intent.is_empty():
+				brain.intent = _scheduled(e)
 		return
 	if brain.has_tag("ranged") and not TileGrid.is_adjacent(e.pos, target.pos) and TileGrid.distance(e.pos, target.pos) <= THROW_RANGE:
-		var shot := Combat.preview(e, target, "torso")
+		var shot := Combat.preview(e, target, "torso", 0, self)
 		brain.intent = {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"], "ready": false}
 	elif TileGrid.is_adjacent(e.pos, target.pos):
 		var part := "torso"
@@ -542,10 +584,39 @@ func _plan(e: Entity) -> void:
 			var aimed := (target.get_part("Anatomy") as Anatomy).body.part(part)
 			if aimed == null or aimed.is_crippled():
 				part = "torso"
-		var blow := Combat.preview(e, target, part)
+		var blow := Combat.preview(e, target, part, 0, self)
 		brain.intent = {"kind": "melee", "target": target.id, "part": blow["part"], "damage": blow["damage"], "ready": false}
 	else:
 		brain.intent = {"kind": "move", "target": target.id, "goal": target.pos, "lured": false, "step": _next_step(e, target.pos)}
+
+
+## With nothing hostile in sight: carry out the top goal. A follow goal whose leader is gone
+## is dropped. Returns {} when there is no goal to carry out.
+func _goal_intent(e: Entity, brain: Brain) -> Dictionary:
+	while not brain.goals.is_empty():
+		var goal := brain.top_goal()
+		match str(goal["kind"]):
+			"follow":
+				var leader: Entity = entities.get(str(goal["leader"]))
+				if leader == null or not _alive(leader):
+					brain.goals.pop_back()
+					continue
+				var shown := {"kind": "wait", "target": leader.id, "goal_kind": "follow"}
+				if TileGrid.distance(e.pos, leader.pos) > 2:
+					var step := _next_step(e, leader.pos)
+					if step != e.pos and blocker(step) == "":
+						shown = {"kind": "move", "target": leader.id, "goal": leader.pos, "lured": false, "step": step, "goal_kind": "follow"}
+				return shown
+			"stay":
+				var at: Vector2i = goal["at"]
+				if e.pos == at:
+					return {"kind": "wait", "activity": "waiting here", "goal_kind": "stay"}
+				var step := _next_step(e, at)
+				if step == e.pos or blocker(step) != "":
+					return {"kind": "wait", "blocked": true, "activity": "waiting here", "goal_kind": "stay"}
+				return {"kind": "move", "target": "", "goal": at, "lured": false, "step": step, "activity": "waiting here", "goal_kind": "stay"}
+		brain.goals.pop_back()
+	return {}
 
 
 ## With nothing hostile in sight: go where the schedule says, or wait there.

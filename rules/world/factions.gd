@@ -68,8 +68,24 @@ static func reasons(zone: Zone, a: Entity, b: Entity) -> PackedStringArray:
 	return out
 
 
-## True when a would attack b.
+## True when a would attack b. A follower never attacks its leader, and attacks whatever
+## would attack its leader.
 static func hostile(zone: Zone, a: Entity, b: Entity) -> bool:
+	var brain := a.get_part("Brain") as Brain
+	if brain == null or a == b:
+		return false
+	var lead := brain.leader()
+	if lead != "":
+		if b.id == lead:
+			return false
+		var leader: Entity = zone.entities.get(lead)
+		if leader != null and zone.is_alive(leader) and _would_attack(zone, b, leader):
+			return true
+	return _would_attack(zone, a, b)
+
+
+## The faction and temperament table, with no follower rule.
+static func _would_attack(zone: Zone, a: Entity, b: Entity) -> bool:
 	var brain := a.get_part("Brain") as Brain
 	if brain == null or a == b:
 		return false

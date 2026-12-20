@@ -4,6 +4,7 @@ extends RefCounted
 ## dictionaries, with the time they were left), and what the world remembers.
 ## Only the active zone runs; a frozen zone catches up when the hero comes back.
 
+const FOLLOW_RANGE := 6
 const OPPOSITE := {"west": "east", "east": "west", "north": "south", "south": "north"}
 
 var active: Zone
@@ -176,9 +177,10 @@ func _row(boat_id: String) -> Dictionary:
 	var crossing: Dictionary = Zones.CROSSINGS[active.id]
 	var to := str(crossing["to"])
 	var mooring: Vector2i = Zones.MOORINGS[to]
+	var seats := (boat.get_part("Boat") as Boat).seats
 	var hull := active.remove_entity(boat_id)
 	var t := int(active.next_at[active.hero_id]) + int(crossing["turns"]) * Zone.TICKS_PER_TURN
-	enter(to, mooring, t)
+	enter(to, mooring, t, seats - 1)
 	active.bring_in(hull, mooring)
 	active.deeds.record("crossed_the_sound", active.turn(), {"actor": active.hero_id, "target": to, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	return {"ok": true, "reason": "", "crossed": true}
@@ -203,8 +205,12 @@ func _arrival(side: String, to: Vector2i, next: String) -> Vector2i:
 ## Moves the hero (with what they carry) into `zone_id`, arriving at the free tile nearest
 ## `at` and acting at time `t`. The zone left is frozen; the zone entered thaws and catches up,
 ## or is built fresh on a first visit.
-func enter(zone_id: String, at: Vector2i, t: int) -> void:
+func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99) -> void:
 	_remember_dead()
+	var party: Array = []
+	for fid in followers_near():
+		if party.size() < max_followers:
+			party.append(active.remove_entity(fid))
 	var moving := active.remove_entity(active.hero_id)
 	frozen[active.id] = {"zone": active.to_dict(), "left_at": t}
 	var z: Zone
@@ -218,11 +224,28 @@ func enter(zone_id: String, at: Vector2i, t: int) -> void:
 		for eid in z.actors():
 			z.next_at[eid] = t
 	z.bring_in(moving, at, true)
+	for group: Array in party:
+		var members: Array[Entity] = []
+		members.assign(group)
+		z.bring_in(members, z.hero().pos)
 	z.attach_hero(hero_data)
 	active = z
 	hero_data.visit(zone_id, db)
 	z.plan_all()
 	z.advance()
+
+
+## Who follows the hero and is close enough (6 tiles) to come along, in arrival order.
+func followers_near() -> PackedStringArray:
+	var out := PackedStringArray()
+	var h := active.hero()
+	if h == null:
+		return out
+	for eid in active.actors():
+		var brain := (active.entities[eid] as Entity).get_part("Brain") as Brain
+		if brain != null and brain.top_goal().get("kind", "") == "follow" and brain.leader() == active.hero_id and TileGrid.distance((active.entities[eid] as Entity).pos, h.pos) <= FOLLOW_RANGE:
+			out.append(eid)
+	return out
 
 
 func to_dict() -> Dictionary:
