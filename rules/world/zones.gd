@@ -181,10 +181,10 @@ const NAMED := {
 }
 ## The people, all invented: name, description, conversation, and what they carry to trade.
 const PEOPLE := {
-	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal"},
-	"siobhan": {"name": "Siobhán", "text": "Siobhán, who ran the Boathouse for visitors and now trades what is useful.", "conversation": "siobhan", "goods": ["spear", "sling_stone", "sling_stone"], "aetherium": 20},
-	"maren": {"name": "Maren", "text": "Maren, a ferry mechanic, shut in the harbour ticket office when the rail hounds came.", "conversation": "maren"},
-	"niamh": {"name": "Niamh", "text": "Niamh, the lighthouse keeper's assistant, kept inside by the seal bull.", "conversation": "niamh"},
+	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal", "teaches": "throwing"},
+	"siobhan": {"name": "Siobhán", "text": "Siobhán, who ran the Boathouse for visitors and now trades what is useful.", "conversation": "siobhan", "secret_id": "boathouse_cache", "secret_text": "Siobhán keeps a cache of tools under the Boathouse floor: the loose board by the door.", "goods": ["spear", "sling_stone", "sling_stone"], "aetherium": 20},
+	"maren": {"name": "Maren", "text": "Maren, a ferry mechanic, shut in the harbour ticket office when the rail hounds came.", "conversation": "maren", "teaches": "mechanics"},
+	"niamh": {"name": "Niamh", "text": "Niamh, the lighthouse keeper's assistant, kept inside by the seal bull.", "conversation": "niamh", "teaches": "first_aid", "secret_id": "seal_bull_ears", "secret_text": "The seal bull hunts by sound and barely sees: a noise across the yard draws it off the lighthouse door."},
 }
 ## Where and when a new game starts: Ballycastle harbour at 07:50, the morning the System came.
 const START_ZONE := "ballycastle_harbour"
@@ -267,6 +267,9 @@ static func _dress(z: Zone, e: Entity, person: Dictionary, db: ContentDB) -> voi
 	(e.get_part("Description") as Description).text = str(person["text"])
 	var talk := PartRegistry.create("Conversation") as Conversation
 	talk.conversation = str(person["conversation"])
+	talk.secret_id = str(person.get("secret_id", ""))
+	talk.secret_text = str(person.get("secret_text", ""))
+	talk.teaches = str(person.get("teaches", ""))
 	e.add_part(talk)
 	var n := 0
 	for good: String in person.get("goods", []):

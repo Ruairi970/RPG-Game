@@ -44,7 +44,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Point-buy attributes | Partly | Five attributes (S, D, C, E, R); point-buy at creation is not on screen yet. |
 | XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
 | Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
-| Skill trees bought with points, faction trainers | Partly | Ruairi (11:27): skills grow by use and trainers can also teach them (for salt-rite balance or aetherium). Keep the skill source open so the System can grant skills, as in Path of Dragons, later. Trainers are planned for Q5 Task 5. |
+| Skill trees bought with points, faction trainers | Partly | Ruairi (11:27): skills grow by use and trainers can teach a rank (Cathal throwing, Maren mechanics, Niamh first aid) for rite balance. Each taught rank records its source, so the System can grant skills later, as in Path of Dragons. Skill trees (prerequisites, techniques) are not built yet. |
 | Cybernetics | Different on purpose | Technology fails (Ruairi). It could come back as System-bonded runes. **Ask Ruairi** when Q8 is planned. |
 | Glimmer (psychic power draws hunters) | Not yet | Unplanned. |
 
@@ -57,10 +57,10 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Personal opinions with reasons and duration | In (Q4) | Last 7 days. |
 | Conversations with predicates and actions, base conversation | In (Q4) | |
 | Followers: ask, command, equip them from gifts | In (Q4) | Only when the player asks (Ruairi). Commands are follow, stay and go home. Since Q5 a follow order outlasts the leader leaving the zone. |
-| Water ritual | Not yet | Unplanned. A System bond rite could take its place. **Ask Ruairi.** |
+| Water ritual | In (Q5) | The salt rite: the first rite with a named person who doesn't dislike you gives +100 standing (+50 if they are wary) and a rite balance (50, up to 150). Earn it by sharing a secret (+50) or true gossip (+100); spend it on their secret (-50), their training (-50) or their company (-100). Killing someone you shared it with makes you an oathbreaker (-150 with every faction). [diff] Salt and water, not water alone. |
 | Proselytize, beguile, other ways to gain followers | Not yet | Unplanned. |
 | Trade with physical currency, prices from reputation and Ego | Partly | Aetherium is a stack (Ruairi). Prices follow feeling only, not a presence stat yet. Merchants don't restock. |
-| Secrets as tradeable journal entries | Partly | A secret pays XP once and notes the journal; it can't be traded yet. |
+| Secrets as tradeable journal entries | In (Q5) | Secrets are bought and shared in the salt rite, once per person; learning one pays 25 XP once. Gossip is made from the deaths the world remembers, so it is true. |
 | Quests pay once, by any route; optional main quest | In (Q4) | Only the introduction is guided (Ruairi). |
 | Hostiles following you across zone edges | Not yet | Unplanned. Qud does this. |
 

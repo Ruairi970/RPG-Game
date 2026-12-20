@@ -32,6 +32,14 @@ var reputation: Dictionary = {}
 var reputation_log: Array = []  # [{"faction", "amount", "reason"}], oldest first
 var quests: Dictionary = {}  # quest id -> {"steps_done": [step ids], "done": bool} (see Quests)
 var flags: Dictionary = {}  # things the world remembers you did or were told, by name
+## The salt rite (Caves of Qud's water ritual): person id -> {"balance", "told": [gossip keys],
+## "shared": [secret ids]}.
+var rites: Dictionary = {}
+## Secrets you know: secret id -> {"text", "from"} (Qud's journal secrets, tradeable once each).
+var secrets: Dictionary = {}
+## Where each skill's ranks came from beyond use: skill id -> ["trainer:<id>", "system", ...].
+## Kept open so the System can grant skills later, as in Path of Dragons (Ruairi 11:27).
+var skill_sources: Dictionary = {}
 var level := 1
 
 ## Attributes (Attributes.ORDER). `unspent` points wait to be placed; `draft` holds
@@ -272,6 +280,19 @@ func skill_rank(skill: String) -> int:
 	return rank
 
 
+## Raises a skill one rank from a source other than use: a trainer ("trainer:<id>") now, the
+## System later. Returns false at the top rank.
+func teach(skill: String, source: String) -> bool:
+	var rank := skill_rank(skill)
+	if rank >= SKILL_RANKS.size():
+		return false
+	skill_uses[skill] = maxi(int(skill_uses.get(skill, 0)), SKILL_RANKS[rank])
+	if not skill_sources.has(skill):
+		skill_sources[skill] = []
+	(skill_sources[skill] as Array).append(source)
+	return true
+
+
 ## Adds skill uses. Returns the skills that gained a rank.
 func add_skill_uses(uses: Dictionary) -> PackedStringArray:
 	var ranked := PackedStringArray()
@@ -416,6 +437,7 @@ func to_dict() -> Dictionary:
 		"archetype_id": archetype_id, "class_id": class_id, "form": form, "journal": journal.to_dict(),
 		"reputation": reputation.duplicate(), "reputation_log": reputation_log.duplicate(true),
 		"quests": quests.duplicate(true), "flags": flags.duplicate(),
+		"rites": rites.duplicate(true), "secrets": secrets.duplicate(true), "skill_sources": skill_sources.duplicate(true),
 	}
 
 
@@ -437,6 +459,9 @@ static func from_dict(data: Dictionary) -> Hero:
 	hero.reputation_log = JsonUtil.decode(data.get("reputation_log", []))
 	hero.quests = JsonUtil.decode(data.get("quests", {}))
 	hero.flags = JsonUtil.decode(data.get("flags", {}))
+	hero.rites = JsonUtil.decode(data.get("rites", {}))
+	hero.secrets = JsonUtil.decode(data.get("secrets", {}))
+	hero.skill_sources = JsonUtil.decode(data.get("skill_sources", {}))
 	hero.visited = PackedStringArray(data.get("visited", []))
 	hero.level = clampi(int(data.get("level", 1)), 1, LEVEL_CAP)
 	if not data.has("attrs"):

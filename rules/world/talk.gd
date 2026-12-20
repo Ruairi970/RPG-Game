@@ -104,6 +104,11 @@ static func view(w: World) -> Dictionary:
 		choices.append({"id": "base_back", "text": "Back.", "enabled": true, "why": ""})
 		out["choices"] = choices
 		return out
+	if node_id == Rite.NODE:
+		var rite := Rite.view(w, npc)
+		out["text"] = rite["text"]
+		out["choices"] = rite["choices"]
+		return out
 	if node_id == TRADE_NODE:
 		var purse := Trade.aetherium(z, z.hero())
 		out["text"] = "%s shows you what they have. You have %d aetherium." % [z.name_of(npc.id), purse]
@@ -143,6 +148,11 @@ static func _base_choices(w: World, npc: Entity) -> Array:
 	if not Trade.goods(z, npc).is_empty():
 		out.append({"id": "base_trade", "text": "Let's trade.", "enabled": true, "why": ""})
 	out.append({"id": "base_give", "text": "Give something.", "enabled": true, "why": ""})
+	if Rite.shared(w.hero_data, npc.id):
+		out.append({"id": "base_rite_again", "text": "Sit with them over salt and water again.", "enabled": true, "why": ""})
+	elif npc.has_part("Conversation"):
+		var offered := Rite.offered(w, npc)
+		out.append({"id": "base_rite", "text": "Share salt and water with them.", "enabled": offered, "why": "" if offered else "They dislike you too much."})
 	if brain != null and brain.leader() == z.hero_id:
 		if str(brain.top_goal().get("kind", "")) == "stay":
 			out.append({"id": "base_resume", "text": "Come with me again.", "enabled": true, "why": ""})
@@ -171,6 +181,11 @@ static func _do(w: World, npc: Entity, choice_id: String) -> String:
 			return GIVE_NODE
 		"base_trade":
 			return TRADE_NODE
+		"base_rite":
+			Rite.begin(w, npc)
+			return Rite.NODE
+		"base_rite_again":
+			return Rite.NODE
 		"base_follow":
 			brain.push_goal({"kind": "follow", "leader": z.hero_id})
 			z.deeds.record("recruited", z.turn(), {"actor": z.hero_id, "target": npc.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
@@ -188,6 +203,8 @@ static func _do(w: World, npc: Entity, choice_id: String) -> String:
 			brain.clear_goals()
 			z.plan_all()
 			return "start"
+	if choice_id.begins_with("rite_"):
+		return Rite.choose(w, npc, choice_id)
 	if choice_id.begins_with("buy:"):
 		Trade.buy(w, npc.id, choice_id.trim_prefix("buy:"))
 		return TRADE_NODE

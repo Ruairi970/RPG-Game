@@ -1008,6 +1008,8 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
 	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "zone": id, "turn": turn()}
 	var faction := Factions.faction_of(self, victim)
+	if credit == DeedLog.CREDIT_PLAYER:
+		Rite.on_killed_by_hero(self, hero_data, victim.id)
 	if credit == DeedLog.CREDIT_PLAYER and hero_data != null and Factions.REPUTATION_FACTIONS.has(faction):
 		hero_data.change_reputation(faction, -Factions.KILL_COST, "you killed %s" % name_of(victim.id))
 	var brain := victim.get_part("Brain") as Brain
