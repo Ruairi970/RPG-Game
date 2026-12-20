@@ -68,6 +68,7 @@ const REASONS := {
 	"not_for_sale": "they aren't selling that",
 	"not_enough_aetherium": "you don't have enough aetherium",
 	"they_cannot_afford_it": "they can't pay that much",
+	"will_not_trade": "they won't deal with you",
 	"no_heart_here": "there is no heart here to claim",
 	"already_claimed": "it is already claimed",
 	"hostile_beside_you": "not with something hostile beside you",

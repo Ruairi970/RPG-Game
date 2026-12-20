@@ -651,6 +651,7 @@ func plan_all() -> void:
 
 ## Runs everyone due before the hero: each does its shown intent, then shows the next.
 func advance() -> void:
+	Trade.restock(self)
 	var guard := 0
 	while guard < 10000:
 		guard += 1

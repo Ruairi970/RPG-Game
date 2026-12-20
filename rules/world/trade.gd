@@ -1,10 +1,25 @@
 class_name Trade
 extends RefCounted
-## Buying and selling for aetherium (Caves of Qud's trade, with feeling in place of Ego).
-## Buying costs ceil(value x (150 - feeling / 2) / 100), at least 1; selling pays
-## floor(value x (50 + feeling / 2) / 100). Every price says why. Trading takes no time.
+## Buying and selling for aetherium: Caves of Qud's trade on our scale. Presence is your
+## Ethera plus your standing band with the trader's faction (liked +1, loved +3, disliked -1,
+## hated -3). The multiplier is 0.20 + 0.04 x presence, kept between 0.05 and 0.95; buying
+## costs ceil(value / multiplier), at least 1, and selling pays floor(value x multiplier).
+## Feeling decides only whether they trade at all. Every price says why. Trading takes no time.
 
 const CURRENCY := "aetherium"
+const BASE_PERCENT := 20
+const PERCENT_PER_PRESENCE := 4
+const MIN_PERCENT := 5
+const MAX_PERCENT := 95
+const HATE_FEELING := -50  # at or below this they will not trade, even if they won't fight
+const DAWN_MINUTE := 6 * 60
+## Standing bands: at or past each threshold, presence moves by the amount.
+const BANDS := [
+	{"at": 600, "add": 3, "word": "loved"},
+	{"at": 250, "add": 1, "word": "liked"},
+	{"at": -600, "add": -3, "word": "hated"},
+	{"at": -250, "add": -1, "word": "disliked"},
+]
 
 
 ## How much aetherium someone carries.
@@ -47,18 +62,95 @@ static func sellables(zone: Zone, hero: Entity) -> PackedStringArray:
 
 static func buy_price(zone: Zone, trader: Entity, item: Entity) -> Dictionary:
 	var value := _value(item)
-	var f := Factions.feeling(zone, trader, zone.hero())
-	var times := 150 - f / 2
-	var price := maxi(1, ceili(float(value * times) / 100.0))
-	return {"price": price, "why": "%s is worth %d; %s is %s of you (%d), so x%s." % [zone.name_of(item.id), value, zone.name_of(trader.id), Factions.attitude(zone, trader, zone.hero()), f, String.num(times / 100.0, 2)]}
+	var p := presence(zone, trader)
+	var pct := int(p["percent"])
+	var price := maxi(1, ceili(float(value * 100) / float(pct)))
+	return {"price": price, "why": "%s is worth %d; %s, so you pay %d / %s." % [zone.name_of(item.id), value, p["why"], value, _times(pct)]}
 
 
 static func sell_price(zone: Zone, trader: Entity, item: Entity) -> Dictionary:
 	var value := _value(item)
-	var f := Factions.feeling(zone, trader, zone.hero())
-	var times := 50 + f / 2
-	var price := maxi(0, floori(float(value * times) / 100.0))
-	return {"price": price, "why": "%s is worth %d; %s is %s of you (%d), so x%s." % [zone.name_of(item.id), value, zone.name_of(trader.id), Factions.attitude(zone, trader, zone.hero()), f, String.num(times / 100.0, 2)]}
+	var p := presence(zone, trader)
+	var pct := int(p["percent"])
+	var price := maxi(0, (value * pct) / 100)
+	return {"price": price, "why": "%s is worth %d; %s, so they pay %d x %s." % [zone.name_of(item.id), value, p["why"], value, _times(pct)]}
+
+
+## Your presence with a trader: {presence, percent, why}.
+static func presence(zone: Zone, trader: Entity) -> Dictionary:
+	var eth := 0
+	var standing := 0
+	if zone.hero_data != null:
+		eth = int(zone.hero_data.attrs.get("eth", 0))
+	var parts := PackedStringArray(["Ethera %d" % eth])
+	var faction := Factions.faction_of(zone, trader)
+	var rep := zone.hero_data.reputation_with(faction) if zone.hero_data != null else 0
+	for band: Dictionary in BANDS:
+		var at := int(band["at"])
+		if (at > 0 and rep >= at) or (at < 0 and rep <= at):
+			standing = int(band["add"])
+			parts.append("%s by the %s %+d" % [band["word"], Factions.NAMES.get(faction, faction.capitalize()), standing])
+			break
+	var total := eth + standing
+	var pct := clampi(BASE_PERCENT + PERCENT_PER_PRESENCE * total, MIN_PERCENT, MAX_PERCENT)
+	return {"presence": total, "percent": pct, "why": "your presence is %d (%s)" % [total, ", ".join(parts)]}
+
+
+## Whether they will trade with you: not while hostile, nor while they hate you.
+static func will_trade(zone: Zone, trader: Entity) -> bool:
+	var h := zone.hero()
+	if h == null:
+		return false
+	return not Factions.hostile(zone, trader, h) and Factions.feeling(zone, trader, h) > HATE_FEELING
+
+
+## Gives a merchant their goods and remembers them as the stock they restock each dawn.
+static func stock(zone: Zone, trader: Entity, goods_list: PackedStringArray) -> void:
+	var m := trader.get_part("Merchant") as Merchant
+	if m == null:
+		m = PartRegistry.create("Merchant") as Merchant
+		m.restocked = dawn(zone)
+		trader.add_part(m)
+	for good in goods_list:
+		zone.give(trader, zone.db.blueprints.spawn(good, _fresh_id(zone, good, trader)))
+		m.stock.append(good)
+
+
+## Days since the first 06:00 (so -1 before it).
+static func dawn(zone: Zone) -> int:
+	return floori(float(zone.now / Zone.TICKS_PER_TURN - DAWN_MINUTE) / float(Zone.TURNS_PER_DAY))
+
+
+## Each living merchant who hasn't since the last dawn tops their stock back up.
+static func restock(zone: Zone) -> void:
+	var today := dawn(zone)
+	for eid: String in zone.entities.keys():
+		var e: Entity = zone.entities[eid]
+		var m := e.get_part("Merchant") as Merchant
+		if m == null or m.restocked >= today or not zone.is_alive(e):
+			continue
+		m.restocked = today
+		var want := {}
+		for good in m.stock:
+			want[good] = int(want.get(good, 0)) + 1
+		for item_id in (e.get_part("Inventory") as Inventory).items:
+			var item: Entity = zone.entities.get(item_id)
+			if item != null and want.has(item.blueprint):
+				want[item.blueprint] = int(want[item.blueprint]) - 1
+		for good: String in want:
+			for i in range(int(want[good])):
+				zone.give(e, zone.db.blueprints.spawn(good, _fresh_id(zone, good, e)))
+
+
+static func _fresh_id(zone: Zone, good: String, holder: Entity) -> String:
+	var n := 0
+	while zone.entities.has("%s_%s_%d" % [good, holder.id, n]):
+		n += 1
+	return "%s_%s_%d" % [good, holder.id, n]
+
+
+static func _times(pct: int) -> String:
+	return "0.%02d" % pct if pct < 100 else "1.00"
 
 
 ## Buys one of the trader's goods. Returns {ok, reason}.
@@ -67,6 +159,8 @@ static func buy(w: World, trader_id: String, item_id: String) -> Dictionary:
 	var trader: Entity = z.entities.get(trader_id)
 	if trader == null or not z.is_alive(trader):
 		return {"ok": false, "reason": "they_are_dead"}
+	if not will_trade(z, trader):
+		return {"ok": false, "reason": "will_not_trade"}
 	if not goods(z, trader).has(item_id):
 		return {"ok": false, "reason": "not_for_sale"}
 	var item: Entity = z.entities[item_id]
@@ -86,6 +180,8 @@ static func sell(w: World, trader_id: String, item_id: String) -> Dictionary:
 	var trader: Entity = z.entities.get(trader_id)
 	if trader == null or not z.is_alive(trader):
 		return {"ok": false, "reason": "they_are_dead"}
+	if not will_trade(z, trader):
+		return {"ok": false, "reason": "will_not_trade"}
 	if not sellables(z, z.hero()).has(item_id):
 		return {"ok": false, "reason": "not_carried"}
 	var item: Entity = z.entities[item_id]

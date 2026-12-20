@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Bones 2, Task 7: aetherium as a physical currency, and prices that follow feeling.
+## Bones 2, Task 7: aetherium as a physical currency. Q5 Task 6: prices follow presence.
 
 var db: ContentDB
 
@@ -42,40 +42,123 @@ func _ids(view: Dictionary) -> PackedStringArray:
 	return out
 
 
-func test_prices_follow_feeling_and_explain_why() -> void:
+## Q5 Task 6: Qud's trade on our scale. Presence is Ethera plus standing bands; the multiplier is
+## 0.20 + 0.04 x presence (5% to 95%); buying costs value / multiplier, selling pays value x it.
+func test_prices_follow_presence_and_standing_bands() -> void:
 	var w := _world(0)
 	var z := w.active
 	var siobhan: Entity = z.entities["siobhan"]
 	var spear: Entity = z.entities["spear"]
 	var buy := Trade.buy_price(z, siobhan, spear)
-	assert_int(int(buy["price"])).is_equal(9)  # value 6 at feeling 0: x1.5
-	assert_str(str(buy["why"])).is_equal("Spear is worth 6; Siobhán is wary of you (0), so x1.5.")
-	assert_int(int(Trade.sell_price(z, siobhan, spear)["price"])).is_equal(3)
+	assert_int(int(buy["price"])).is_equal(17)  # Ethera 4: x0.36, ceil(6 / 0.36)
+	assert_str(str(buy["why"])).is_equal("Spear is worth 6; your presence is 4 (Ethera 4), so you pay 6 / 0.36.")
+	var sell := Trade.sell_price(z, siobhan, spear)
+	assert_int(int(sell["price"])).is_equal(2)  # floor(6 x 0.36)
+	assert_str(str(sell["why"])).is_equal("Spear is worth 6; your presence is 4 (Ethera 4), so they pay 6 x 0.36.")
+	# Her feeling for you no longer moves the price.
 	(siobhan.get_part("Brain") as Brain).add_opinion(z.hero_id, 100, "you mended the boat", -1)
-	assert_int(int(Trade.buy_price(z, siobhan, spear)["price"])).is_equal(6)
-	assert_int(int(Trade.sell_price(z, siobhan, spear)["price"])).is_equal(6)
-	(siobhan.get_part("Brain") as Brain).opinions.clear()
-	(siobhan.get_part("Brain") as Brain).add_opinion(z.hero_id, -40, "you were rude", -1)
-	assert_int(int(Trade.buy_price(z, siobhan, spear)["price"])).is_equal(11)  # ceil(6 x 1.7)
+	assert_int(int(Trade.buy_price(z, siobhan, spear)["price"])).is_equal(17)
+	# Standing bands with her faction: liked +1, loved +3.
+	w.hero_data.change_reputation("islanders", 250, "you mended the boat")
+	assert_int(int(Trade.buy_price(z, siobhan, spear)["price"])).is_equal(15)  # presence 5: x0.40
+	w.hero_data.change_reputation("islanders", 350, "you saved the harbour")
+	buy = Trade.buy_price(z, siobhan, spear)
+	assert_int(int(buy["price"])).is_equal(13)  # presence 7: x0.48
+	assert_str(str(buy["why"])).contains("(Ethera 4, loved by the Islanders +3)")
+	# Disliked -1, hated -3.
+	w.hero_data.change_reputation("islanders", -850, "you burned the boats")
+	buy = Trade.buy_price(z, siobhan, spear)
+	assert_int(int(buy["price"])).is_equal(19)  # presence 3: x0.32
+	assert_str(str(buy["why"])).contains("disliked by the Islanders -1")
+	w.hero_data.change_reputation("islanders", -400, "you killed the ferryman")
+	assert_int(int(Trade.buy_price(z, siobhan, spear)["price"])).is_equal(25)  # presence 1: x0.24
+	# The multiplier stays between 5% and 95%.
+	w.hero_data.reputation.clear()
+	w.hero_data.attrs["eth"] = 30
+	assert_int(int(Trade.buy_price(z, siobhan, spear)["price"])).is_equal(7)  # x0.95
+	assert_int(int(Trade.sell_price(z, siobhan, spear)["price"])).is_equal(5)
+	w.hero_data.attrs["eth"] = 0
+	w.hero_data.change_reputation("islanders", -600, "you burned the boats")
+	assert_int(int(Trade.buy_price(z, siobhan, spear)["price"])).is_equal(75)  # presence -3: x0.08
+	w.hero_data.attrs["eth"] = -5
+	assert_int(int(Trade.buy_price(z, siobhan, spear)["price"])).is_equal(120)  # floor x0.05
+
+
+## Merchants restock the goods they started with each dawn (06:00), never beyond that.
+func test_merchant_restocks_at_dawn() -> void:
+	var w := _world(20)
+	var z := w.active
+	var siobhan: Entity = z.entities["siobhan"]
+	Trade.stock(z, siobhan, PackedStringArray(["sling_stone", "sling_stone"]))
+	var stones := func() -> int:
+		return Array(Trade.goods(z, siobhan)).filter(func(i: String) -> bool: return (z.entities[i] as Entity).blueprint == "sling_stone").size()
+	assert_int(stones.call()).is_equal(2)
+	var first: String = Array(Trade.goods(z, siobhan)).filter(func(i: String) -> bool: return (z.entities[i] as Entity).blueprint == "sling_stone")[0]
+	assert_bool(Trade.buy(w, "siobhan", first)["ok"]).is_true()
+	assert_int(stones.call()).is_equal(1)
+	z.now = (5 * 60 + 59) * Zone.TICKS_PER_TURN  # 05:59, day 1
+	assert_bool(z.act({"type": "wait"})["ok"]).is_true()
+	assert_int(stones.call()).is_equal(1)
+	z.now = (Zone.TURNS_PER_DAY + 6 * 60) * Zone.TICKS_PER_TURN  # 06:00, day 2
+	assert_bool(z.act({"type": "wait"})["ok"]).is_true()
+	assert_int(stones.call()).is_equal(2)
+	assert_bool((siobhan.get_part("Inventory") as Inventory).items.has(first)).is_false()
+	assert_bool((z.hero().get_part("Inventory") as Inventory).items.has(first)).is_true()
+	# Once a dawn, and never beyond what she started with.
+	assert_bool(z.act({"type": "wait"})["ok"]).is_true()
+	assert_int(stones.call()).is_equal(2)
+	# The stock list survives a save.
+	var back := Zone.from_dict(JSON.parse_string(JSON.stringify(z.to_dict())), db)
+	assert_int((back.entities["siobhan"].get_part("Merchant") as Merchant).stock.size()).is_equal(2)
+
+
+## Feeling still decides whether they trade at all: not when hostile, and not when they hate you.
+func test_hostile_or_hating_will_not_trade() -> void:
+	var w := _world(20)
+	var z := w.active
+	var siobhan: Entity = z.entities["siobhan"]
+	var brain := siobhan.get_part("Brain") as Brain
+	brain.temperament = "peaceful"  # never attacks, so the talk stays open
+	brain.add_opinion(z.hero_id, -60, "you robbed her", -1)
+	var view := Talk.open(w, "siobhan")
+	assert_bool(view["ok"]).is_true()
+	var found := false
+	for c: Dictionary in view["choices"]:
+		if str(c["id"]) == "base_trade":
+			found = true
+			assert_bool(c["enabled"]).is_false()
+			assert_str(str(c["why"])).is_equal("Siobhán won't deal with you.")
+	assert_bool(found).is_true()
+	assert_str(str(Trade.buy(w, "siobhan", "spear")["reason"])).is_equal("will_not_trade")
+	z.give(z.hero(), db.blueprints.spawn("knife", "my_knife"))
+	assert_str(str(Trade.sell(w, "siobhan", "my_knife")["reason"])).is_equal("will_not_trade")
+	# Hostile: an ordinary islander who hates you would sooner fight.
+	brain.temperament = "neutral"
+	assert_bool(Factions.hostile(z, siobhan, z.hero())).is_true()
+	assert_str(str(Trade.buy(w, "siobhan", "spear")["reason"])).is_equal("will_not_trade")
+	# Mildly put out is not enough to stop her.
+	brain.opinions.clear()
+	brain.add_opinion(z.hero_id, -40, "you were rude", -1)
+	assert_bool(Trade.buy(w, "siobhan", "spear")["ok"]).is_true()
 
 
 func test_buying_moves_item_and_aetherium() -> void:
-	var w := _world(12)
+	var w := _world(20)
 	var z := w.active
 	var view := Talk.open(w, "siobhan")
 	assert_bool(_ids(view).has("base_trade")).is_true()
 	view = Talk.choose(w, "base_trade")
 	assert_bool(_ids(view).has("buy:spear")).is_true()
-	assert_str(str(view["text"])).contains("You have 12 aetherium.")
+	assert_str(str(view["text"])).contains("You have 20 aetherium.")
 	view = Talk.choose(w, "buy:spear")
 	assert_bool(view["ok"]).is_true()
 	assert_bool((z.hero().get_part("Inventory") as Inventory).items.has("spear")).is_true()
 	assert_int(Trade.aetherium(z, z.hero())).is_equal(3)
-	assert_int(Trade.aetherium(z, z.entities["siobhan"])).is_equal(29)
+	assert_int(Trade.aetherium(z, z.entities["siobhan"])).is_equal(37)
 	assert_int(z.deeds.of_type("bought").size()).is_equal(1)
-	# Sell it back: she pays half its worth at this feeling.
+	# Sell it back: she pays 6 x 0.36.
 	assert_bool(Trade.sell(w, "siobhan", "spear")["ok"]).is_true()
-	assert_int(Trade.aetherium(z, z.hero())).is_equal(6)
+	assert_int(Trade.aetherium(z, z.hero())).is_equal(5)
 
 
 func test_trade_refusals_and_unwield_on_give() -> void:
@@ -132,8 +215,8 @@ func test_giving_aetherium_merges_and_never_shares_an_item() -> void:
 	Talk.choose(w, "base_trade")
 	var sold := Talk.choose(w, "sell:spear_2")
 	assert_bool(sold["ok"]).override_failure_message(str(sold)).is_true()
-	assert_int(Trade.aetherium(z, z.hero())).is_equal(3)
-	assert_int(Trade.aetherium(z, siobhan)).is_equal(29)
+	assert_int(Trade.aetherium(z, z.hero())).is_equal(2)
+	assert_int(Trade.aetherium(z, siobhan)).is_equal(30)
 	var seen := {}
 	for eid: String in z.entities:
 		var inv := (z.entities[eid] as Entity).get_part("Inventory") as Inventory

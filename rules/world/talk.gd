@@ -146,7 +146,8 @@ static func _base_choices(w: World, npc: Entity) -> Array:
 	var out: Array = []
 	var brain := npc.get_part("Brain") as Brain
 	if not Trade.goods(z, npc).is_empty():
-		out.append({"id": "base_trade", "text": "Let's trade.", "enabled": true, "why": ""})
+		var willing := Trade.will_trade(z, npc)
+		out.append({"id": "base_trade", "text": "Let's trade.", "enabled": willing, "why": "" if willing else "%s won't deal with you." % z.name_of(npc.id)})
 	out.append({"id": "base_give", "text": "Give something.", "enabled": true, "why": ""})
 	if Rite.shared(w.hero_data, npc.id):
 		out.append({"id": "base_rite_again", "text": "Sit with them over salt and water again.", "enabled": true, "why": ""})

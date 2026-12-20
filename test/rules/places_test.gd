@@ -127,7 +127,7 @@ func test_siobhan_sells_a_spear() -> void:
 	assert_str(spear_id).is_not_empty()
 	Talk.choose(w, "buy:" + spear_id)
 	assert_bool((w.active.hero().get_part("Inventory") as Inventory).items.has(spear_id)).is_true()
-	assert_int(Trade.aetherium(w.active, w.active.hero())).is_equal(Zones.START_AETHERIUM - 9)
+	assert_int(Trade.aetherium(w.active, w.active.hero())).is_equal(Zones.START_AETHERIUM - 17)  # Ethera 4: ceil(6 / 0.36)
 
 
 func test_maren_follows_once_freed() -> void:

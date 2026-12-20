@@ -75,7 +75,7 @@ func test_q4_gate_run() -> void:
 	assert_int(Factions.feeling(bay, siobhan, bay.hero())).is_less(siobhan_before)
 	assert_str("\n".join(Factions.reasons(bay, cathal, bay.hero()))).contains("hurt")
 
-	# 4. Buy a spear from Siobhán (dearer now) and give it to Maren, who takes it up.
+	# 4. Buy a spear from Siobhán (still willing) and give it to Maren, who takes it up.
 	_beside(w, "siobhan")
 	_ok(Talk.open(w, "siobhan"), "talk to Siobhán")
 	var trade := Talk.choose(w, "base_trade")
@@ -83,7 +83,8 @@ func test_q4_gate_run() -> void:
 	assert_str(buy).is_not_empty()
 	var purse := Trade.aetherium(bay, bay.hero())
 	var price := int(Trade.buy_price(bay, siobhan, bay.entities[buy.trim_prefix("buy:")])["price"])
-	assert_int(price).is_greater(9)  # 9 when she was merely wary of you
+	assert_int(price).is_equal(17)  # Q5: one blow doesn't move your presence; her feeling only gates trade
+	assert_bool(Trade.will_trade(bay, siobhan)).is_true()
 	Talk.choose(w, buy)
 	assert_int(Trade.aetherium(bay, bay.hero())).is_equal(purse - price)
 	Talk.choose(w, "base_back")

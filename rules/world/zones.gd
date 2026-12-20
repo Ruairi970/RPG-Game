@@ -190,7 +190,7 @@ const PEOPLE := {
 const START_ZONE := "ballycastle_harbour"
 const START_MINUTE := 7 * 60 + 50
 ## The System's first gift: a pouch of aetherium.
-const START_AETHERIUM := 12
+const START_AETHERIUM := 20  # Q5: a spear costs 17 at Ethera 4
 ## The introduction ("The light over Rathlin"): the steps the world marks as you go.
 const INTRO_QUEST := "light_over_rathlin"
 const INTRO_STEPS := {"row": "cross_the_sound", "enter:brockley": "reach_brockley", "claim": "claim_heart"}
@@ -271,10 +271,8 @@ static func _dress(z: Zone, e: Entity, person: Dictionary, db: ContentDB) -> voi
 	talk.secret_text = str(person.get("secret_text", ""))
 	talk.teaches = str(person.get("teaches", ""))
 	e.add_part(talk)
-	var n := 0
-	for good: String in person.get("goods", []):
-		z.give(e, db.blueprints.spawn(good, "%s_%s_%d" % [good, e.id, n]))
-		n += 1
+	if not (person.get("goods", []) as Array).is_empty():
+		Trade.stock(z, e, PackedStringArray(person["goods"]))
 	if int(person.get("aetherium", 0)) > 0:
 		Trade.add_aetherium(z, e, int(person["aetherium"]))
 
