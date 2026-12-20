@@ -4,6 +4,55 @@ extends RefCounted
 ## (PLACES); see TileGrid for the terrain symbols. Every person here is invented.
 
 const LAYOUTS := {
+	# Ballycastle harbour on the mainland, the morning the System came: the marina slip runs
+	# out into the Sound with the currach tied at its end, the ferry terminal stands empty
+	# behind the harbour wall, and two rail hounds prowl it. Maren is shut in the ticket office.
+	"ballycastle_harbour": [
+		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%c.%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+		"#.......====================....",
+		"#...............................",
+		"#...............................",
+		"#....######.........h...........",
+		"#....#m...#.....................",
+		"#....#....#........h............",
+		"#....#....#.....................",
+		"#....###.##.....................",
+		"#...............................",
+		"#...........::..................",
+		"#..H........::...........####...",
+		"#........................#..#...",
+		"#........................##.#...",
+		"#...............................",
+		"#...............................",
+		"################################",
+	],
+	# Ballycastle seafront: the beach road, the promenade wall and two rows of overgrown
+	# houses and shops. The way inland is blocked for now.
+	"ballycastle_seafront": [
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+		"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+		"................................",
+		"................................",
+		"=====..==========..=============",
+		"................................",
+		"..####..####..####..####..####..",
+		"..#..#..#..#..#..#..#..#..#..#..",
+		"..##.#..##.#..##.#..##.#..##.#..",
+		"................................",
+		"......::........::.......::.....",
+		"................................",
+		"..####..####........####..####..",
+		"..#..#..#..#........#..#..#..#..",
+		"..##.#..##.#........##.#..##.#..",
+		"................................",
+		"................................",
+		"................................",
+		"################################",
+	],
 	# Church Bay on Rathlin: cottages above the harbour wall, a slip running into the sea,
 	# sheep fields to the north-east. Cathal mends nets on the slip in the mornings.
 	"church_bay": [
@@ -63,32 +112,70 @@ const LAYOUTS := {
 		"#..::......h.#",
 		"##############",
 	],
-	# The East Lighthouse yard on Rathlin: a System-swollen seal bull, slow and heavy, that
-	# hunts sound. The old foghorn can still be sounded to pull it away.
+	# The East Lighthouse on Rathlin's eastern tip: the lighthouse on the cliffs, its old
+	# foghorn in the yard, and a System-swollen seal bull, slow and heavy, that hunts sound.
+	# The foghorn can still be sounded to pull it away. Niamh is kept inside the lighthouse.
 	"east_light": [
-		"############",
-		"#..........#",
-		"#.H...#....#",
-		"#.....#..s.#",
-		"#..f.......#",
-		"#......::..#",
-		"############",
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+		"%%%%%%%%%%%%%%%%%%%%::::::%%%%%%",
+		"..............:::::::.....::%%%%",
+		"...........................::%%%",
+		"..................######....:%%%",
+		"..................#..n.#....:%%%",
+		"..................#....#....:%%%",
+		"..................##.###....:%%%",
+		"...................f........:%%%",
+		"............................:%%%",
+		"...........................::%%%",
+		"..................s........:%%%%",
+		"..............::...........:%%%%",
+		".............................%%%",
+		"..........::.................%%%",
+		"..........................::%%%%",
+		"%%%%.....................::%%%%%",
+		"%%%%%%%%::::::::%%%%%%%%%%%%%%%%",
+		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
 	],
 }
 
 const MARKERS := {
 	"H": "survivor", "h": "rail_hound", "s": "seal_bull", "f": "foghorn",
-	"i": "islander", "r": "system_ram", "o": "rock",
+	"i": "islander", "r": "system_ram", "o": "rock", "c": "currach",
 }
 ## Spots that schedules use; they are floor.
 const PLACES := {"1": "the slip", "2": "the harbour wall", "3": "the green above the harbour"}
 ## Which zone lies past each open edge. Walking off an edge with no neighbour is blocked.
 const EDGES := {
-	"church_bay": {"west": "brockley"},
+	"ballycastle_harbour": {"east": "ballycastle_seafront"},
+	"ballycastle_seafront": {"west": "ballycastle_harbour"},
+	"church_bay": {"west": "brockley", "east": "east_light"},
 	"brockley": {"east": "church_bay"},
+	"east_light": {"west": "church_bay"},
 }
+## The world map: each place's name and the land it is on. Travel goes along the edges
+## between places you have been, on the same land.
+const MAP := {
+	"ballycastle_harbour": {"name": "Ballycastle harbour", "land": "mainland"},
+	"ballycastle_seafront": {"name": "Ballycastle seafront", "land": "mainland"},
+	"church_bay": {"name": "Church Bay", "land": "Rathlin"},
+	"brockley": {"name": "Brockley", "land": "Rathlin"},
+	"east_light": {"name": "the East Lighthouse", "land": "Rathlin"},
+}
+const TRAVEL_TURNS_PER_ZONE := 30
+## Rowing across the Sound: from a slip to the other side's slip, in turns.
+const CROSSINGS := {
+	"ballycastle_harbour": {"to": "church_bay", "turns": 90},
+	"church_bay": {"to": "ballycastle_harbour", "turns": 90},
+}
+## Where a boat lies at each slip.
+const MOORINGS := {"ballycastle_harbour": Vector2i(6, 1), "church_bay": Vector2i(7, 19)}
 ## Entity ids for named people, by zone and marker.
-const NAMED := {"church_bay": {"i": "cathal"}}
+## A list names each of several things from one marker, in reading order.
+const NAMED := {
+	"church_bay": {"i": "cathal"},
+	"ballycastle_harbour": {"h": ["terminal_hound", "marina_hound"]},
+}
 ## What the hero carries in: two rocks and a noisemaker.
 const KIT := ["rock", "rock", "noisemaker"]
 
@@ -140,7 +227,8 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 			var blueprint := str(MARKERS[mark])
 			var eid := blueprint if spots.size() == 1 else "%s_%d" % [blueprint, n]
 			if (NAMED.get(zone_id, {}) as Dictionary).has(mark):
-				eid = str(NAMED[zone_id][mark])
+				var named: Variant = NAMED[zone_id][mark]
+				eid = str(named[n]) if named is Array else str(named)
 			z.add(db.blueprints.spawn(blueprint, eid), spots[n])
 	if zone_id == "church_bay":
 		_people_of_church_bay(z)

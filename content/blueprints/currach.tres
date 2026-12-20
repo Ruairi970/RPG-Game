@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "currach"
+inherits = "base_object"
+abstract = false
+display_name = "Currach"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "currach", "name": "Currach"}}, {"type": "Description", "params": {"text": "A tarred canvas rowing boat, the old Irish kind. Its outboard died with the System; the oars still work. Stand beside it to row across the Sound."}}, {"type": "Physics", "params": {"weight": 40}}, {"type": "Boat", "params": {}}])

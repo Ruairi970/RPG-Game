@@ -33,6 +33,8 @@ func zone_ids() -> PackedStringArray:
 ## A hero action. A step off an open edge with a neighbour walks into that zone; any
 ## other action goes to the active zone. Returns {ok, reason, crossed}.
 func act(action: Dictionary) -> Dictionary:
+	if str(action.get("type", "")) == "row":
+		return _row(str(action.get("boat", "")))
 	if str(action.get("type", "")) == "step":
 		var to: Vector2i = action.get("to", Vector2i(-1, -1))
 		if not active.grid.in_bounds(to):
@@ -71,6 +73,107 @@ func _step_off(to: Vector2i) -> Dictionary:
 		return {"ok": false, "reason": ev.reason, "crossed": false}
 	var t := int(active.next_at[active.hero_id]) + active.step_delay(h, h.pos)
 	enter(next, _arrival(side, to, next), t)
+	return {"ok": true, "reason": "", "crossed": true}
+
+
+## Places you could travel to on the world map, in map order:
+## [{zone, name, turns, ok, reason}]. Reasons: here, not_visited, across_the_sound,
+## no_way, hostile_in_sight.
+func travel_options() -> Array:
+	var out: Array = []
+	var threat := active.hero() != null and active.threat_in_sight(active.hero())
+	var land := str(Zones.MAP[active.id]["land"]) if Zones.MAP.has(active.id) else ""
+	for zid: String in Zones.MAP:
+		var option := {"zone": zid, "name": str(Zones.MAP[zid]["name"]), "turns": 0, "ok": false, "reason": ""}
+		var hops := _hops(active.id, zid)
+		if zid == active.id:
+			option["reason"] = "here"
+		elif not hero_data.visited.has(zid):
+			option["reason"] = "not_visited"
+		elif str(Zones.MAP[zid]["land"]) != land:
+			option["reason"] = "across_the_sound"
+		elif hops < 0:
+			option["reason"] = "no_way"
+		else:
+			option["turns"] = hops * Zones.TRAVEL_TURNS_PER_ZONE
+			option["reason"] = "hostile_in_sight" if threat else ""
+			option["ok"] = not threat
+		out.append(option)
+	return out
+
+
+## Travels the world map to a known place on the same land. Takes 30 turns a zone on the
+## way; you arrive on the edge you would have walked in by. Returns {ok, reason, crossed}.
+func travel(zone_id: String) -> Dictionary:
+	active.advance()
+	if active.hero() == null or active.current() != active.hero_id:
+		return {"ok": false, "reason": "not_your_turn", "crossed": false}
+	for option: Dictionary in travel_options():
+		if str(option["zone"]) != zone_id:
+			continue
+		if not bool(option["ok"]):
+			return {"ok": false, "reason": option["reason"], "crossed": false}
+		var path := _route(active.id, zone_id)
+		var before := str(path[path.size() - 2])
+		var side := ""
+		for s: String in Zones.EDGES[before]:
+			if str(Zones.EDGES[before][s]) == zone_id:
+				side = s
+		var rows: Array = Zones.LAYOUTS[zone_id]
+		var middle := Vector2i((rows[0] as String).length() / 2, rows.size() / 2)
+		var t := int(active.next_at[active.hero_id]) + int(option["turns"]) * Zone.TICKS_PER_TURN
+		enter(zone_id, _arrival(side, middle, zone_id), t)
+		return {"ok": true, "reason": "", "crossed": true}
+	return {"ok": false, "reason": "unknown_place", "crossed": false}
+
+
+## Zones crossed going from a to b along the edges (breadth first), or -1.
+func _hops(a: String, b: String) -> int:
+	var path := _route(a, b)
+	return path.size() - 1 if not path.is_empty() else -1
+
+
+## The shortest edge route from a to b, both ends included; empty if none.
+func _route(a: String, b: String) -> PackedStringArray:
+	var came := {a: ""}
+	var queue := PackedStringArray([a])
+	while not queue.is_empty():
+		var here := queue[0]
+		queue.remove_at(0)
+		if here == b:
+			var out := PackedStringArray()
+			var step := b
+			while step != "":
+				out.insert(0, step)
+				step = str(came[step])
+			return out
+		for side: String in Zones.EDGES.get(here, {}):
+			var next := str(Zones.EDGES[here][side])
+			if not came.has(next):
+				came[next] = here
+				queue.append(next)
+	return PackedStringArray()
+
+
+## Rows the boat beside you across the Sound to the far slip. The boat stays there.
+func _row(boat_id: String) -> Dictionary:
+	active.advance()
+	var h := active.hero()
+	if h == null or active.current() != active.hero_id:
+		return {"ok": false, "reason": "not_your_turn", "crossed": false}
+	var boat: Entity = active.entities.get(boat_id)
+	if boat == null or not boat.has_part("Boat") or not Zones.CROSSINGS.has(active.id):
+		return {"ok": false, "reason": "no_boat", "crossed": false}
+	if boat.pos != h.pos and not TileGrid.is_adjacent(boat.pos, h.pos):
+		return {"ok": false, "reason": "out_of_reach", "crossed": false}
+	var crossing: Dictionary = Zones.CROSSINGS[active.id]
+	var to := str(crossing["to"])
+	var mooring: Vector2i = Zones.MOORINGS[to]
+	var hull := active.remove_entity(boat_id)
+	var t := int(active.next_at[active.hero_id]) + int(crossing["turns"]) * Zone.TICKS_PER_TURN
+	enter(to, mooring, t)
+	active.bring_in(hull, mooring)
+	active.deeds.record("crossed_the_sound", active.turn(), {"actor": active.hero_id, "target": to, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	return {"ok": true, "reason": "", "crossed": true}
 
 

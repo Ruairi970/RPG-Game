@@ -570,6 +570,11 @@ func _replan_harmless() -> void:
 			_plan(entities[eid])
 
 
+## True when something that would attack e is in its sight.
+func threat_in_sight(e: Entity) -> bool:
+	return _nearest_threat(e) != null
+
+
 ## The nearest actor in sight that e would attack: by distance, then insertion order.
 func _nearest_hostile(e: Entity) -> Entity:
 	return _nearest(e, false)
@@ -676,8 +681,11 @@ func bring_in(moving: Array[Entity], at: Vector2i, as_hero := false) -> bool:
 
 
 ## The free walkable tile nearest `at` (by distance, then row, then column) that no solid
-## thing other than `e` holds, or (-1, -1) if there is none.
+## thing other than `e` holds, or (-1, -1) if there is none. Things that are not solid
+## (a boat, a rock) can share a tile, so only the terrain matters for them.
 func place_near(e: Entity, at: Vector2i) -> Vector2i:
+	var physics := e.get_part("Physics") as Physics
+	var shares := physics != null and not physics.solid and not e.has_part("Anatomy")
 	var reach := maxi(grid.width, grid.height)
 	for r in reach + 1:
 		for y in range(at.y - r, at.y + r + 1):
@@ -686,7 +694,7 @@ func place_near(e: Entity, at: Vector2i) -> Vector2i:
 				if TileGrid.distance(p, at) != r or not grid.in_bounds(p) or grid.blocks_move(p):
 					continue
 				var b := blocker(p)
-				if b == "" or b == e.id:
+				if shares or b == "" or b == e.id:
 					return p
 	return NO_LURE
 
