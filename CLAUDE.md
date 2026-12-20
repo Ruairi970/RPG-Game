@@ -3,7 +3,8 @@
 ## The game
 An original turn-based survival RPG in isometric 2.5D. One customisable survivor on modern Earth, just
 after the System integrated everyone and broke the world. Like Elijah's start in Path of Dragons, the
-survivor finds a place of power, claims it and grows it into a hub that others come to; the hub boosts
+survivor finds a place of power on an island close to the mainland, claims it and grows it into a hub
+that others come to; the hub boosts
 cultivation and has to be defended. From the hub they explore hand-built Earth sites on a tile grid,
 fight turn by turn with positions, line of sight, terrain and body parts, salvage and craft, and come
 home. The hero can die; the bloodline and the hub carry on. Big powers arrive only at milestone levels
@@ -47,7 +48,7 @@ own layers. An upgrade that fits none of these is cut.
 ## Non-goals (until Ruairi says otherwise)
 Deckbuilding, party rosters (one main character, Ruairi 2026-12-19), node-map ladders, procedural level
 layouts (hand-built sites for now), side or top-down views (isometric 2.5D, Ruairi 2026-12-20),
-real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (assumed; ask Ruairi), multiplayer,
+real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20), multiplayer,
 monetisation, percentage-bonus progression. Heir/succession UI is postponed: reserve data fields only.
 
 ## Where things are

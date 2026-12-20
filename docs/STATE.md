@@ -25,9 +25,9 @@ feel, Caves of Qud and Cataclysm gameplay, growth from Ruairi's progression brie
 - [x] Shown melee lands only if you stay; ranged only on the shown tile (tested by cases, not exhaustively)
 - [ ] Ruairi approves starting Q2 (isometric graybox)
 
-## Open questions for Ruairi
-- Where on Earth the hub is (the tram depot, a park, somewhere else).
-- Hunger and thirst are assumed out; Qud and Cataclysm both have them.
+## Settled by Ruairi (2026-12-20)
+- The hub is an island close to the mainland, as in Path of Dragons (docs/design/hub.md).
+- No hunger or thirst for now; maybe later.
 
 ## Next action
 Ask Ruairi to start Q2: a Godot 3D scene with an angled camera, block tiles, placeholder pixel

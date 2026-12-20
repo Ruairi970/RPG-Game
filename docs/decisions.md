@@ -37,3 +37,5 @@
 | 2026-12-20 | View: isometric 2.5D with an HD-2D feel (Octopath-like, less cartoony), using Godot's built-in 3D, Sprite3D, glow and DOF; no add-on | Ruairi's answer on the view card | docs/design/art-direction.md |
 | 2026-12-20 | Grid fights: speed timeline (400 / speed ticks), shown intents; melee lands only if still adjacent, ranged hits locked tiles, moves re-plan when the hero acts | Deterministic and readable, Qud/Cataclysm structure without dice | test/rules/tactics_test.gd |
 | 2026-12-20 | Hand-built sites from text layouts; no procedural maps yet; hunger and thirst left out until Ruairi says otherwise | Existing non-goals; lower barrier to entry | docs/design/tactics.md |
+| 2026-12-20 | The hub is an island close to the mainland; outings cross to mainland sites | Ruairi, as in Path of Dragons | docs/design/hub.md |
+| 2026-12-20 | No hunger or thirst for now; keep it possible to add later | Ruairi | CLAUDE.md |
