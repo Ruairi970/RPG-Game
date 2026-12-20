@@ -1,7 +1,7 @@
 class_name Sites
 extends RefCounted
 ## Hand-built Earth sites for grid fights (Q1). Layout legend in TileGrid; letters
-## mark starts: H hero, h rail hound, w bronze warden, b bell (prop).
+## mark starts: H hero, h rail hound, s seal bull, f foghorn (prop).
 
 const LAYOUTS := {
 	# A flooded tram platform: two fast hounds that go for the legs.
@@ -14,13 +14,14 @@ const LAYOUTS := {
 		"#..::......h.#",
 		"##############",
 	],
-	# A station garden of bronze bells: one slow, heavy warden that hunts sound.
-	"bell_garden": [
+	# The East Lighthouse yard on Rathlin: a System-swollen seal bull, slow and heavy, that hunts
+	# sound. The old foghorn can still be sounded to pull it away.
+	"east_light": [
 		"############",
 		"#..........#",
 		"#.H...#....#",
-		"#.....#..w.#",
-		"#..b.......#",
+		"#.....#..s.#",
+		"#..f.......#",
 		"#......::..#",
 		"############",
 	],
@@ -60,14 +61,14 @@ static func build(site_id: String, fight_id: String, hero: Hero, db: ContentDB, 
 					hound.tags = PackedStringArray(["tracks_hero"])
 					hound.aim_parts = PackedStringArray(["leg_l", "arm_r", "leg_r", "arm_l"])
 					fight.add_actor(hound, at)
-				"w":
-					var warden := TacticsActor.new("warden", "bronze_warden", TacticsActor.TEAM_ENEMY, Body.humanoid(6, 4, 4))
-					warden.speed = 2
-					warden.strike = 3
-					warden.tags = PackedStringArray(["hunts_sound"])
-					fight.add_actor(warden, at)
-				"b":
-					fight.add_prop("bell_%d" % i, "bell", at)
+				"s":
+					var bull := TacticsActor.new("seal_bull", "seal_bull", TacticsActor.TEAM_ENEMY, Body.humanoid(6, 4, 4))
+					bull.speed = 2
+					bull.strike = 3
+					bull.tags = PackedStringArray(["hunts_sound"])
+					fight.add_actor(bull, at)
+				"f":
+					fight.add_prop("foghorn_%d" % i, "foghorn", at)
 			count += 1
 	fight.start()
 	return fight

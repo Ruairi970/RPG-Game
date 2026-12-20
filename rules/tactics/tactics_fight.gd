@@ -14,7 +14,7 @@ const TICKS := 400
 const THROW_RANGE := 5
 const MARK_RANGE := 6
 const COSTS := {"mark": 4, "hold": 3, "salvage": 2}
-const WOUND_DEATHS_DOOR := "deaths_door"
+const WOUND_CRITICAL := "critical"
 
 const OUTCOME_ONGOING := ""
 const OUTCOME_VICTORY := "victory"
@@ -185,9 +185,9 @@ func scrap() -> int:
 	return _scrap
 
 
-func at_deaths_door() -> bool:
+func in_critical_condition() -> bool:
 	for part_id: String in hero().body.parts:
-		if (hero().body.parts[part_id] as BodyPart).wounds.has(WOUND_DEATHS_DOOR):
+		if (hero().body.parts[part_id] as BodyPart).wounds.has(WOUND_CRITICAL):
 			return true
 	return false
 
@@ -491,10 +491,10 @@ func _hit(actor: TacticsActor, victim: TacticsActor, part: String, damage: int) 
 func _hurt(victim: TacticsActor, part_id: String, amount: int) -> String:
 	var target_id := part_id if victim.body.has_part(part_id) else victim.body.default_target()
 	var part := victim.body.part(target_id)
-	if victim.id == hero_id and part.vital and amount > 0 and part.hp - amount <= 0 and not at_deaths_door():
+	if victim.id == hero_id and part.vital and amount > 0 and part.hp - amount <= 0 and not in_critical_condition():
 		part.hp = 1
-		part.wounds.append(WOUND_DEATHS_DOOR)
-		deeds.record("deaths_door", actions_taken, {"actor": victim.id, "part": target_id, "credit": DeedLog.CREDIT_NONE})
+		part.wounds.append(WOUND_CRITICAL)
+		deeds.record("critical", actions_taken, {"actor": victim.id, "part": target_id, "credit": DeedLog.CREDIT_NONE})
 		return target_id
 	return victim.body.take_damage(target_id, amount)
 

@@ -389,7 +389,7 @@ func rest() -> void:
 		var part: BodyPart = body.parts[part_id]
 		if part.is_crippled() and not part.wounds.has("scar"):
 			part.wounds.append("scar")
-		for wound in ["crippled", "deaths_door"]:
+		for wound in ["crippled", "critical", "deaths_door"]:
 			if part.wounds.has(wound):
 				part.wounds.remove_at(part.wounds.find(wound))
 		part.hp = part.max_hp

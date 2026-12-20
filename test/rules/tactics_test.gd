@@ -168,10 +168,10 @@ func test_a_crippled_leg_makes_every_step_slower() -> void:
 	assert_int(fight.hero().next_at - t).is_equal(2 * fight.delay(fight.hero()))
 
 
-func test_deaths_door_then_death() -> void:
+func test_critical_condition_then_death() -> void:
 	var fight := _arena(["He"], _enemy(4, 20))
 	_ok(fight, {"type": "wait"})
-	assert_bool(fight.at_deaths_door()).is_true()
+	assert_bool(fight.in_critical_condition()).is_true()
 	assert_str(fight.outcome).is_equal(TacticsFight.OUTCOME_ONGOING)
 	_ok(fight, {"type": "wait"})
 	assert_str(fight.outcome).is_equal(TacticsFight.OUTCOME_DEFEAT)
@@ -247,9 +247,9 @@ func test_the_same_trace_replays_identically() -> void:
 		assert_dict(a.deeds.entries[i]).is_equal(b.deeds.entries[i])
 
 
-func test_the_bell_garden_warden_can_be_lured_and_beaten() -> void:
-	var fight := Sites.build("bell_garden", "t", _hero(), db)
+func test_the_lighthouse_seal_bull_can_be_lured_and_beaten() -> void:
+	var fight := Sites.build("east_light", "t", _hero(), db)
 	_ok(fight, {"type": "throw", "item": "noisemaker", "to": Vector2i(4, 5)})
-	assert_bool(bool(fight.intent_of("warden")["lured"])).is_true()
+	assert_bool(bool(fight.intent_of("seal_bull")["lured"])).is_true()
 	_brawl(fight, 120)
 	assert_str(fight.outcome).is_equal(TacticsFight.OUTCOME_VICTORY)

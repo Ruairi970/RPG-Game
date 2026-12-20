@@ -39,7 +39,7 @@ const REASONS := {
 	"too_costly_for_your_soul": "that costs more energy than your Soul can channel at once",
 	"unknown_action": "that isn't an action",
 }
-const NAMES := {"survivor": "You", "rail_hound": "Rail hound", "bronze_warden": "Bronze warden", "bell": "Bronze bell"}
+const NAMES := {"survivor": "You", "rail_hound": "Rail hound", "seal_bull": "Seal bull", "foghorn": "Foghorn"}
 
 var db: ContentDB
 var hero: Hero
@@ -449,15 +449,15 @@ func _do(action: Dictionary) -> void:
 				_say("%s hits you in the %s for %d." % [_name(str(d["actor"])), str(d["part"]).replace("_", " "), int(d["damage"])])
 			"killed":
 				_say("%s falls." % _name(str(d["target"])))
-			"deaths_door":
-				_say("DEATH'S DOOR. The next blow to a vital part kills you.")
+			"critical":
+				_say("CRITICAL CONDITION. The next blow to a vital part kills you.")
 			"marked":
 				_say("You mark %s." % _name(str(d["target"])))
 			"lured":
 				_say("%s goes after the noise." % _name(str(d["target"])))
 
 
-## Dev only: "step:3,2;strike:hound_0;wait;throw:noisemaker:4,5;mark:warden;hold;part:leg_l".
+## Dev only: "step:3,2;strike:hound_0;wait;throw:noisemaker:4,5;mark:seal_bull;hold;part:leg_l".
 func _apply_dev_actions(spec: String) -> void:
 	for raw in spec.split(";", false):
 		var bits := raw.split(":")
