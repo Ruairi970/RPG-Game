@@ -86,7 +86,7 @@ func test_critical_condition_then_death() -> void:
 
 func test_strength_sets_the_strike() -> void:
 	var weak := Zone.hero_entity(_hero(), db)
-	var strong := Zone.hero_entity(_hero({"str": 5}), db)
+	var strong := Zone.hero_entity(_hero({"str": 4}), db)  # Strength 8, the most creation allows (Q5)
 	var weak_fists := weak.get_part("MeleeWeapon") as MeleeWeapon
 	var strong_fists := strong.get_part("MeleeWeapon") as MeleeWeapon
 	assert_int(strong_fists.damage).is_greater(weak_fists.damage - 1)

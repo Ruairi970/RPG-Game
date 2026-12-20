@@ -9,6 +9,8 @@ const ORDER: PackedStringArray = ["str", "dex", "con", "eth", "reg"]
 const NAMES := {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "eth": "Ethera", "reg": "Regeneration"}
 const START := 4
 const CREATION_POINTS := 5
+const CREATION_MIN := 2  # at creation an attribute can drop to 2 for a point each (Qud's point-buy)
+const CREATION_MAX := 8
 const POINTS_PER_LEVEL := 2
 const LAST_FREE_POINT_LEVEL := 5
 

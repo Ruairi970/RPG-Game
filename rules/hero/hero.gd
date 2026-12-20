@@ -110,7 +110,8 @@ static func create(db: ContentDB, hero_id: String, hero_name: String, origin: St
 		allocation = Attributes.SUGGESTED.get(archetype, {})
 	var placed := 0
 	for key: String in allocation:
-		if not Attributes.is_attr(key) or int(allocation[key]) < 0:
+		var placed_value := Attributes.START + int(allocation[key])
+		if not Attributes.is_attr(key) or placed_value < Attributes.CREATION_MIN or placed_value > Attributes.CREATION_MAX:
 			return {"ok": false, "hero": null, "error": "bad_attribute"}
 		placed += int(allocation[key])
 	if placed > Attributes.CREATION_POINTS:

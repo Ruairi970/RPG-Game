@@ -200,3 +200,30 @@ func test_the_screen_loads_a_q3_save() -> void:
 	assert_bool(view.load_game(folder)).is_true()
 	assert_str((view.zone as Zone).id).is_equal("church_bay")
 	DirAccess.remove_absolute(legacy)
+
+
+## Q5 Task 10: F readies a missile weapon (and then aims it), L loads it, and hover in fire
+## mode says what the shot would hit before you take it.
+func test_fire_and_reload_from_the_screen() -> void:
+	var view := _view()
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	zone.give(h, zone.db.blueprints.spawn("sling", "my_sling"))
+	zone.give(h, zone.db.blueprints.spawn("sling_stone", "my_stone"))
+	var ram: Entity = zone.entities["system_ram"]
+	h.pos = zone.place_near(h, ram.pos + Vector2i(-4, 0))
+	zone.plan_all()
+	view.fire_key()
+	assert_str((h.get_part("Inventory") as Inventory).wielded).is_equal("my_sling")
+	assert_str(view.mode).is_equal("")
+	view.fire_key()  # not loaded yet
+	assert_str("\n".join(view.log_lines)).contains("Can't: it isn't loaded")
+	view.reload_key()
+	assert_str((zone.held_missile(h) as MissileWeapon).loaded).is_equal("my_stone")
+	view.fire_key()
+	assert_str(view.mode).is_equal("fire")
+	view.hover = ram.pos
+	assert_str(view._hover_text()).contains("Your sling stone would hit")
+	view._click(ram.pos)
+	assert_str(view.mode).is_equal("")
+	assert_str((zone.held_missile(h) as MissileWeapon).loaded).is_equal("")

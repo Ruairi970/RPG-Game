@@ -8,7 +8,8 @@ extends Node3D
 ## a carved stone beside you to examine it, and the heart you stand on to claim it.
 ## Keys: 1-6 aim at a part of the creature under the pointer (1-9 pick a choice while talking),
 ## R throw a rock, N throw a noisemaker, A use your archetype action (Mark, Hold or Salvage),
-## X strike someone who isn't hostile, W wield or put away your best weapon, M the world map,
+## X strike someone who isn't hostile, W wield or put away your best weapon, F take up and
+## aim a sling or bow, L load it, M the world map,
 ## S search, Space wait, Esc cancel, F5 save, F9 load.
 ## Dev flags after "--": --zone=<id> (alias --site=) --minute=<0-1439> --archetype=<id>
 ## --origin=<id> --actions=<step:x,y;strike:id;wait:30;talk:id;choose:id;...> --shot=path.png
@@ -104,6 +105,7 @@ var _ui_panel: PanelContainer  # the talk and map panel
 var _ui_panel_text: Label
 var _ui_panel_buttons: VBoxContainer
 var _shot_path := ""
+var preset_hero: Hero = null  # set by the creation screen before the view enters the tree
 
 
 func _ready() -> void:
@@ -128,7 +130,10 @@ func _ready() -> void:
 			actions = arg.trim_prefix("--actions=")
 		elif arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
-	start(zone_id, minute, archetype, origin)
+	if preset_hero != null:
+		start_with(preset_hero, zone_id, minute)
+	else:
+		start(zone_id, minute, archetype, origin)
 	if actions != "":
 		_apply_dev_actions(actions)
 	_refresh()
@@ -146,7 +151,14 @@ func start(zone_id: String, minute: int, archetype := "breaker", origin := "butc
 	var made := Hero.create(db, "hero", "Survivor", origin, "ordinary", PackedStringArray(), "coppervein", archetype)
 	if not made["ok"]:
 		made = Hero.create(db, "hero", "Survivor", "butcher", "ordinary", PackedStringArray(), "coppervein", "breaker")
-	hero = made["hero"]
+	start_with(made["hero"], zone_id, minute)
+
+
+## Starts a new game with a survivor already made (by the creation screen).
+func start_with(survivor: Hero, zone_id: String, minute: int) -> void:
+	if not Zones.LAYOUTS.has(zone_id):
+		zone_id = Zones.START_ZONE
+	hero = survivor
 	world = World.new_game(hero, db, zone_id, minute)
 	zone = world.active
 	log_lines = PackedStringArray()
@@ -487,9 +499,10 @@ func _actions_text() -> String:
 	var now: String = {"": "Click a tile beside you to step (off an edge to travel), someone beside you to talk or strike, or your tile to pick up.",
 		"rock": "Throw a rock: click a tile in sight within 5.",
 		"noisemaker": "Throw a noisemaker: click a tile. Sound hunters go to it.",
+		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you. They will remember it."}[mode]
-	return "%s\n[1-6] aim  [R] rock  [N] noisemaker  [A] %s  [X] strike  [W] wield  [M] map  [S] search  [Space] wait  [Esc] cancel" % [now, verb]
+	return "%s\n[1-6] aim  [R] rock  [N] noisemaker  [A] %s  [X] strike  [W] wield  [F] fire  [L] load  [M] map  [S] search  [Space] wait  [Esc] cancel" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -516,6 +529,19 @@ func _hover_text() -> String:
 		if not zone.grid.in_bounds(outside) and not zone.grid.blocks_move(hover) and _edge_leads_to(outside) != "":
 			lines.append("This edge leads to %s." % _edge_leads_to(outside))
 			break
+	if mode == "fire":
+		var shot := zone.fire_preview(hover)
+		if not bool(shot["ok"]):
+			lines.append("Can't fire there: %s." % REASONS.get(str(shot["reason"]), str(shot["reason"]).replace("_", " ")))
+		else:
+			var ammo := zone.name_of((zone.held_missile(zone.hero()) as MissileWeapon).loaded).to_lower()
+			if str(shot["hit"]) != "":
+				var crit := ""
+				if str(shot["crit"]) != "":
+					crit = " (crit: %s)" % {"unaware": "they are unaware of you", "flanked": "they are flanked"}.get(str(shot["crit"]), str(shot["crit"]))
+				lines.append("Your %s would hit %s in the %s for %d%s." % [ammo, _name(str(shot["hit"])), str(shot["part"]).replace("_", " "), int(shot["damage"]), crit])
+			else:
+				lines.append("Your %s would land at %d,%d and hit no one." % [ammo, shot["land"].x, shot["land"].y])
 	var throw := _throw_preview()
 	if not throw.is_empty():
 		if not bool(throw["ok"]):
@@ -638,6 +664,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					mode = "archetype"
 			KEY_S:
 				_do({"type": "search"})
+			KEY_F:
+				fire_key()
+			KEY_L:
+				reload_key()
 			KEY_SPACE:
 				_do({"type": "wait"})
 			KEY_ESCAPE:
@@ -705,6 +735,8 @@ func _click(p: Vector2i) -> void:
 	match mode:
 		"rock", "noisemaker":
 			_do({"type": "throw", "item": _carried_id(mode), "to": p})
+		"fire":
+			_do({"type": "fire", "to": p})
 		"archetype":
 			var verb: String = {"wildcaller": "mark", "artificer": "salvage"}.get(hero.archetype_id, "")
 			var target := creature.id if creature != null else (zone.at(p)[0] if not zone.at(p).is_empty() else "")
@@ -916,6 +948,33 @@ func _travel(zone_id: String) -> void:
 
 
 ## Wields the best weapon you carry, or puts it away if you hold one.
+## F: take up a carried sling or bow if you hold none; then aim it (click a tile to loose).
+func fire_key() -> void:
+	var h := zone.hero()
+	if zone.held_missile(h) == null:
+		var inv := h.get_part("Inventory") as Inventory
+		for item_id in inv.items:
+			if (zone.entities[item_id] as Entity).has_part("MissileWeapon"):
+				_do({"type": "wield", "item": item_id})
+				_say("Press L to load it, then F to aim.")
+				_refresh()
+				return
+		_say("Can't: %s." % REASONS["no_missile_weapon"])
+		return
+	var w := zone.held_missile(h)
+	if w.loaded == "":
+		_say("Can't: %s." % REASONS["not_loaded"])
+		return
+	mode = "fire"
+	_refresh()
+
+
+## L: load the held sling or bow.
+func reload_key() -> void:
+	_do({"type": "reload"})
+	_refresh()
+
+
 func _toggle_wield() -> void:
 	var inv := zone.hero().get_part("Inventory") as Inventory
 	if inv.wielded != "":
