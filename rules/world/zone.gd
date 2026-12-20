@@ -226,6 +226,11 @@ func step_delay(e: Entity, to: Vector2i) -> int:
 	return delay(e, cost)
 
 
+## A sneaking step takes twice as long as a walking one.
+func sneak_step_delay(e: Entity, to: Vector2i) -> int:
+	return step_delay(e, to) * 2
+
+
 ## Who acts now.
 func current() -> String:
 	var best := ""
@@ -278,7 +283,7 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("blocked")
 			if overburdened(h):
 				return _fail("overburdened")
-			cost = step_delay(h, to)
+			cost = sneak_step_delay(h, to) if Stealth.sneaking(h) else step_delay(h, to)
 			h.pos = to
 		"strike":
 			var target: Entity = entities.get(str(action.get("target", "")))
@@ -315,6 +320,23 @@ func act(action: Dictionary) -> Dictionary:
 			if (h.get_part("Anatomy") as Anatomy).body.wield_hand() == "":
 				return _fail("no_hand")
 			inv.wielded = item_id
+			cost = delay(h, ACTION_COST)
+		"sneak":
+			Stealth.toggle(h)
+			cost = 0  # free, as in Cataclysm; who notices you is re-planned below
+		"blow":
+			var item: Entity = entities.get(str(action.get("item", "")))
+			if item == null or not (h.get_part("Inventory") as Inventory).items.has(item.id):
+				return _fail("not_carried")
+			var lure := item.get_part("Lure") as Lure
+			if lure == null:
+				return _fail("not_a_lure")
+			var spot: Vector2i = action.get("to", CARRIED)
+			if not grid.in_bounds(spot):
+				return _fail("out_of_bounds")
+			if TileGrid.distance(h.pos, spot) > lure.range:
+				return _fail("too_far")
+			_noise(spot)
 			cost = delay(h, ACTION_COST)
 		"light":
 			var item: Entity = entities.get(str(action.get("item", "")))
@@ -1154,11 +1176,9 @@ func _nearest_threat(e: Entity, factions: PackedStringArray = []) -> Entity:
 
 func _nearest(e: Entity, threats: bool, factions: PackedStringArray = []) -> Entity:
 	var best: Entity = null
-	var brain := e.get_part("Brain") as Brain
-	var reach := brain.sight if brain != null and brain.sight > 0 else SIGHT_RADIUS
 	for eid in actors():
 		var other: Entity = entities[eid]
-		if other == e or TileGrid.distance(e.pos, other.pos) > reach or not grid.can_see(e.pos, other.pos):
+		if other == e or not Stealth.can_notice(self, e, other):
 			continue
 		if not factions.is_empty() and not factions.has(Factions.faction_of(self, other)):
 			continue

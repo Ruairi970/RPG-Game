@@ -14,6 +14,7 @@ func _hero() -> Hero:
 
 func _zone(rows: Array) -> Zone:
 	var z := Zone.new()
+	z.now = 12 * 60 * Zone.TICKS_PER_TURN  # noon: these fights assume daylight (Q6 light)
 	z.id = "test"
 	z.db = db
 	z.grid = TileGrid.from_layout(PackedStringArray(rows))

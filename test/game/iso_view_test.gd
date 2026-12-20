@@ -274,3 +274,37 @@ func test_shot_refusals_have_their_own_words() -> void:
 	var view := _view()
 	assert_str(str(view.REASONS["out_of_missile_range"])).contains("range")
 	assert_str(str(view.REASONS["no_clear_shot"])).contains("shot")
+
+
+## Q6 Task 4: C toggles sneaking; hover says how close a creature must be to notice you, and
+## whether it has; the status line shows the stance.
+func test_sneaking_from_the_screen() -> void:
+	var view := _view("east_light", 12 * 60)
+	var zone: Zone = view.zone
+	var bull: Entity = zone.entities["seal_bull"]
+	zone.hero().pos = zone.place_near(zone.hero(), bull.pos + Vector2i(-4, 0))
+	(bull.get_part("Brain") as Brain).clear_goals()  # forget wherever the hero first stood
+	zone.plan_all()
+	view.hover = bull.pos
+	assert_str(view._hover_text()).contains("Notices you within 2 tiles (1 while you sneak).")
+	assert_str(view._hover_text()).contains("It hasn't noticed you.")
+	view.sneak_key()
+	assert_bool(Stealth.sneaking(zone.hero())).is_true()
+	assert_str(view._status_text()).contains("Sneaking")
+	assert_str(view._hover_text()).contains("Notices you within 1 tile (sneaking).")
+	view.sneak_key()
+	assert_bool(Stealth.sneaking(zone.hero())).is_false()
+
+
+## Q6 Task 4: at night you can't make out a creature past the dark's cap unless it stands in light.
+func test_night_hides_creatures_you_cannot_make_out() -> void:
+	var view := _view("east_light", 23 * 60)
+	var zone: Zone = view.zone
+	var bull: Entity = zone.entities["seal_bull"]
+	zone.hero().pos = zone.place_near(zone.hero(), bull.pos + Vector2i(-4, 0))
+	zone.plan_all()
+	assert_bool(view.makes_out(bull)).is_false()
+	view.hover = bull.pos
+	assert_str(view._hover_text()).not_contains("Seal bull")
+	zone.hero().pos = zone.place_near(zone.hero(), bull.pos + Vector2i(-2, 0))
+	assert_bool(view.makes_out(bull)).is_true()

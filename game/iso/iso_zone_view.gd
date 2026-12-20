@@ -39,6 +39,9 @@ const REASONS := {
 	"not_worn": "you aren't wearing that",
 	"not_a_light": "that doesn't give light",
 	"burnt_out": "that torch has burnt out",
+	"not_a_lure": "that makes no sound you can send",
+	"too_far": "that's too far away",
+	"out_of_bounds": "that's off the map",
 	"not_your_turn": "it isn't your turn yet",
 	"cannot_walk": "both legs are crippled",
 	"blocked": "you can't step there (walls, water, someone in the way, or a wall's corner)",
@@ -416,7 +419,7 @@ func _refresh() -> void:
 	for eid: String in _sprites:
 		var s: Sprite3D = _sprites[eid]
 		var e: Entity = zone.entities.get(eid)
-		s.visible = e != null and e.pos != Zone.CARRIED and zone.is_alive(e) and not zone.is_hidden(e)
+		s.visible = e != null and e.pos != Zone.CARRIED and zone.is_alive(e) and not zone.is_hidden(e) and makes_out(e)
 		if s.visible:
 			s.position = _world(e.pos)
 			s.modulate = Color(1, 0.75, 0.75) if powers != null and powers.marks.has(eid) else Color.WHITE
@@ -513,6 +516,8 @@ func _status_text() -> String:
 		"Body: " + ", ".join(parts),
 		"Aiming at: %s    Rocks %d, noisemakers %d, sling stones %d    Aetherium %d    %s" % [aim_part.replace("_", " "), _carried_count("rock"), _carried_count("noisemaker"), _carried_count("sling_stone"), Trade.aetherium(zone, h), _wielding_text(h)],
 	])
+	if Stealth.sneaking(h):
+		lines[lines.size() - 1] += "    Sneaking"
 	var quest := _quest_line()
 	if quest != "":
 		lines.append(quest)
@@ -538,6 +543,7 @@ func _actions_text() -> String:
 	var now: String = {"": "Click a tile beside you to step (off an edge to travel), someone beside you to talk or strike, or your tile to pick up.",
 		"rock": "Throw a rock: click a tile in sight within 5.",
 		"noisemaker": "Throw a noisemaker: click a tile. Sound hunters go to it.",
+		"whistle": "Blow the bone whistle: click a tile within 6. The sound seems to come from there.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you. They will remember it."}[mode]
@@ -595,6 +601,8 @@ func _hover_text() -> String:
 	var items := PackedStringArray()
 	for eid in zone.at(hover):
 		var e: Entity = zone.entities[eid]
+		if not makes_out(e):
+			continue
 		var anatomy := e.get_part("Anatomy") as Anatomy
 		if anatomy == null:
 			var physics := e.get_part("Physics") as Physics
@@ -650,6 +658,10 @@ func _hover_text() -> String:
 		if eid == zone.hero_id:
 			continue
 		lines.append("Next: " + zone.describe_intent(eid))
+		if e.has_part("Brain"):
+			lines.append(_notice_line(e))
+			if Factions.hostile(zone, e, zone.hero()) and not Stealth.hunting(e, zone.hero_id):
+				lines.append("It hasn't noticed you.")
 		var it := zone.intent_of(eid)
 		if it.has("activity") and (str(it["kind"]) != "wait" or bool(it.get("blocked", false))):
 			lines.append("Their day: %s." % it["activity"])
@@ -663,6 +675,31 @@ func _hover_text() -> String:
 	if not zone.grid.can_see(zone.hero().pos, hover):
 		lines.append("You cannot see this tile from where you stand.")
 	return "\n".join(lines)
+
+
+## Whether the hero can make out a creature: always by day (as before Q6); at dusk and night
+## only within their sight in the dark, or on a lit tile, and in their line of sight.
+func makes_out(e: Entity) -> bool:
+	var h := zone.hero()
+	if h == null or e == h or not e.has_part("Brain") or Light.phase(zone.minute_of_day()) == "day":
+		return true
+	return TileGrid.distance(h.pos, e.pos) <= Light.sight_to(zone, h, e.pos, Zone.SIGHT_RADIUS) and zone.grid.can_see(h.pos, e.pos)
+
+
+## "Notices you within 6 tiles (4 while you sneak)." for a creature under the pointer.
+func _notice_line(e: Entity) -> String:
+	var h := zone.hero()
+	var now := Stealth.notice_range(zone, e, h)
+	if Stealth.sneaking(h):
+		return "Notices you within %d tile%s (sneaking)." % [now, "" if now == 1 else "s"]
+	var hushed := Stealth.notice_range(zone, e, h, 1)
+	return "Notices you within %d tile%s (%d while you sneak)." % [now, "" if now == 1 else "s", hushed]
+
+
+## C: start or stop sneaking (free; each sneaking step takes twice as long).
+func sneak_key() -> void:
+	_do({"type": "sneak"})
+	_say("You move quietly: steps take twice as long, and you are noticed 2 tiles closer." if Stealth.sneaking(zone.hero()) else "You walk normally again.")
 
 
 func _name(eid: String) -> String:
@@ -711,6 +748,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					mode = "archetype"
 			KEY_S:
 				_do({"type": "search"})
+			KEY_C:
+				sneak_key()
+			KEY_B:
+				mode = "whistle" if _carried_id("bone_whistle") != "" else mode
 			KEY_F:
 				fire_key()
 			KEY_L:
@@ -784,6 +825,8 @@ func _click(p: Vector2i) -> void:
 			_do({"type": "throw", "item": _carried_id(mode), "to": p})
 		"fire":
 			_do({"type": "fire", "to": p})
+		"whistle":
+			_do({"type": "blow", "item": _carried_id("bone_whistle"), "to": p})
 		"archetype":
 			var verb: String = {"wildcaller": "mark", "artificer": "salvage"}.get(hero.archetype_id, "")
 			var target := creature.id if creature != null else (zone.at(p)[0] if not zone.at(p).is_empty() else "")

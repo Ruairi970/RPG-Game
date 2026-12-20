@@ -8,4 +8,4 @@ id = "bone_whistle"
 inherits = "base_item"
 abstract = false
 display_name = "Bone whistle"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Bone whistle"}}, {"type": "Description", "params": {"text": "A whistle carved from a gull's wing. Blow it and the sound seems to come from a spot you choose up to six tiles away."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Commerce", "params": {"value": 2}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Bone whistle"}}, {"type": "Description", "params": {"text": "A whistle carved from a gull's wing. Blow it and the sound seems to come from a spot you choose up to six tiles away."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Lure", "params": {"range": 6}}, {"type": "Commerce", "params": {"value": 2}}])
