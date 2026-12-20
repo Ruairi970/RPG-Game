@@ -32,7 +32,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Missile weapons (bows, slings) with an exact path | In (Q5) | Sling (sling stones, range 8) and short bow (arrows, range 10). Wield, reload (a move), fire: the first creature or wall on the exact line is hit, shown before you loose; penetration and crits as in melee; the ammunition lies where it struck; the shot makes a noise there. Beasts tagged ranged keep their throws. |
 | Throw anything | In (Q3) | |
 | Single HP pool | Different on purpose | Wounds per body part with a critical condition (Ruairi). |
-| Anatomy with body parts and slots | Partly | Per-part wounds and armour work; only one wielded weapon, no equipment slots. |
+| Anatomy with body parts and slots | Partly | Per-part wounds, armour and severing work. Body parts declare Qud's slots (head, face, body, back, arms, hands, feet) and `Inventory.worn` exists, empty: wearing things comes in Q6. |
 | Dismemberment and severed parts | In (Q5) | An axe crit that brings a limb (never the head or torso) to 0 takes it off: it drops as an item ("Cathal's left arm"), what that hand held falls, a lost leg doubles move time, no arms means nothing can be wielded. Hover warns when a blow would sever. [diff] Qud rolls for dismemberment. |
 | Regrowing limbs | Not yet | Planned through cultivation (Q8). |
 | Permadeath | Partly | The hero can die; the bloodline carrying on is reserved for later. |
@@ -62,7 +62,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Trade with physical currency, prices from reputation and Ego | In (Q5) | Aetherium is a stack (Ruairi). Presence = Ethera (our Ego) plus standing bands (liked +1, loved +3, disliked -1, hated -3); multiplier 0.20 + 0.04 x presence, 5% to 95%; buy = value / multiplier, sell = value x multiplier. Feeling only decides whether they trade (not when hostile or hating). Merchants restock their starting goods each dawn (06:00). Qud's base is 0.35 at an ordinary Ego; ours is 0.36 at a starting Ethera of 4. |
 | Secrets as tradeable journal entries | In (Q5) | Secrets are bought and shared in the salt rite, once per person; learning one pays 25 XP once. Gossip is made from the deaths the world remembers, so it is true. |
 | Quests pay once, by any route; optional main quest | In (Q4) | Only the introduction is guided (Ruairi). |
-| Hostiles following you across zone edges | Not yet | Unplanned. Qud does this. |
+| Hostiles following you across zone edges | Not yet (Q6) | Who crosses with you is decided in `World.companions_for_crossing` (followers today); Q6 adds chasing hostiles there. |
 
 ## Items and the physical world
 | Qud system | Status | Notes |
@@ -85,7 +85,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | GameObject, Parts, Blueprints, Events | In (Q3) | |
-| Saves | In | A folder holding hero.json and world.json. |
+| Saves | In | A folder holding hero.json and world.json. A real Q4 save (test/fixtures/q4_save) loads and plays on in Q5. |
 | Wander mode, Roleplay mode | Not yet | Unplanned. |
 | ASCII tiles, look mode | Different on purpose | HD-2D isometric view with hover explanations (Ruairi). |
 | Steep start | Different on purpose | A gentle first hour (pillar 5). |

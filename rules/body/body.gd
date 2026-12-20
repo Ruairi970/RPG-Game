@@ -5,6 +5,14 @@ extends RefCounted
 var parts: Dictionary = {}  # id -> BodyPart, insertion order is stable
 var severed: PackedStringArray = []  # limbs taken off, in the order lost (Caves of Qud severing)
 
+## Equipment slots each body part carries (Qud's anatomy). Both legs share the feet slot.
+## Parts not listed (a hound's legs, a seal's flippers) carry none.
+const SLOTS := {
+	"head": ["head", "face"], "torso": ["body", "back"],
+	"arm_l": ["arm_l", "hand_l"], "arm_r": ["arm_r", "hand_r"],
+	"leg_l": ["feet"], "leg_r": ["feet"],
+}
+
 
 static func humanoid(torso_hp: int = 8, limb_hp: int = 4, head_hp: int = 4) -> Body:
 	var body := Body.new()
@@ -54,6 +62,23 @@ func has_part(part_id: String) -> bool:
 
 func part(part_id: String) -> BodyPart:
 	return parts.get(part_id)
+
+
+## The equipment slots a part carries.
+func slots_of(part_id: String) -> PackedStringArray:
+	return PackedStringArray(SLOTS.get(part_id, []))
+
+
+## Every slot on the parts this body still has, without repeats, in part order.
+func slots() -> PackedStringArray:
+	var out := PackedStringArray()
+	for part_id: String in parts:
+		if severed.has(part_id):
+			continue
+		for slot in slots_of(part_id):
+			if not out.has(slot):
+				out.append(slot)
+	return out
 
 
 ## The part an attack lands on when the aimed part does not exist on this body.

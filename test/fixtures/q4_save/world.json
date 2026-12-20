@@ -1,0 +1,1416 @@
+{
+	"version": 2,
+	"world": {
+		"active": {
+			"arrival": {
+				"aetherium_hero": 12,
+				"aetherium_siobhan": 7,
+				"cathal": 1,
+				"currach": 13,
+				"hero": 8,
+				"kit_noisemaker_2": 11,
+				"kit_rock_0": 9,
+				"kit_rock_1": 10,
+				"rock": 2,
+				"siobhan": 3,
+				"sling_stone_siobhan_1": 5,
+				"sling_stone_siobhan_2": 6,
+				"spear_siobhan_0": 4,
+				"system_ram": 0
+			},
+			"arrivals": 14,
+			"deeds": {
+				"encounter_id": "church_bay",
+				"entries": [
+					{
+						"actor": "hero",
+						"credit": "player",
+						"encounter": "church_bay",
+						"id": "church_bay:0",
+						"intent": "deliberate",
+						"target": "church_bay",
+						"target_kind": "",
+						"turn": 560,
+						"type": "crossed_the_sound"
+					}
+				]
+			},
+			"entities": [
+				{
+					"blueprint": "system_ram",
+					"id": "system_ram",
+					"parts": [
+						{
+							"name": "System ram",
+							"sprite": "system_ram",
+							"type": "Render"
+						},
+						{
+							"text": "A Rathlin ram the System made huge, its horns thick as a man's arm. It charges what it sees.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": true,
+							"throw_damage": 0,
+							"type": "Physics",
+							"weight": 60
+						},
+						{
+							"body": {
+								"parts": [
+									{
+										"hp": 4,
+										"id": "head",
+										"max_hp": 4,
+										"vital": true,
+										"wounds": []
+									},
+									{
+										"hp": 6,
+										"id": "torso",
+										"max_hp": 6,
+										"vital": true,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_fl",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_fr",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_bl",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_br",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									}
+								]
+							},
+							"shape": "quadruped",
+							"sizes": {
+								"head": 4,
+								"limb": 4,
+								"torso": 6
+							},
+							"type": "Anatomy"
+						},
+						{
+							"move_speed": 100,
+							"quickness": 100,
+							"type": "Speed"
+						},
+						{
+							"items": [],
+							"type": "Inventory",
+							"wielded": ""
+						},
+						{
+							"damage": 2,
+							"max_pv": 4,
+							"name": "Horns",
+							"pv": 2,
+							"rider": "daze",
+							"type": "MeleeWeapon"
+						},
+						{
+							"av": {
+								"head": 2
+							},
+							"type": "Armor"
+						},
+						{
+							"aim_parts": [],
+							"attacks_made": 0,
+							"faction": "beasts",
+							"fears": [],
+							"feelings": {},
+							"goals": [],
+							"intent": {
+								"activity": "nosing round the harbour",
+								"goal": {
+									"@v2i": [
+										13,
+										12
+									]
+								},
+								"kind": "move",
+								"lured": false,
+								"step": {
+									"@v2i": [
+										26,
+										5
+									]
+								},
+								"target": ""
+							},
+							"level": 1,
+							"opinions": [],
+							"sight": 0,
+							"tags": [],
+							"temperament": "aggressive",
+							"type": "Brain"
+						},
+						{
+							"entries": [
+								{
+									"activity": "grazing",
+									"at": {
+										"@v2i": [
+											28,
+											2
+										]
+									},
+									"from": 360
+								},
+								{
+									"activity": "nosing round the harbour",
+									"at": {
+										"@v2i": [
+											13,
+											12
+										]
+									},
+									"from": 510
+								},
+								{
+									"activity": "grazing",
+									"at": {
+										"@v2i": [
+											28,
+											2
+										]
+									},
+									"from": 900
+								}
+							],
+							"home": {
+								"@v2i": [
+									28,
+									2
+								]
+							},
+							"type": "Schedule"
+						}
+					],
+					"pos": [
+						27,
+						4
+					]
+				},
+				{
+					"blueprint": "islander",
+					"id": "cathal",
+					"parts": [
+						{
+							"name": "Cathal",
+							"sprite": "islander",
+							"type": "Render"
+						},
+						{
+							"text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": true,
+							"throw_damage": 0,
+							"type": "Physics",
+							"weight": 60
+						},
+						{
+							"body": {
+								"parts": [
+									{
+										"hp": 4,
+										"id": "head",
+										"max_hp": 4,
+										"vital": true,
+										"wounds": []
+									},
+									{
+										"hp": 8,
+										"id": "torso",
+										"max_hp": 8,
+										"vital": true,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "arm_l",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "arm_r",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_l",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_r",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									}
+								]
+							},
+							"shape": "humanoid",
+							"sizes": {
+								"head": 4,
+								"limb": 4,
+								"torso": 8
+							},
+							"type": "Anatomy"
+						},
+						{
+							"move_speed": 100,
+							"quickness": 100,
+							"type": "Speed"
+						},
+						{
+							"items": [],
+							"type": "Inventory",
+							"wielded": ""
+						},
+						{
+							"aim_parts": [],
+							"attacks_made": 0,
+							"faction": "islanders",
+							"fears": [
+								"beasts"
+							],
+							"feelings": {},
+							"goals": [],
+							"intent": {
+								"activity": "mending nets",
+								"goal": {
+									"@v2i": [
+										7,
+										17
+									]
+								},
+								"kind": "move",
+								"lured": false,
+								"step": {
+									"@v2i": [
+										6,
+										15
+									]
+								},
+								"target": ""
+							},
+							"level": 1,
+							"opinions": [],
+							"sight": 0,
+							"tags": [
+								"flees"
+							],
+							"temperament": "neutral",
+							"type": "Brain"
+						},
+						{
+							"conversation": "cathal",
+							"type": "Conversation"
+						},
+						{
+							"entries": [
+								{
+									"activity": "mending nets",
+									"at": {
+										"@v2i": [
+											7,
+											17
+										]
+									},
+									"from": 360
+								},
+								{
+									"activity": "eating",
+									"at": {
+										"@v2i": [
+											14,
+											13
+										]
+									},
+									"from": 720
+								},
+								{
+									"activity": "resting",
+									"at": {
+										"@v2i": [
+											6,
+											11
+										]
+									},
+									"from": 1080
+								}
+							],
+							"home": {
+								"@v2i": [
+									6,
+									11
+								]
+							},
+							"type": "Schedule"
+						}
+					],
+					"pos": [
+						6,
+						14
+					]
+				},
+				{
+					"blueprint": "rock",
+					"id": "rock",
+					"parts": [
+						{
+							"name": "Rock",
+							"sprite": "rock",
+							"type": "Render"
+						},
+						{
+							"text": "A fist-sized stone. Thrown, it hits whatever stands where it lands.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 1,
+							"type": "Physics",
+							"weight": 1
+						}
+					],
+					"pos": [
+						10,
+						15
+					]
+				},
+				{
+					"blueprint": "islander",
+					"id": "siobhan",
+					"parts": [
+						{
+							"name": "Siobhán",
+							"sprite": "islander",
+							"type": "Render"
+						},
+						{
+							"text": "Siobhán, who ran the Boathouse for visitors and now trades what is useful.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": true,
+							"throw_damage": 0,
+							"type": "Physics",
+							"weight": 60
+						},
+						{
+							"body": {
+								"parts": [
+									{
+										"hp": 4,
+										"id": "head",
+										"max_hp": 4,
+										"vital": true,
+										"wounds": []
+									},
+									{
+										"hp": 8,
+										"id": "torso",
+										"max_hp": 8,
+										"vital": true,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "arm_l",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "arm_r",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_l",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_r",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									}
+								]
+							},
+							"shape": "humanoid",
+							"sizes": {
+								"head": 4,
+								"limb": 4,
+								"torso": 8
+							},
+							"type": "Anatomy"
+						},
+						{
+							"move_speed": 100,
+							"quickness": 100,
+							"type": "Speed"
+						},
+						{
+							"items": [
+								"spear_siobhan_0",
+								"sling_stone_siobhan_1",
+								"sling_stone_siobhan_2",
+								"aetherium_siobhan"
+							],
+							"type": "Inventory",
+							"wielded": ""
+						},
+						{
+							"aim_parts": [],
+							"attacks_made": 0,
+							"faction": "islanders",
+							"fears": [
+								"beasts"
+							],
+							"feelings": {},
+							"goals": [],
+							"intent": {
+								"activity": "minding the Boathouse",
+								"kind": "wait"
+							},
+							"level": 1,
+							"opinions": [],
+							"sight": 0,
+							"tags": [
+								"flees"
+							],
+							"temperament": "neutral",
+							"type": "Brain"
+						},
+						{
+							"conversation": "siobhan",
+							"type": "Conversation"
+						},
+						{
+							"entries": [
+								{
+									"activity": "minding the Boathouse",
+									"at": {
+										"@v2i": [
+											29,
+											15
+										]
+									},
+									"from": 0
+								}
+							],
+							"home": {
+								"@v2i": [
+									29,
+									15
+								]
+							},
+							"type": "Schedule"
+						}
+					],
+					"pos": [
+						29,
+						15
+					]
+				},
+				{
+					"blueprint": "spear",
+					"id": "spear_siobhan_0",
+					"parts": [
+						{
+							"name": "Spear",
+							"sprite": "spear",
+							"type": "Render"
+						},
+						{
+							"text": "A leaf of car-spring steel lashed to an ash pole. Wield it to strike harder through armour than fists can.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 2,
+							"type": "Physics",
+							"weight": 3
+						},
+						{
+							"damage": 3,
+							"max_pv": 4,
+							"name": "Spear",
+							"pv": 3,
+							"rider": "",
+							"type": "MeleeWeapon"
+						},
+						{
+							"type": "Commerce",
+							"value": 6
+						}
+					],
+					"pos": [
+						-1,
+						-1
+					]
+				},
+				{
+					"blueprint": "sling_stone",
+					"id": "sling_stone_siobhan_1",
+					"parts": [
+						{
+							"name": "Sling stone",
+							"sprite": "rock",
+							"type": "Render"
+						},
+						{
+							"text": "A smooth, heavy beach stone picked for throwing. It hits harder than a rough rock.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 2,
+							"type": "Physics",
+							"weight": 1
+						},
+						{
+							"type": "Commerce",
+							"value": 1
+						}
+					],
+					"pos": [
+						-1,
+						-1
+					]
+				},
+				{
+					"blueprint": "sling_stone",
+					"id": "sling_stone_siobhan_2",
+					"parts": [
+						{
+							"name": "Sling stone",
+							"sprite": "rock",
+							"type": "Render"
+						},
+						{
+							"text": "A smooth, heavy beach stone picked for throwing. It hits harder than a rough rock.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 2,
+							"type": "Physics",
+							"weight": 1
+						},
+						{
+							"type": "Commerce",
+							"value": 1
+						}
+					],
+					"pos": [
+						-1,
+						-1
+					]
+				},
+				{
+					"blueprint": "aetherium",
+					"id": "aetherium_siobhan",
+					"parts": [
+						{
+							"name": "Aetherium",
+							"sprite": "aetherium",
+							"type": "Render"
+						},
+						{
+							"text": "Small green-gold crystals that came with the System. People trade with them now that banks and cards are dead.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 0,
+							"type": "Physics",
+							"weight": 1
+						},
+						{
+							"count": 20,
+							"type": "Stack"
+						},
+						{
+							"type": "Commerce",
+							"value": 1
+						}
+					],
+					"pos": [
+						-1,
+						-1
+					]
+				},
+				{
+					"blueprint": "survivor",
+					"id": "hero",
+					"parts": [
+						{
+							"name": "You",
+							"sprite": "survivor",
+							"type": "Render"
+						},
+						{
+							"text": "A survivor of the System's arrival.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": true,
+							"throw_damage": 0,
+							"type": "Physics",
+							"weight": 60
+						},
+						{
+							"body": {
+								"parts": [
+									{
+										"hp": 4,
+										"id": "head",
+										"max_hp": 4,
+										"vital": true,
+										"wounds": []
+									},
+									{
+										"hp": 9,
+										"id": "torso",
+										"max_hp": 9,
+										"vital": true,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "arm_l",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "arm_r",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_l",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									},
+									{
+										"hp": 4,
+										"id": "leg_r",
+										"max_hp": 4,
+										"vital": false,
+										"wounds": []
+									}
+								]
+							},
+							"shape": "humanoid",
+							"sizes": {
+								"head": 4,
+								"limb": 4,
+								"torso": 8
+							},
+							"type": "Anatomy"
+						},
+						{
+							"move_speed": 100,
+							"quickness": 100,
+							"type": "Speed"
+						},
+						{
+							"items": [
+								"kit_rock_0",
+								"kit_rock_1",
+								"kit_noisemaker_2",
+								"aetherium_hero"
+							],
+							"type": "Inventory",
+							"wielded": ""
+						},
+						{
+							"damage": 3,
+							"max_pv": 3,
+							"name": "Fists",
+							"pv": 1,
+							"rider": "",
+							"type": "MeleeWeapon"
+						},
+						{
+							"type": "CriticalCondition"
+						},
+						{
+							"energy": 24,
+							"hold": 0,
+							"hold_value": 3,
+							"marks": {},
+							"max_cast": 8,
+							"max_energy": 24,
+							"restored": 5,
+							"restored_at": 563000,
+							"salvaged": {},
+							"scrap": 0,
+							"type": "SystemPowers",
+							"verbs": [
+								"hamstring",
+								"pulse",
+								"hold"
+							]
+						}
+					],
+					"pos": [
+						7,
+						19
+					]
+				},
+				{
+					"blueprint": "rock",
+					"id": "kit_rock_0",
+					"parts": [
+						{
+							"name": "Rock",
+							"sprite": "rock",
+							"type": "Render"
+						},
+						{
+							"text": "A fist-sized stone. Thrown, it hits whatever stands where it lands.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 1,
+							"type": "Physics",
+							"weight": 1
+						}
+					],
+					"pos": [
+						-1,
+						-1
+					]
+				},
+				{
+					"blueprint": "rock",
+					"id": "kit_rock_1",
+					"parts": [
+						{
+							"name": "Rock",
+							"sprite": "rock",
+							"type": "Render"
+						},
+						{
+							"text": "A fist-sized stone. Thrown, it hits whatever stands where it lands.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 1,
+							"type": "Physics",
+							"weight": 1
+						}
+					],
+					"pos": [
+						-1,
+						-1
+					]
+				},
+				{
+					"blueprint": "noisemaker",
+					"id": "kit_noisemaker_2",
+					"parts": [
+						{
+							"name": "Noisemaker",
+							"sprite": "noisemaker",
+							"type": "Render"
+						},
+						{
+							"text": "A tin of bolts. Where it lands, it clatters: things that hunt by sound go there.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": true,
+							"solid": false,
+							"throw_damage": 0,
+							"type": "Physics",
+							"weight": 1
+						}
+					],
+					"pos": [
+						-1,
+						-1
+					]
+				},
+				{
+					"blueprint": "aetherium",
+					"id": "aetherium_hero",
+					"parts": [
+						{
+							"name": "Aetherium",
+							"sprite": "aetherium",
+							"type": "Render"
+						},
+						{
+							"text": "Small green-gold crystals that came with the System. People trade with them now that banks and cards are dead.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 0,
+							"type": "Physics",
+							"weight": 1
+						},
+						{
+							"count": 12,
+							"type": "Stack"
+						},
+						{
+							"type": "Commerce",
+							"value": 1
+						}
+					],
+					"pos": [
+						-1,
+						-1
+					]
+				},
+				{
+					"blueprint": "currach",
+					"id": "currach",
+					"parts": [
+						{
+							"name": "Currach",
+							"sprite": "currach",
+							"type": "Render"
+						},
+						{
+							"text": "A tarred canvas rowing boat, the old Irish kind. Its outboard died with the System; the oars still work. Stand beside it to row across the Sound.",
+							"type": "Description"
+						},
+						{
+							"noisy_on_land": false,
+							"solid": false,
+							"throw_damage": 0,
+							"type": "Physics",
+							"weight": 40
+						},
+						{
+							"seats": 4,
+							"type": "Boat"
+						}
+					],
+					"pos": [
+						7,
+						19
+					]
+				}
+			],
+			"fallen": {},
+			"hero_id": "hero",
+			"id": "church_bay",
+			"lure": [
+				-1,
+				-1
+			],
+			"next_at": {
+				"cathal": 563000,
+				"hero": 563000,
+				"siobhan": 563000,
+				"system_ram": 563000
+			},
+			"now": 563000,
+			"rows": [
+				"................................",
+				"................................",
+				"%%..####..####..####............",
+				"%%..#..#..#..#..#..#............",
+				"%%..##.#..##.#..##.#......::....",
+				"%%.........................::...",
+				"%%..............................",
+				"%%..............................",
+				"%%..####..####..####............",
+				"%%..#..#..#..#..#..#............",
+				"%%..##.#..##.#..##.#............",
+				"%%..............................",
+				"%%..................::.....####.",
+				"%%.........................#..#.",
+				"%%..........===========....##.#.",
+				"%%..............................",
+				"%%..............................",
+				"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+				"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+				"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%"
+			]
+		},
+		"dead": {},
+		"frozen": {
+			"ballycastle_harbour": {
+				"left_at": 560000,
+				"zone": {
+					"arrival": {
+						"maren": 8,
+						"marina_hound": 7,
+						"terminal_hound": 6
+					},
+					"arrivals": 9,
+					"deeds": {
+						"encounter_id": "ballycastle_harbour",
+						"entries": [
+							{
+								"actor": "",
+								"credit": "none",
+								"encounter": "ballycastle_harbour",
+								"id": "ballycastle_harbour:0",
+								"intent": "accident",
+								"target": "brockley",
+								"target_kind": "",
+								"text": "The System speaks in every head at once. Across the Sound, a green-gold light rises over the west of Rathlin.",
+								"turn": 470,
+								"type": "the_light"
+							}
+						]
+					},
+					"entities": [
+						{
+							"blueprint": "rail_hound",
+							"id": "terminal_hound",
+							"parts": [
+								{
+									"name": "Rail hound",
+									"sprite": "rail_hound",
+									"type": "Render"
+								},
+								{
+									"text": "A lean hound the System grew out of a stray. Fast, and it goes for the legs.",
+									"type": "Description"
+								},
+								{
+									"noisy_on_land": false,
+									"solid": true,
+									"throw_damage": 0,
+									"type": "Physics",
+									"weight": 60
+								},
+								{
+									"body": {
+										"parts": [
+											{
+												"hp": 3,
+												"id": "head",
+												"max_hp": 3,
+												"vital": true,
+												"wounds": []
+											},
+											{
+												"hp": 4,
+												"id": "torso",
+												"max_hp": 4,
+												"vital": true,
+												"wounds": []
+											},
+											{
+												"hp": 3,
+												"id": "leg_fl",
+												"max_hp": 3,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 3,
+												"id": "leg_fr",
+												"max_hp": 3,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 3,
+												"id": "leg_bl",
+												"max_hp": 3,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 3,
+												"id": "leg_br",
+												"max_hp": 3,
+												"vital": false,
+												"wounds": []
+											}
+										]
+									},
+									"shape": "quadruped",
+									"sizes": {
+										"head": 3,
+										"limb": 3,
+										"torso": 4
+									},
+									"type": "Anatomy"
+								},
+								{
+									"move_speed": 100,
+									"quickness": 150,
+									"type": "Speed"
+								},
+								{
+									"items": [],
+									"type": "Inventory",
+									"wielded": ""
+								},
+								{
+									"damage": 1,
+									"max_pv": 3,
+									"name": "Bite",
+									"pv": 1,
+									"rider": "bleed",
+									"type": "MeleeWeapon"
+								},
+								{
+									"aim_parts": [
+										"leg_l",
+										"leg_r"
+									],
+									"attacks_made": 0,
+									"faction": "beasts",
+									"fears": [],
+									"feelings": {},
+									"goals": [],
+									"intent": {
+										"kind": "wait"
+									},
+									"level": 1,
+									"opinions": [],
+									"sight": 0,
+									"tags": [],
+									"temperament": "aggressive",
+									"type": "Brain"
+								}
+							],
+							"pos": [
+								20,
+								7
+							]
+						},
+						{
+							"blueprint": "rail_hound",
+							"id": "marina_hound",
+							"parts": [
+								{
+									"name": "Rail hound",
+									"sprite": "rail_hound",
+									"type": "Render"
+								},
+								{
+									"text": "A lean hound the System grew out of a stray. Fast, and it goes for the legs.",
+									"type": "Description"
+								},
+								{
+									"noisy_on_land": false,
+									"solid": true,
+									"throw_damage": 0,
+									"type": "Physics",
+									"weight": 60
+								},
+								{
+									"body": {
+										"parts": [
+											{
+												"hp": 3,
+												"id": "head",
+												"max_hp": 3,
+												"vital": true,
+												"wounds": []
+											},
+											{
+												"hp": 4,
+												"id": "torso",
+												"max_hp": 4,
+												"vital": true,
+												"wounds": []
+											},
+											{
+												"hp": 3,
+												"id": "leg_fl",
+												"max_hp": 3,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 3,
+												"id": "leg_fr",
+												"max_hp": 3,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 3,
+												"id": "leg_bl",
+												"max_hp": 3,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 3,
+												"id": "leg_br",
+												"max_hp": 3,
+												"vital": false,
+												"wounds": []
+											}
+										]
+									},
+									"shape": "quadruped",
+									"sizes": {
+										"head": 3,
+										"limb": 3,
+										"torso": 4
+									},
+									"type": "Anatomy"
+								},
+								{
+									"move_speed": 100,
+									"quickness": 150,
+									"type": "Speed"
+								},
+								{
+									"items": [],
+									"type": "Inventory",
+									"wielded": ""
+								},
+								{
+									"damage": 1,
+									"max_pv": 3,
+									"name": "Bite",
+									"pv": 1,
+									"rider": "bleed",
+									"type": "MeleeWeapon"
+								},
+								{
+									"aim_parts": [
+										"leg_l",
+										"leg_r"
+									],
+									"attacks_made": 0,
+									"faction": "beasts",
+									"fears": [],
+									"feelings": {},
+									"goals": [],
+									"intent": {
+										"kind": "wait"
+									},
+									"level": 1,
+									"opinions": [],
+									"sight": 0,
+									"tags": [],
+									"temperament": "aggressive",
+									"type": "Brain"
+								}
+							],
+							"pos": [
+								19,
+								9
+							]
+						},
+						{
+							"blueprint": "mainlander",
+							"id": "maren",
+							"parts": [
+								{
+									"name": "Maren",
+									"sprite": "mainlander",
+									"type": "Render"
+								},
+								{
+									"text": "Maren, a ferry mechanic, shut in the harbour ticket office when the rail hounds came.",
+									"type": "Description"
+								},
+								{
+									"noisy_on_land": false,
+									"solid": true,
+									"throw_damage": 0,
+									"type": "Physics",
+									"weight": 60
+								},
+								{
+									"body": {
+										"parts": [
+											{
+												"hp": 4,
+												"id": "head",
+												"max_hp": 4,
+												"vital": true,
+												"wounds": []
+											},
+											{
+												"hp": 8,
+												"id": "torso",
+												"max_hp": 8,
+												"vital": true,
+												"wounds": []
+											},
+											{
+												"hp": 4,
+												"id": "arm_l",
+												"max_hp": 4,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 4,
+												"id": "arm_r",
+												"max_hp": 4,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 4,
+												"id": "leg_l",
+												"max_hp": 4,
+												"vital": false,
+												"wounds": []
+											},
+											{
+												"hp": 4,
+												"id": "leg_r",
+												"max_hp": 4,
+												"vital": false,
+												"wounds": []
+											}
+										]
+									},
+									"shape": "humanoid",
+									"sizes": {
+										"head": 4,
+										"limb": 4,
+										"torso": 8
+									},
+									"type": "Anatomy"
+								},
+								{
+									"move_speed": 100,
+									"quickness": 100,
+									"type": "Speed"
+								},
+								{
+									"items": [],
+									"type": "Inventory",
+									"wielded": ""
+								},
+								{
+									"aim_parts": [],
+									"attacks_made": 0,
+									"faction": "mainlanders",
+									"fears": [],
+									"feelings": {},
+									"goals": [],
+									"intent": {
+										"kind": "wait"
+									},
+									"level": 1,
+									"opinions": [],
+									"sight": 0,
+									"tags": [
+										"flees"
+									],
+									"temperament": "neutral",
+									"type": "Brain"
+								},
+								{
+									"conversation": "maren",
+									"type": "Conversation"
+								}
+							],
+							"pos": [
+								6,
+								8
+							]
+						}
+					],
+					"fallen": {},
+					"hero_id": "",
+					"id": "ballycastle_harbour",
+					"lure": [
+						-1,
+						-1
+					],
+					"next_at": {
+						"maren": 470000,
+						"marina_hound": 470000,
+						"terminal_hound": 470000
+					},
+					"now": 470000,
+					"rows": [
+						"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+						"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+						"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+						"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+						"#.......====================....",
+						"#...............................",
+						"#...............................",
+						"#....######.....................",
+						"#....#....#.....................",
+						"#....#....#.....................",
+						"#....#....#.....................",
+						"#....###.##.....................",
+						"#...............................",
+						"#...........::..................",
+						"#...........::...........####...",
+						"#........................#..#...",
+						"#........................##.#...",
+						"#...............................",
+						"#...............................",
+						"################################"
+					]
+				}
+			}
+		}
+	}
+}

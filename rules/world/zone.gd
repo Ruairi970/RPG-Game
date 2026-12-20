@@ -20,6 +20,7 @@ var grid: TileGrid
 var entities: Dictionary = {}  # id -> Entity, insertion order
 var hero_id := ""
 var now := 0  # ticks
+var ticked_turn := -1  # the last turn turn_tick went out for (-1: not yet)
 var next_at: Dictionary = {}  # entity id -> ticks
 var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
@@ -707,6 +708,7 @@ func plan_all() -> void:
 ## Runs everyone due before the hero: each does its shown intent, then shows the next.
 func advance() -> void:
 	Trade.restock(self)
+	_turn_tick()
 	var guard := 0
 	while guard < 10000:
 		guard += 1
@@ -716,6 +718,7 @@ func advance() -> void:
 		if next_id == "":
 			return
 		now = maxi(now, int(next_at[next_id]))
+		_turn_tick()
 		_tick_effects(entities[next_id])
 		if not _alive(entities[next_id]):
 			continue
@@ -729,6 +732,27 @@ func advance() -> void:
 		next_at[next_id] = int(next_at[next_id]) + execute(e)
 		if _alive(e):
 			_plan(e)
+
+
+## When the clock passes into a new turn, one turn_tick {zone, turn, turns} goes to every
+## entity with a part that wants it (a hook for Q6's burning, drying and decay).
+func _turn_tick() -> void:
+	var t := turn()
+	if ticked_turn < 0 or t < ticked_turn:
+		ticked_turn = t
+		return
+	if t == ticked_turn:
+		return
+	var passed := t - ticked_turn
+	ticked_turn = t
+	for eid: String in entities.keys():
+		var e: Entity = entities.get(eid)
+		if e == null:
+			continue
+		for p in e.parts:
+			if p.wants(&"turn_tick"):
+				e.fire(GameEvent.new(&"turn_tick", {"zone": self, "turn": t, "turns": passed}))
+				break
 
 
 ## The hero's turn has come: every attack now on show may land when its turn comes.
@@ -1189,6 +1213,7 @@ func to_dict() -> Dictionary:
 		"arrival": arrival.duplicate(),
 		"arrivals": _arrivals,
 		"lure": [lure.x, lure.y],
+		"ticked_turn": ticked_turn,
 		"deeds": deeds.to_dict(),
 		"fallen": fallen.duplicate(true),
 	}
@@ -1209,6 +1234,7 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 	for key: String in d.get("arrival", {}):
 		z.arrival[key] = int(d["arrival"][key])
 	z._arrivals = int(d.get("arrivals", z.arrival.size()))
+	z.ticked_turn = int(d.get("ticked_turn", -1))
 	var l: Array = d.get("lure", [-1, -1])
 	z.lure = Vector2i(int(l[0]), int(l[1]))
 	z.deeds = DeedLog.from_dict(d.get("deeds", {}))

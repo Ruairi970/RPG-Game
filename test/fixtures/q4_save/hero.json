@@ -1,0 +1,133 @@
+{
+	"hero": {
+		"archetype_id": "breaker",
+		"attrs": {
+			"con": 6,
+			"dex": 5,
+			"eth": 4,
+			"reg": 4,
+			"str": 6
+		},
+		"awakening": "",
+		"bloodline_id": "coppervein",
+		"body": {
+			"parts": [
+				{
+					"hp": 4,
+					"id": "head",
+					"max_hp": 4,
+					"vital": true,
+					"wounds": []
+				},
+				{
+					"hp": 9,
+					"id": "torso",
+					"max_hp": 9,
+					"vital": true,
+					"wounds": []
+				},
+				{
+					"hp": 4,
+					"id": "arm_l",
+					"max_hp": 4,
+					"vital": false,
+					"wounds": []
+				},
+				{
+					"hp": 4,
+					"id": "arm_r",
+					"max_hp": 4,
+					"vital": false,
+					"wounds": []
+				},
+				{
+					"hp": 4,
+					"id": "leg_l",
+					"max_hp": 4,
+					"vital": false,
+					"wounds": []
+				},
+				{
+					"hp": 4,
+					"id": "leg_r",
+					"max_hp": 4,
+					"vital": false,
+					"wounds": []
+				}
+			]
+		},
+		"body_id": "ordinary",
+		"class_id": "",
+		"display_name": "Tess",
+		"draft": {},
+		"flags": {},
+		"form": "ordinary",
+		"id": "h",
+		"journal": {
+			"entries": [
+				{
+					"actor": "h",
+					"id": "path_1",
+					"key": "awakened|breaker",
+					"kind": "awakened",
+					"level": 1,
+					"phase": "awakened",
+					"site": "",
+					"source": "",
+					"target": "breaker",
+					"text": "The System woke you as a Breaker, from your life as a butcher.",
+					"turn": 0
+				}
+			]
+		},
+		"level": 1,
+		"line_points": 0,
+		"origin_id": "butcher",
+		"quests": {
+			"light_over_rathlin": {
+				"done": false,
+				"steps_done": [
+					"cross_the_sound"
+				]
+			}
+		},
+		"reputation": {},
+		"reputation_log": [],
+		"skill_uses": {
+			"melee": 3
+		},
+		"traits": [],
+		"unspent": 0,
+		"visited": [
+			"ballycastle_harbour",
+			"church_bay"
+		],
+		"xp": 50
+	},
+	"rng": {
+		"master_seed": 0,
+		"streams": {
+			"cosmetic": {
+				"seed": "771712838",
+				"state": "-2620990769977541920"
+			},
+			"encounter": {
+				"seed": "549998498",
+				"state": "2851011995229730572"
+			},
+			"loot": {
+				"seed": "2083344397",
+				"state": "-9085380659986768165"
+			},
+			"mutation": {
+				"seed": "938685152",
+				"state": "6358556157806078706"
+			},
+			"offer": {
+				"seed": "34112513",
+				"state": "2495187316962430143"
+			}
+		}
+	},
+	"version": 2
+}

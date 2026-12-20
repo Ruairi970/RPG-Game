@@ -219,7 +219,7 @@ func _arrival(side: String, to: Vector2i, next: String) -> Vector2i:
 func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99) -> void:
 	_remember_dead()
 	var party: Array = []
-	for fid in followers_near():
+	for fid in companions_for_crossing():
 		if party.size() < max_followers:
 			party.append(active.remove_entity(fid))
 	var moving := active.remove_entity(active.hero_id)
@@ -246,6 +246,12 @@ func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99) -> void:
 		Quests.advance(hero_data, Zones.INTRO_QUEST, str(Zones.INTRO_STEPS["enter:" + zone_id]))
 	z.plan_all()
 	z.advance()
+
+
+## Who crosses into the next zone with the hero. Today: followers near enough. Q6 adds
+## hostiles that chase you over an edge here.
+func companions_for_crossing() -> PackedStringArray:
+	return followers_near()
 
 
 ## Who follows the hero and is close enough (6 tiles) to come along, in arrival order.
