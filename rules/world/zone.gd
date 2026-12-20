@@ -632,6 +632,89 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 	inv.items = PackedStringArray()
 
 
+## Takes an entity out of the zone with everything it carries (its items first-in order),
+## for moving it to another zone. Returns [entity, carried items...]; empty if absent.
+func remove_entity(eid: String) -> Array[Entity]:
+	var out: Array[Entity] = []
+	var e: Entity = entities.get(eid)
+	if e == null:
+		return out
+	out.append(e)
+	var inv := e.get_part("Inventory") as Inventory
+	if inv != null:
+		for item_id in inv.items:
+			if entities.has(item_id):
+				out.append_array(remove_entity(item_id))
+	entities.erase(eid)
+	next_at.erase(eid)
+	arrival.erase(eid)
+	if eid == hero_id:
+		hero_id = ""
+	return out
+
+
+## Brings entities from another zone in: the first stands on the free tile nearest `at`,
+## the rest are what it carries. The first becomes the hero when `as_hero`. Acts at `now`.
+func bring_in(moving: Array[Entity], at: Vector2i, as_hero := false) -> bool:
+	if moving.is_empty():
+		return false
+	var e := moving[0]
+	e.pos = CARRIED
+	var spot := place_near(e, at)
+	if spot == NO_LURE:
+		return false
+	e.pos = spot
+	for m in moving:
+		entities[m.id] = m
+		arrival[m.id] = _arrivals
+		_arrivals += 1
+	if as_hero:
+		hero_id = e.id
+	if _is_actor(e):
+		next_at[e.id] = now
+	return true
+
+
+## The free walkable tile nearest `at` (by distance, then row, then column) that no solid
+## thing other than `e` holds, or (-1, -1) if there is none.
+func place_near(e: Entity, at: Vector2i) -> Vector2i:
+	var reach := maxi(grid.width, grid.height)
+	for r in reach + 1:
+		for y in range(at.y - r, at.y + r + 1):
+			for x in range(at.x - r, at.x + r + 1):
+				var p := Vector2i(x, y)
+				if TileGrid.distance(p, at) != r or not grid.in_bounds(p) or grid.blocks_move(p):
+					continue
+				var b := blocker(p)
+				if b == "" or b == e.id:
+					return p
+	return NO_LURE
+
+
+## A frozen zone wakes at `to_ticks`. Nothing fought while it slept: the living with a
+## schedule stand where it puts them now (the nearest free tile if theirs is taken),
+## everyone acts from now, old noises are forgotten, and intents are shown afresh.
+func catch_up(to_ticks: int) -> void:
+	now = maxi(now, to_ticks)
+	lure = NO_LURE
+	for eid in actors():
+		if eid == hero_id:
+			continue
+		next_at[eid] = now
+		var e: Entity = entities[eid]
+		var schedule := e.get_part("Schedule") as Schedule
+		if schedule == null:
+			continue
+		var entry := schedule.entry_at(minute_of_day())
+		if entry.is_empty() or e.pos == entry["at"]:
+			continue
+		var was := e.pos
+		e.pos = CARRIED
+		var spot := place_near(e, entry["at"])
+		e.pos = spot if spot != NO_LURE else was
+	plan_all()
+
+
 ## After loading: the Hero behind hero_id gets kill experience again, and the hero entity
 ## shares the Hero's own body, so wounds stay in one place.
 func attach_hero(hero_obj: Hero) -> void:

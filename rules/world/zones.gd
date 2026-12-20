@@ -7,8 +7,8 @@ const LAYOUTS := {
 	# Church Bay on Rathlin: cottages above the harbour wall, a slip running into the sea,
 	# sheep fields to the north-east. Cathal mends nets on the slip in the mornings.
 	"church_bay": [
-		"%%..............................",
-		"%%..............................",
+		"................................",
+		"................................",
 		"%%..####..####..####........r...",
 		"%%..#..#..#..#..#..#............",
 		"%%..##.#..##.#..##.#......::....",
@@ -27,6 +27,31 @@ const LAYOUTS := {
 		"%%%%%%.1%%%%%%%%%%%%%%%%%%%%%%%%",
 		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
 		"%%%%%%..%%%%%%%%%%%%%%%%%%%%%%%%",
+	],
+	# Brockley, in the west of the island: the old stone-axe working site on the uplands,
+	# where the System's energy pools. A ring of old field walls stands round the heart,
+	# and its newly woken warden stands beside it. Scree and cliffs fall away to the west.
+	"brockley": [
+		"##########::....................",
+		"########::......................",
+		"######::........................",
+		"#####::.....::..................",
+		"####::.....::::.................",
+		"####:.......::.......=.=........",
+		"###::.............==.....==.....",
+		"###:.............=.....w...=....",
+		"##::.............=....Y....=....",
+		"##:..............=.........=....",
+		"##::..............==.....==.....",
+		"###:.................=.=........",
+		"###::...........................",
+		"####:...x.......................",
+		"####::..........................",
+		"#####::.........................",
+		"######::::......................",
+		"########::::....................",
+		"##########::::::................",
+		"############::::::::::::::::....",
 	],
 	# A flooded tram platform on the mainland: two fast hounds that go for the legs.
 	"platform": [
@@ -57,6 +82,11 @@ const MARKERS := {
 }
 ## Spots that schedules use; they are floor.
 const PLACES := {"1": "the slip", "2": "the harbour wall", "3": "the green above the harbour"}
+## Which zone lies past each open edge. Walking off an edge with no neighbour is blocked.
+const EDGES := {
+	"church_bay": {"west": "brockley"},
+	"brockley": {"east": "church_bay"},
+}
 ## Entity ids for named people, by zone and marker.
 const NAMED := {"church_bay": {"i": "cathal"}}
 ## What the hero carries in: two rocks and a noisemaker.
@@ -67,6 +97,7 @@ static func ids() -> PackedStringArray:
 	return PackedStringArray(LAYOUTS.keys())
 
 
+## A zone with the hero standing on its H marker (or the nearest free tile), carrying the kit.
 static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 480) -> Zone:
 	var z := Zone.new()
 	z.id = zone_id
@@ -76,11 +107,31 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 	z.deeds = DeedLog.new(zone_id)
 	var h := Zone.hero_entity(hero, db)
 	z.hero_data = hero
-	z.add(h, z.grid.markers["H"][0], true)
+	var start: Vector2i = z.grid.markers["H"][0] if z.grid.markers.has("H") else Vector2i(z.grid.width / 2, z.grid.height / 2)
+	h.pos = Vector2i(-1, -1)
+	z.add(h, z.place_near(h, start), true)
 	var i := 0
 	for item_id: String in KIT:
 		z.give(h, db.blueprints.spawn(item_id, "kit_%s_%d" % [item_id, i]))
 		i += 1
+	_populate(z, zone_id, db)
+	hero.visit(zone_id, db)
+	return z
+
+
+## A zone as it is before the hero first walks in: its people and things, no hero.
+static func build_zone(zone_id: String, db: ContentDB, start_minute := 480) -> Zone:
+	var z := Zone.new()
+	z.id = zone_id
+	z.db = db
+	z.grid = TileGrid.from_layout(PackedStringArray(LAYOUTS[zone_id]))
+	z.now = start_minute * Zone.TICKS_PER_TURN
+	z.deeds = DeedLog.new(zone_id)
+	_populate(z, zone_id, db)
+	return z
+
+
+static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 	for mark: String in z.grid.markers:
 		if mark == "H" or not MARKERS.has(mark):
 			continue
@@ -94,8 +145,6 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 	if zone_id == "church_bay":
 		_people_of_church_bay(z)
 	z.plan_all()
-	hero.visit(zone_id, db)
-	return z
 
 
 ## Cathal lives at the doorway of the west cottage: the slip at 06:00, the harbour wall at
