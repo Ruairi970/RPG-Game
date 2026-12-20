@@ -114,3 +114,4 @@ func test_death_drops_what_was_carried() -> void:
 	z.hurt(ram, "head", 99, z.hero())
 	assert_object(z.entities["ram_rock"].pos).is_equal(ram.pos)
 	assert_int((ram.get_part("Inventory") as Inventory).items.size()).is_equal(0)
+

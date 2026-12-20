@@ -451,13 +451,19 @@ func _execute(e: Entity) -> int:
 	return delay(e, ACTION_COST)
 
 
-## Shows this creature's next action: strike the nearest hostile beside it, else go to it.
+## Shows this creature's next action, in this order: go to a noise (sound hunters); run
+## from a feared faction; strike the nearest hostile beside it, or go to it; run from a
+## threat ("flees"); follow the schedule; wait.
 func _plan(e: Entity) -> void:
 	var brain := e.get_part("Brain") as Brain
 	if brain == null:
 		return
 	if brain.has_tag("hunts_sound") and lure != NO_LURE:
 		brain.intent = {"kind": "move", "target": "", "goal": lure, "lured": true, "step": _next_step(e, lure)}
+		return
+	var feared := _nearest_threat(e, brain.fears) if not brain.fears.is_empty() else null
+	if feared != null:
+		brain.intent = {"kind": "flee", "from": feared.id, "step": _flee_step(e, feared)}
 		return
 	var target := _nearest_hostile(e)
 	if target == null:
@@ -531,16 +537,18 @@ func _nearest_hostile(e: Entity) -> Entity:
 	return _nearest(e, false)
 
 
-## The nearest actor in sight that would attack e.
-func _nearest_threat(e: Entity) -> Entity:
-	return _nearest(e, true)
+## The nearest actor in sight that would attack e (only of these factions, if given).
+func _nearest_threat(e: Entity, factions: PackedStringArray = []) -> Entity:
+	return _nearest(e, true, factions)
 
 
-func _nearest(e: Entity, threats: bool) -> Entity:
+func _nearest(e: Entity, threats: bool, factions: PackedStringArray = []) -> Entity:
 	var best: Entity = null
 	for eid in actors():
 		var other: Entity = entities[eid]
 		if other == e or TileGrid.distance(e.pos, other.pos) > SIGHT_RADIUS or not grid.can_see(e.pos, other.pos):
+			continue
+		if not factions.is_empty() and not factions.has(Factions.faction_of(self, other)):
 			continue
 		if not (Factions.hostile(self, other, e) if threats else Factions.hostile(self, e, other)):
 			continue

@@ -7,6 +7,7 @@ var faction := ""
 var temperament := "neutral"  # "aggressive", "neutral" or "docile"
 var tags: PackedStringArray = []
 var aim_parts: PackedStringArray = []
+var fears: PackedStringArray = []  # factions it always runs from, even when it hates them
 var feelings: Dictionary = {}  # entity id -> -100..100, overrides the faction relation
 var intent: Dictionary = {}
 var attacks_made := 0

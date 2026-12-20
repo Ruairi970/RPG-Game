@@ -119,3 +119,13 @@ func test_the_same_actions_replay_identically() -> void:
 	assert_str(JSON.stringify(a.to_dict())).is_equal(JSON.stringify(b.to_dict()))
 	var back := Zone.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())), db)
 	assert_str(JSON.stringify(back.to_dict())).is_equal(JSON.stringify(a.to_dict()))
+
+
+func test_cathal_keeps_fleeing_after_the_ram_hits_him() -> void:
+	var z := Zones.build("church_bay", _hero(), db, 12 * 60)
+	var cathal: Entity = z.entities["cathal"]
+	var ram: Entity = z.entities["system_ram"]
+	ram.pos = cathal.pos + Vector2i(1, 0)
+	z.hurt(cathal, "arm_l", 1, ram)
+	z.plan_all()
+	assert_str(str(z.intent_of("cathal")["kind"])).is_equal("flee")
