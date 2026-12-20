@@ -94,7 +94,9 @@ func test_given_spear_is_wielded_if_better() -> void:
 	z.give(z.hero(), other)
 	_ok(z, {"type": "wield", "item": "spear_2"})
 	assert_str(str(Combat.weapon(z.hero(), z)["name"])).is_equal("Spear")
-	assert_str(Combat.explain(z, z.hero(), maren, "torso")).starts_with("Spear: PV 3")
+	# Maren isn't hunting you, so a blow at her would be an unaware crit (Q5): +1 PV, and a
+	# spear pierces for +1 more.
+	assert_str(Combat.explain(z, z.hero(), maren, "torso")).starts_with("Spear: PV 5")
 	assert_str(str(z.act({"type": "wield", "item": "kit_none"})["reason"])).is_equal("not_carried")
 
 

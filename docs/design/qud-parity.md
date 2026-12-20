@@ -28,7 +28,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | To-hit roll against DV | Different on purpose | No dice (pillar 3, Ruairi). Dodging is done by moving out of a shown attack. |
 | Penetration against AV | In (Q3) | A deterministic count of penetrations. |
 | Shown enemy intent | Different on purpose | An addition (pillar 3). |
-| Critical hits, weapon-class riders (bleed, daze, cleave) | Not yet | Q5, with crits triggered by fixed conditions instead of rolls. |
+| Critical hits, weapon-class riders (bleed, daze, cleave) | In (Q5) | A crit happens when the target is unaware of you (not hunting you) or flanked, and adds +1 PV. Riders: blade bleeds (3 turns), axe cleaves armour (-1 AV), cudgel dazes (the next action takes twice as long, never a lost turn), spear and long blade pierce (+1 PV more). Hover shows the crit before you strike. [diff] Qud crits on a natural 20. Prone and stuck crits wait for Q6 statuses. |
 | Missile weapons (bows, slings) with an exact path | Partly | Throwing works, and beasts can make ranged attacks; there are no bows or slings to fire yet. |
 | Throw anything | In (Q3) | |
 | Single HP pool | Different on purpose | Wounds per body part with a critical condition (Ruairi). |

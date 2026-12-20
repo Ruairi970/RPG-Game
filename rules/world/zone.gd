@@ -283,6 +283,7 @@ func act(action: Dictionary) -> Dictionary:
 	var powers := h.get_part("SystemPowers") as SystemPowers
 	if powers != null and str(action["type"]) != "hold":
 		powers.hold = 0
+	cost = _dazed_cost(h, cost)
 	next_at[hero_id] = int(next_at[hero_id]) + cost
 	_replan_harmless()
 	advance()
@@ -554,6 +555,9 @@ func advance() -> void:
 		if next_id == "":
 			return
 		now = maxi(now, int(next_at[next_id]))
+		_tick_effects(entities[next_id])
+		if not _alive(entities[next_id]):
+			continue
 		if next_id == hero_id:
 			var powers := hero().get_part("SystemPowers") as SystemPowers
 			if powers != null:
@@ -561,7 +565,7 @@ func advance() -> void:
 			_show_attacks()
 			return
 		var e: Entity = entities[next_id]
-		next_at[next_id] = int(next_at[next_id]) + _execute(e)
+		next_at[next_id] = int(next_at[next_id]) + execute(e)
 		if _alive(e):
 			_plan(e)
 
@@ -577,7 +581,35 @@ func _show_attacks() -> void:
 ## Does the creature's shown intent. Returns the ticks it took. An attack planned since the
 ## hero last acted has not been seen yet, so it does not land: the creature closes in or
 ## squares up instead, and the attack lands next time.
-func _execute(e: Entity) -> int:
+func execute(e: Entity) -> int:
+	var cost := _act_out(e)
+	return _dazed_cost(e, cost)
+
+
+## A dazed creature's action takes twice as long; then the daze is gone. Never a lost turn.
+func _dazed_cost(e: Entity, cost: int) -> int:
+	var fx := e.get_part("Effects") as Effects
+	if fx != null and fx.has("dazed"):
+		fx.remove("dazed")
+		return cost * 2
+	return cost
+
+
+## Effects tick once at the start of each of the creature's turns: bleeding hurts its part.
+func _tick_effects(e: Entity) -> void:
+	var fx := e.get_part("Effects") as Effects
+	if fx == null or fx.ticked_at == int(next_at[e.id]):
+		return
+	fx.ticked_at = int(next_at[e.id])
+	for effect: Dictionary in fx.list.duplicate():
+		if str(effect["kind"]) != "bleeding" or not _alive(e):
+			continue
+		effect["turns"] = int(effect["turns"]) - 1
+		hurt(e, str(effect["part"]), 1, entities.get(str(effect.get("by", ""))))
+	fx.list = fx.list.filter(func(effect: Dictionary) -> bool: return str(effect["kind"]) != "bleeding" or int(effect["turns"]) > 0)
+
+
+func _act_out(e: Entity) -> int:
 	var brain := e.get_part("Brain") as Brain
 	var it: Dictionary = brain.intent if brain != null else {}
 	if it.has("ready") and not bool(it["ready"]):

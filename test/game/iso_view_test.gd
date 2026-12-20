@@ -68,8 +68,10 @@ func test_hover_explains_armour_and_hits() -> void:
 	var text: String = view._hover_text()
 	assert_str(text).contains("AV")
 	assert_str(text).contains("hit")
+	# The ram is grazing, not hunting you: your blow would be an unaware crit (Q5).
+	assert_str(text).contains("Crit: they are unaware of you")
 	view.aim_part = "head"
-	assert_str(view._hover_text()).contains("turned aside")
+	assert_str(view._hover_text()).contains("against head AV")
 
 
 func test_hover_names_an_islanders_activity() -> void:

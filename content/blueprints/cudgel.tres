@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cudgel"
+inherits = "base_item"
+abstract = false
+display_name = "Cudgel"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Cudgel"}}, {"type": "Description", "params": {"text": "A length of oak pipe. A crit leaves them dazed: their next action takes twice as long."}}, {"type": "Physics", "params": {"weight": 2, "throw_damage": 1}}, {"type": "MeleeWeapon", "params": {"name": "Cudgel", "damage": 2, "pv": 2, "max_pv": 3, "weapon_class": "cudgel"}}, {"type": "Commerce", "params": {"value": 4}}])

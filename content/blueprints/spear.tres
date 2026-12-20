@@ -8,4 +8,4 @@ id = "spear"
 inherits = "base_item"
 abstract = false
 display_name = "Spear"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Spear"}}, {"type": "Description", "params": {"text": "A leaf of car-spring steel lashed to an ash pole. Wield it to strike harder through armour than fists can."}}, {"type": "Physics", "params": {"weight": 3, "throw_damage": 2}}, {"type": "MeleeWeapon", "params": {"name": "Spear", "damage": 3, "pv": 3, "max_pv": 4}}, {"type": "Commerce", "params": {"value": 6}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Spear"}}, {"type": "Description", "params": {"text": "A leaf of car-spring steel lashed to an ash pole. Wield it to strike harder through armour than fists can."}}, {"type": "Physics", "params": {"weight": 3, "throw_damage": 2}}, {"type": "MeleeWeapon", "params": {"name": "Spear", "damage": 3, "pv": 3, "max_pv": 4, "weapon_class": "spear"}}, {"type": "Commerce", "params": {"value": 6}}])

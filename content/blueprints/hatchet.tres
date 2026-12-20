@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hatchet"
+inherits = "base_item"
+abstract = false
+display_name = "Hatchet"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Hatchet"}}, {"type": "Description", "params": {"text": "A splitting hatchet. A crit bites into armour and can take a limb that is already ruined."}}, {"type": "Physics", "params": {"weight": 2, "throw_damage": 1}}, {"type": "MeleeWeapon", "params": {"name": "Hatchet", "damage": 3, "pv": 2, "max_pv": 4, "weapon_class": "axe"}}, {"type": "Commerce", "params": {"value": 4}}])

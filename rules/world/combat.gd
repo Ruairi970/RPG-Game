@@ -20,8 +20,40 @@ static func weapon(attacker: Entity, zone: Zone = null) -> Dictionary:
 		if held != null:
 			w = held
 	if w == null:
-		return FISTS.duplicate()
-	return {"name": w.name if w.name != "" else "Fists", "damage": w.damage, "pv": w.pv, "max_pv": w.max_pv}
+		var fists := FISTS.duplicate()
+		fists["class"] = ""
+		fists["rider"] = ""
+		return fists
+	var rider := w.rider if w.rider != "" else str(CLASS_RIDERS.get(w.weapon_class, ""))
+	return {"name": w.name if w.name != "" else "Fists", "damage": w.damage, "pv": w.pv, "max_pv": w.max_pv, "class": w.weapon_class, "rider": rider}
+
+
+## What a crit does with each weapon class (Caves of Qud's class riders).
+const CLASS_RIDERS := {"blade": "bleed", "axe": "cleave", "cudgel": "daze", "long_blade": "pierce", "spear": "pierce"}
+const RIDER_WORDS := {"bleed": "bleeds", "cleave": "cleaves armour", "daze": "dazes", "pierce": "+1 PV more"}
+const BLEED_TURNS := 3
+
+
+## Why a blow from attacker at victim is a crit, or "". [diff] Caves of Qud crits on a natural
+## 20; ours come from conditions you can see: the victim is unaware of the attacker (it is
+## not hunting them), or flanked (someone hostile to it stands on its far side).
+static func crit_reason(zone: Zone, attacker: Entity, victim: Entity) -> String:
+	if zone == null or attacker == null or victim == null or victim.id == zone.hero_id:
+		return ""
+	var brain := victim.get_part("Brain") as Brain
+	if brain != null:
+		var aware := false
+		for g: Dictionary in brain.goals:
+			if ["kill", "hunt"].has(str(g["kind"])) and str(g.get("target", "")) == attacker.id:
+				aware = true
+		if not aware:
+			return "unaware"
+	var far: Vector2i = victim.pos * 2 - attacker.pos
+	for eid in zone.at(far):
+		var other: Entity = zone.entities[eid]
+		if other != attacker and other != victim and other.has_part("Anatomy") and zone.is_alive(other) and Factions.hostile(zone, other, victim):
+			return "flanked"
+	return ""
 
 
 ## The part a blow aimed at `part` actually lands on.
@@ -30,9 +62,14 @@ static func landing_part(victim: Entity, part: String) -> String:
 	return part if body.has_part(part) else body.default_target()
 
 
-static func armor_value(victim: Entity, part: String) -> int:
+## Armour on a part, less any cleaving. `zone` is where worn armour will be looked up (Q6).
+static func armor_value(victim: Entity, part: String, _zone: Zone = null) -> int:
 	var armor := victim.get_part("Armor") as Armor
-	return armor.av_for(part) if armor != null else 0
+	var av := armor.av_for(part) if armor != null else 0
+	var fx := victim.get_part("Effects") as Effects
+	if fx != null:
+		av -= fx.count("cleaved", part)
+	return maxi(0, av)
 
 
 ## What a blow would do, without doing it: {part, pv, av, pens, damage}.
@@ -40,17 +77,38 @@ static func preview(attacker: Entity, victim: Entity, part: String, bonus: int =
 	var w := weapon(attacker, zone)
 	var hit := landing_part(victim, part)
 	var pv := mini(int(w["pv"]), int(w["max_pv"]))
-	var av := armor_value(victim, hit)
+	var crit := crit_reason(zone, attacker, victim)
+	if crit != "":
+		pv += 1
+		if str(w["rider"]) == "pierce":
+			pv += 1
+	var av := armor_value(victim, hit, zone)
 	var pens := penetrations(pv, av)
 	var damage := pens * int(w["damage"]) + (bonus if pens > 0 else 0)
-	return {"part": hit, "pv": pv, "av": av, "pens": pens, "damage": damage}
+	return {"part": hit, "pv": pv, "av": av, "pens": pens, "damage": damage, "crit": crit, "rider": str(w["rider"]) if crit != "" else ""}
 
 
 ## Strikes and applies the damage through the zone. Returns {part, pens, damage}.
 static func strike(zone: Zone, attacker: Entity, victim: Entity, part: String, bonus: int) -> Dictionary:
 	var p := preview(attacker, victim, part, bonus, zone)
 	zone.hurt(victim, str(p["part"]), int(p["damage"]), attacker)
-	return {"part": p["part"], "pens": p["pens"], "damage": p["damage"]}
+	if str(p["crit"]) != "" and int(p["pens"]) > 0:
+		_ride(zone, attacker, victim, str(p["part"]), str(p["rider"]))
+		zone.deeds.record("crit", zone.turn(), {"actor": attacker.id, "target": victim.id, "why": p["crit"], "rider": p["rider"], "part": p["part"], "credit": DeedLog.CREDIT_PLAYER if attacker.id == zone.hero_id else DeedLog.CREDIT_NONE})
+	return {"part": p["part"], "pens": p["pens"], "damage": p["damage"], "crit": p["crit"]}
+
+
+## A crit's class rider lands on the victim.
+static func _ride(zone: Zone, attacker: Entity, victim: Entity, part: String, rider: String) -> void:
+	if not zone.is_alive(victim):
+		return
+	match rider:
+		"bleed":
+			Effects.of(victim).add({"kind": "bleeding", "part": part, "turns": BLEED_TURNS, "by": attacker.id})
+		"cleave":
+			Effects.of(victim).add({"kind": "cleaved", "part": part})
+		"daze":
+			Effects.of(victim).add({"kind": "dazed"})
 
 
 ## Plain words for a blow, e.g. "Fists: PV 1 against head AV 2: turned aside".
@@ -60,4 +118,8 @@ static func explain(zone: Zone, attacker: Entity, victim: Entity, part: String) 
 	var result := "turned aside"
 	if int(p["pens"]) > 0:
 		result = "%d %s of %d damage" % [int(p["pens"]), "hit" if int(p["pens"]) == 1 else "hits", int(w["damage"])]
-	return "%s: PV %d against %s AV %d: %s" % [w["name"], int(p["pv"]), str(p["part"]).replace("_", " "), int(p["av"]), result]
+	var line := "%s: PV %d against %s AV %d: %s" % [w["name"], int(p["pv"]), str(p["part"]).replace("_", " "), int(p["av"]), result]
+	if str(p["crit"]) != "":
+		var ride := str(RIDER_WORDS.get(str(p["rider"]), ""))
+		line += ". Crit: %s (+1 PV%s)" % [("they are unaware of you" if str(p["crit"]) == "unaware" else "flanked"), ", " + ride if ride != "" else ""]
+	return line
