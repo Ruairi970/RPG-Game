@@ -42,3 +42,6 @@
 | 2026-12-20 | The isometric fight is the main scene; the old side-view graybox stays at scenes/main.tscn | The pivot's build is what Ruairi should open first | project.godot |
 | 2026-12-20 | Walls nearest the camera are cut low (cutaway) so no tile is hidden | Readability pillar; standard isometric practice | docs/evidence/q2/platform_start.png |
 | 2026-12-20 | Vendor 16 gamedev-claude-plugins (MIT, pinned fa5e042) into .claude/agents and .claude/commands with plugin-prefixed names; a planning loop runs every milestone | Ruairi asked to use the plugins for a more sophisticated, well-planned workflow; threads load repo .claude/ but not marketplaces | docs/design/plugins.md |
+| 2026-12-20 | Q3: the island is a grid zone like any other; the world is Qud-style linked zones with a world map, made more approachable | Ruairi 02:27 | docs/superpowers/specs/2026-12-20-island-hub-design.md |
+| 2026-12-20 | Q3 base building follows Loop Hero's camp and city builders: placed buildings with footprints, tiers that unlock, survivor workers, the glow limits placement | Ruairi 02:27; no percentage bonuses per CLAUDE.md | same spec, 5.4-5.5 |
+| 2026-12-20 | No raids and no tides in Q3 (raids a possible future goal) | Ruairi 02:27 (raids); tides added little without raids (my call) | same spec, section 2 |

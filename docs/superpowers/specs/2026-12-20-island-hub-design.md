@@ -1,19 +1,26 @@
-# Q3 design: the island hub
+# Q3 design: the island hub (revision 2)
 
-Status: draft for Ruairi's approval (2026-12-20). Nothing in this document is built yet.
-Companion: the specialist passes behind it (loop check, level brief, pacing, survivor and incursion
-specs, pre-mortem, scope check) are in docs/plans/q3-island-hub-passes.md.
+Status: revision 2, for Ruairi's approval (2026-12-20). Nothing in this document is built yet.
+Revision 1 proposed tides, raids and a small set of buildings. Ruairi then decided (02:27):
+- "The island as a grid map just like anywhere else in the world, again take inspiration from caves of
+  Qud for world design, but improve the visual direction and approachability."
+- "As for the base building, take inspiration from the hub world of loop hero and from city
+  builder/management games."
+- "Regular raids are not necessary at the moment, but may be a goal in the future."
+The specialist passes behind revision 1 are in docs/plans/q3-island-hub-passes.md; section 10 below
+says what changed in them.
 
 ## 1. Intent
 
-Ruairi wants the start to feel like Elijah's in Path of Dragons: you find a place of power, claim it and
-grow it into a hub that others come to. The hub is an island close to the mainland (Ruairi,
-2026-12-20). Q3 turns the two Q2 fights into a game you can come back to: days pass, you cross to
-the mainland, resolve a site, come home and decide what to build and whom to shelter, and the island
-has to be defended.
+The start should feel like Elijah's in Path of Dragons: you find a place of power, claim it and grow it
+into a hub that others come to. The hub is an island close to the mainland. The island is not a
+separate menu: it is one more place in a world built the way Caves of Qud builds its world, out of
+grid maps you walk between, but easier to read and better looking. Building the hub takes its
+structure from Loop Hero's camp (what you bring back builds things that unlock new things out in the
+world) and from city builders (placing buildings on a map, people who work them, limited good ground).
 
-Why it matters for the pillars: pillar 4 (the hub is a decision) lives or dies here, and pillar 2 (real
-stakes) gets its long-term pressure from the people on the island and the incursions.
+Pillar 4 (the hub is a decision) is the point of this milestone. Pillar 5 (deep but readable) decides
+how the world and the building screen look and explain themselves.
 
 Milestone gate (docs/design/milestones.md): two different hub layouts change the next outing, and
 nothing pays twice on reload.
@@ -21,262 +28,237 @@ nothing pays twice on reload.
 ## 2. Goals, non-goals, anti-goals
 
 Goals
-- A short opening: the System arrives while you are on the mainland, you see the island's light, cross
-  at low tide and claim its heart in a fight on the island grid.
-- The island is a hand-built isometric tile map, drawn and played with the same grid rules as the sites.
-- Buildings sit on island tiles. Each one answers one mainland problem and says so before you build it.
-- A day clock with a tide calendar. One outing takes one day.
-- Survivors: specific people rescued at sites, each with one need and one gift.
-- Incursions announced days ahead, fought on the island grid where your buildings are the terrain.
-- The place of power limits cultivation ranks; building on it raises the limit.
+- One world made of hand-built zones. A zone is one isometric grid map with the Q1 rules. You walk off
+  a zone's edge into the next one. A world map shows the zones you know and lets you travel between
+  zones you have visited.
+- The island is a zone like any other. You claim its heart in a fight there, then build on that same
+  ground.
+- Base building: buildings with footprints placed on island tiles, built from resources you carry home.
+  Each building unlocks something new for outings. Survivors live in it and work its buildings.
+- The place of power has a glow around the heart. Some buildings only work inside the glow, and the
+  glow limits cultivation ranks.
 - 100 XP the first time each site is resolved, never again, including after a reload.
 
 Non-goals for Q3 (deferred, not rejected)
-- Weather, hunger and thirst, temperature (Ruairi: not now).
-- Survivors who fight or come on outings (one main character; party rosters are a non-goal).
-- Equipment by body part, crafting recipes, mutations on the grid (Q4).
-- Core rank, specialisation, evolution (Q5).
-- Heir and succession screens (data fields only, per CLAUDE.md).
-- A walkable mainland overworld; procedural maps; real art and sound (Q6).
+- Raids and island defence (Ruairi: maybe a future goal). The data leaves room for them, nothing more.
+- Tides. Revision 1 added them; Ruairi did not ask for them, and without raids or a day pressure they
+  add little. The causeway is always open. Possible later, with weather.
+- Hunger, thirst and temperature (Ruairi: not now).
+- Survivors who fight or come along (one main character).
+- Procedural zones (hand-built for now, a CLAUDE.md non-goal). Qud's structure, not its generation.
+- Equipment by body part, crafting depth, mutations on the grid (Q4); Core rank, specialisation,
+  evolution (Q5); heir screens (data fields only); real art and sound (Q6).
 
 Anti-goals (would count as failure even if it works)
-- A hub that is a menu of upgrades with bigger numbers. Every building must enable or change a
-  decision on the next outing or the next defence.
-- Incursions that feel like a tax: random, unannounced, or able to destroy progress for good.
-- A day clock that punishes slow players. Waiting is allowed; the clock creates choices, not a timer.
-- Anything a newcomer has to look up. Every tile, building, survivor and calendar entry explains itself
-  on hover.
+- Buildings that only make numbers bigger. Each one must unlock or change a choice on the next outing.
+- A world you need a wiki for. Every zone, tile, building, resource and survivor explains itself on
+  hover, and the world map says what you know about each place.
+- Busywork. No upkeep chores, no daily tax, no timer. Time passes when you sleep.
+- Losing progress for good. Death drops the pack where you fell; the island and its people stay.
 
 ## 3. Constraints
 - Godot 4.7.1, typed GDScript; rules stay scene-free under rules/; presentation reads results only.
-- Deterministic: the tide calendar and incursion schedule come from fixed tables, not dice. Any random
-  pick uses its own seeded stream.
-- Saves are versioned JSON split into hero, lineage, settlement, expedition, settings. Never overwrite a
-  good save with a failed write. Old saves must still load (no break in save compatibility).
+- Deterministic: no hit rolls; anything random uses its own seeded stream.
+- Saves are versioned JSON with sections (hero, lineage, settlement, expedition, settings). Never
+  overwrite a good save with a failed write. Old saves must still load.
 - The old side-view build (rules/combat, rules/expedition, rules/settlement, game/) stays runnable and is
-  not extended. The island hub is new code under rules/hub/ and game/iso/.
-- Levels come only from resolved sites (CLAUDE.md growth layers). Defending the island records deeds
-  and pays salvage, not XP.
+  not extended. New code goes in rules/world/, rules/hub/ and game/iso/.
+- Levels come only from resolved sites (CLAUDE.md growth layers).
+- CLAUDE.md non-goal: no percentage-bonus progression. Buildings unlock things; they do not add percent.
 
 ## 4. Approaches
 
-### How the island is made (the main choice)
+### How the world is put together (settled by Ruairi: a grid map like anywhere else, Qud-style)
 | Approach | What it means | Trade-off |
 | --- | --- | --- |
-| **A. The island is a grid map (recommended)** | One hand-built isometric map. You place buildings on tiles; incursions are fought on that map with the Q1 rules. | Most work, but layout really matters: where the shelter and barricades stand changes who gets hurt and which way enemies walk. Reuses TileGrid, TacticsFight and the iso view. |
-| B. The island is a build menu | Four or so slots, like the retired tram depot; incursions are separate fight maps. | Cheapest, but layout never matters, so pillar 4 shrinks to "which upgrade", which is what Ruairi disliked about per-run offers. |
-| C. Grid map, but incursions resolved by numbers | Buildings on a map, defence settled by a strength comparison. | Cheaper fights, but home defence stops being a puzzle (pillar 3) and the map becomes decoration. |
+| **A. Linked zones and a world map (chosen)** | Each place is a zone; zone edges lead to neighbours; a world map for travel between visited zones, as Qud does with its zones and world map. | Most like Qud and what Ruairi asked for. Needs zone transitions, a world map screen and per-zone saved state. |
+| B. One large continuous map | The island and the coast as one big grid. | Simple to save, but the iso view and its cutaway struggle with size, and every new place grows one map. |
+| C. Sites picked from a list | Zones only exist as separate fights. | Cheapest, but the island stops being "a grid map like anywhere else". |
 
-Recommendation: A. It is the only one where "two different hub layouts change the next outing" is true
-by construction rather than by bolted-on bonuses.
-
-### How the crossing works
+### How base building works (settled by Ruairi: Loop Hero's camp plus city builders)
 | Approach | What it means | Trade-off |
 | --- | --- | --- |
-| **a. Tide calendar (recommended)** | Each day is low tide (walk the causeway, carry a full pack) or high tide (only by boat, which needs the dock and carries less). The next 7 days are always shown. | A real choice every morning with no extra fight; early high-tide days become natural home days. |
-| b. A short grid fight on every crossing | The causeway is a small map each time. | Repetitive within a few days; punishes going out. |
-| c. No crossing rule | The island is only scenery. | Drops the tides and what-you-carry that Ruairi asked to matter (docs/design/hub.md). |
+| **A. Placed buildings, unlocks, workers (recommended)** | Free placement with footprints on island tiles; each building and each tier unlocks something for outings (Loop Hero); survivors live in beds and work buildings; the glow limits where some buildings go (city builder). | Uses both references. Placement matters through the glow, footprints and neighbours. |
+| B. Loop Hero only | Buildings in fixed camp slots, unlocks only. | Simpler, but placement does nothing, which loses the city-builder half. |
+| C. City builder only | Production chains and worker counts, no unlocks. | Placement matters, but buildings turn into number-raisers, which the pillars forbid. |
 
-Recommendation: a. A rare crossing event (a fog day, a stranded traveller) can be added later without
-changing the rule.
+Recommendation: A for both. The rest of this document describes A and A.
 
-## 5. The design (approach A with crossing a)
+## 5. The design
 
-### 5.1 A day
-1. Morning on the island: build, repair or move a building (salvage costs only, no action limit); spend
-   practice marks on cultivation; check the calendar.
-2. Choose one: **go out** (cross by the tide's route to one mainland site, play it, return at dusk) or
-   **stay** (rest heals wounds; if an incursion lands today you fight it on the island).
-3. Dusk: survivors' gifts take effect, incursions that landed while you were away resolve, the next
-   day's warnings appear, the game saves.
+### 5.1 The world (Qud structure, more approachable)
+- The world map is a grid of regions, as in Qud. Each region holds one or more zones. Q3 builds a small
+  piece of coast: the island, the causeway, the harbour, the tram platform and the station bell garden.
+  Five zones in four regions.
+- A zone is a hand-built isometric grid map, about 24 by 16 tiles, with the Q1 rules. Each zone edge is
+  either blocked (cliff, deep sea) or leads to the neighbouring zone. Walking onto an open edge tile
+  takes you there, as in Qud, and enemies do not follow in Q3. You cannot open the world map while an
+  enemy can see you (as in Qud), but you can always walk off an open edge.
+- World map travel: from a zone edge or the island's jetty, open the world map and pick a visited zone;
+  you arrive at its matching edge. Travel takes time (counts toward the next sleep) but is never random:
+  no getting lost in Q3.
+- Zones keep their state: dead enemies stay dead, caches stay emptied, doors stay opened.
+- What makes it more approachable than Qud:
+  - Each zone has one landmark you can see from its neighbours (the island's light, the harbour crane,
+    the station clock), so you know where things are without a map key.
+  - The world map is a drawn map with named places and icons, not glyphs. Hovering a place lists what
+    you know there: threats seen, caches left, survivors met, whether it is resolved.
+  - Every zone edge shows where it leads before you step on it.
+  - The first hour has a single obvious route (platform to causeway to island), with the rest of the
+    coast visible but optional.
+- Visual direction: the Q2 HD-2D setup (art-direction.md), with a cold coastal palette outside the glow
+  and warm light inside it, so home reads as home from across the water.
 
-The "what's next" panel is always on screen at the hub: day number, the 7-day tide strip, incursion
-warnings with day, landing beach and who is coming, the sites you know, and progress toward the level 5
-class gate. Hovering any entry explains it.
+### 5.2 The opening
+- Zone 1, the tram platform: the existing fight, rebuilt as a zone. You can escape by the exit to the
+  coast road while the hounds live. Downing them later resolves the platform.
+- From the coast you see the island's light. The causeway zone has a few weak threats and a cache: it
+  teaches walking between zones and picking up resources.
+- The island zone: a Heart Warden (slow, heavy, hunts sound) stands at the heart, a well in a ruined
+  priory yard. Beat it, or lure it away with noise and stand on the heart for one turn, to claim it.
+  The claim counts as a resolved site: 100 XP, one practice mark. The heart's glow appears (radius 3)
+  and the build screen opens.
 
-### 5.2 The island map
-Hand-built, about 18 by 12 tiles. Deep sea around it (a new tile: cannot be walked, does not block
-sight). A causeway runs south to the mainland and is only walkable at low tide. Three landing beaches
-(north beach, east rocks, causeway foot) are where incursions come ashore. The heart of the island is
-one tile: the place of power, a well in a ruined priory yard (placeholder; Ruairi may have a real
-tidal island in mind, see section 8). Starting terrain: priory walls, rubble, a low wall or two,
-rock pools (shallow water). Sketch, not final:
+### 5.3 Resources and carrying
+- Three resources for Q3, found in caches, on enemies and as salvage from objects in zones:
+  scrap (metal and parts), timber (wood, pallets, furniture), cloth (sails, seats, clothes). A fourth,
+  shards (System crystals from System-touched enemies), is spent only on the heart.
+- The pack has 6 slots: each holds a stack of up to 5 of one resource, or one item kind. A full pack means choosing
+  what to leave, so a long trip and a short trip differ.
+- At home you empty the pack into the stockpile. If the hero dies, the pack stays where they fell, as
+  a cache that the next survivor can recover.
 
-```
-%%%%%%%%%%%%%%%%%%
-%%%%..N.##....%%%%
-%%%......#.....%%%
-%%.....:....*..E%%
-%%..##.......:..%%
-%%...#....=.....%%
-%%%.............%%
-%%%%.....:...%%%%%
-%%%%%%..==..%%%%%%
-%%%%%%%.C..%%%%%%%
-%%%%%%%%..%%%%%%%%   causeway to the mainland
-```
-`%` deep sea, `*` the heart, N/E/C landing beaches.
+### 5.4 Buildings (Loop Hero unlocks on a city-builder map)
+- Placing: open build mode on the island; buildings have footprints (1x1, 2x1 or 2x2); valid tiles light
+  up; hovering shows exactly what the building would unlock and any placement rule it meets or misses,
+  before you pay. Buildings block walking. Moving a building is free; removing returns half the cost.
+- Tiers: each building has up to 2 tiers in Q3; each tier unlocks a new thing, never a bigger number.
+- Free order: there is no tech tree to follow; any building can be built once its needs are met (a
+  Loop Hero lesson: exploring the order is part of the fun).
+- Placement rules that make layout matter (city-builder half):
+  - The glow: shrine buildings must stand inside the heart's glow, and the glow is small. Good ground
+    is limited, so every placement inside it is a choice.
+  - Neighbours: some unlocks need two buildings side by side (example: a workbench next to the forge can
+    make crowbars).
+  - Beds: a survivor works only a building within 6 steps of their bed.
 
-### 5.3 Claiming the heart (the opening)
-- Day 0, mainland: the existing platform fight is the first fight (teaches moving, intents, striking).
-- From the platform you see the island's light. Crossing at low tide teaches the tide strip.
-- On the island, a Heart Warden (a slow guardian that hunts sound, like the bronze warden) stands at
-  the heart. Beating it, or luring it off the heart tile and standing on it for one turn, claims the
-  island. Claiming counts as the first resolved site: 100 XP, one practice mark, hub density 1.
-- From then on the island is home: the map you fought on is the map you build on.
+Q3 set:
+| Building | Footprint | Cost | Tier 1 unlocks | Tier 2 unlocks |
+| --- | --- | --- | --- | --- |
+| Shelter | 2x1 | 3 timber, 1 cloth | 2 beds, so survivors can stay | 2 more beds; survivors drawn by the light can arrive |
+| Stockpile | 2x2 | 4 timber | Lifts the cap of 10 per resource (without it, extra is left at the jetty and lost on sleep) | A saved pack plan, filled for you before you leave |
+| Workbench | 1x1 | 2 scrap, 2 timber | Make rocks and noisemakers | Bandages (with Dev working it) |
+| Forge | 2x1 | 4 scrap, 2 timber | Crowbars: open barred doors and caches in zones; with a workbench next to it, caltrops (thrown, the tile costs 3 to enter) | Grip tape: a crippled arm can still Hold |
+| Lookout | 1x1 | 3 timber | The world map shows enemies in zones next to visited ones | Shows caches too |
+| Jetty | 1x1, on the shore | 4 timber, 2 scrap | Needs Maren: boat travel from the island to the harbour on the world map | Boat to the tram platform |
+| Heart shrine | 1x1, on the heart | 3 shards | Glow radius 4 and cultivation rank 2 | Glow radius 5 (rank 3 waits for Q5) |
+| Infirmary | 2x1, inside the glow | 2 cloth, 2 timber | Sleeping heals 1 more on each part; with Dev, removes a wound | Treats crippled limbs overnight |
 
-### 5.4 Buildings (Q3 set)
-Each building takes one tile (the shelter takes two in a row), costs salvage, and has a short plain
-description of the mainland problem it answers, shown at the tile before you build.
+### 5.5 Survivors (management half)
+- Two are written for Q3 and rescued at sites; a third arrives on her own once the shelter reaches
+  tier 2 (others come to the hub, as in Path of Dragons).
+- Each survivor has a bed, one need and one skill. Assign them to a building within 6 steps of their
+  bed. A building that needs a worker does nothing without one. Each sleep, every worked building does
+  its job once (makes one item, heals, keeps a boat ready).
+- A survivor whose need goes unmet for 3 sleeps leaves for the mainland. You can find them again where
+  they were rescued. They never fight, never come along, and cannot die in Q3.
 
-| Building | Cost | What it changes | Answers |
+| Survivor | Found at | Need | Skill |
 | --- | --- | --- | --- |
-| Shelter | 3 | Two beds. A survivor without a bed camps in the open and is exposed in incursions. | People need somewhere safe to stay |
-| Workbench | 3 | Each morning turn 1 salvage into a rock, a noisemaker or a bandage for the pack. | Running out of tools on the mainland |
-| Dock | 4 | Lets you cross at high tide by boat (pack limited to 4 slots). Needs Maren (below). | Losing high-tide days |
-| Barricade | 1 | A low wall tile: blocks walking, not sight. | Enemies walking straight to the shelter |
-| Watch fire | 2 | Incursion warnings come one day earlier and show the exact landing tiles. | Being surprised |
-| Meditation stone | 5, on the heart only | Hub density 2: cultivation ranks up to 2. | Hitting the rank limit |
+| Maren, a ferry mechanic | Harbour ticket office (escort out) | A bed | Works the jetty or the forge |
+| Dev, a pharmacy student | Bell garden (escort out) | A bed not next to the forge (noise) | Works the infirmary or the workbench |
+| Ilse, a carpenter | Arrives after the shelter reaches tier 2 | A bed inside the glow | Works the workbench; tier 2 of every building except the shelter needs her |
 
-Moving a building is free once a day; reclaiming returns half its cost. A damaged building stops
-working until repaired (half its cost). Nothing is lost for good.
+### 5.6 Time
+- There is no day timer. Time moves when you act on a grid (as in Q1) and when you travel on the world
+  map. A day ends when you sleep in a bed on the island.
+- Sleeping heals 2 on every body part, clears Death's Door, and uncripples a part once it is back above
+  half. Buildings do their jobs, survivor needs are checked, and the game saves.
+- Nothing heals while you are away from the island, and you may set out wounded.
 
-### 5.5 Cultivation and the place of power
-- Practice marks: one per resolved site (docs/design/progression.md).
-- Body, Mind and Soul ranks cost 1, 2 and 3 marks and are bought only at the hub.
-- The highest rank you can buy equals hub density: 1 after the claim, 2 with the meditation stone.
-  Density 3 waits for Q5 with Core.
-- Effects are the existing ones in Attributes.derive (Body multiplies S, D and C; Mind raises energy
-  gathered; Soul raises energy processed and max cast).
+### 5.7 Cultivation and the place of power
+- Practice marks: one per resolved site (docs/design/progression.md). Body, Mind and Soul ranks cost 1,
+  2 and 3 marks and can be bought only at the heart.
+- The highest rank equals the heart's tier: rank 1 after the claim, rank 2 with the shrine.
+- Effects are the existing ones in Attributes.derive.
 
-### 5.6 The pack and the crossing
-- The pack has slots: 6 by causeway, 4 by boat. Rocks, noisemakers and bandages each take a slot.
-- Salvage brought home: all of it by causeway, at most 4 by boat.
-- Low and high tide follow a fixed repeating pattern shown 7 days ahead (start: L L H L H H L).
-- Without a dock, a high-tide day is a home day.
+### 5.8 Sites in Q3 and XP
+| Site (zone) | Objective that resolves it | Notes |
+| --- | --- | --- |
+| Island heart | Claim the heart | 100 XP on day 1 |
+| Tram platform | Down both hounds | Escape is allowed on the first visit |
+| Bell garden | Escort Dev to the zone edge | The warden is optional |
+| Harbour | Escort Maren to the zone edge | New zone |
+| Causeway | No objective | A connecting zone; pays no XP |
 
-### 5.7 Survivors (Q3: two people)
-Each is rescued at a site (a "reach and escort out" objective on that site), then lives on the island.
-They never fight or come on outings.
+Four resolvable sites give 400 XP, exactly level 5, so the class gate is reachable in Q3. If an escorted
+survivor is hit to 0, they cannot go on: you must leave, and they wait to be tried again. Returning to a
+resolved zone is allowed. Its enemies stay gone and nothing pays again.
 
-| Survivor | Found at | Needs | Gift |
-| --- | --- | --- | --- |
-| Maren, a ferry mechanic | Harbour (new site) | A bed | The dock can be built; once a day she repairs one damaged building for free |
-| Dev, a pharmacy student | Bell garden | A bed not next to a barricade (noise keeps them up) | The workbench can make bandages; rest days heal one extra point on every part |
+### 5.9 Death
+The hero's pack drops where they fell. The island, buildings, stockpile, survivors and resolved sites
+stay. A new survivor with Q2's default build wakes on the island at level 1; their level, class,
+attributes, ranks, marks and journal are their own. Lineage fields are reserved; no heir screen yet.
 
-A survivor without a met need for 3 dusks leaves for the mainland and can be invited back from the
-site where they were found. In an incursion, survivors are on the map: in a bed they are safe unless
-their building is damaged; camping in the open they can be targeted. A hurt survivor's gift stops for
-2 days. Survivors never die in Q3 (my call; dying survivors is a bigger tone decision for Ruairi).
+### 5.10 Saves
+- One file for the island game, separate from the old build's slot, version 3; the old build keeps
+  version 2 and is untouched. An old version 2 save is not imported.
+- Sections: hero (with cultivation ranks and unspent marks), lineage (reserved), settlement (island:
+  buildings with position, tier and worker; stockpile; survivors; heart tier), world (current zone and
+  position, visited zones, each zone's changed state, resolved sites, dropped packs), settings.
+- A site's resolution and its reward are written in one save; resolved site ids are checked before any
+  reward, so a reload never pays twice. Writes go to a temporary file and are renamed.
 
-### 5.8 Incursions
-- Each comes from a source: the hound den (tied to the platform site) and the sea (no site; grows
-  slowly). Clearing a source's site ends its incursions, so outings are also defence.
-- Each warning shows the day, the beach, and exactly who is coming, 3 days ahead (4 with a watch fire).
-- If you stay, you fight on the island grid. Enemies show intents as at sites. New enemy behaviour:
-  "raids": walks to the nearest working building or camping survivor and strikes it. Buildings have
-  hit points; at 0 they are damaged.
-- If you are away, it resolves by a fixed rule: each raider damages the nearest working building from
-  its beach, in order. No randomness, and the result is shown when you return.
-- Winning a defence pays salvage and records deeds (`island_defended`, `survivor_protected`) in the
-  journal; it gives no XP.
-
-### 5.9 Sites for Q3
-- The platform (exists; hound den source; the opening fight).
-- The bell garden (exists; Dev is found here).
-- The harbour (new): a ferry terminal with Maren trapped in the ticket office.
-- The island claim fight (new; on the island map).
-Each pays 100 XP and one practice mark the first time it is resolved. Resolving means meeting the site's
-objective (all enemies down, or the survivor escorted out) and leaving by the exit. Leaving early is
-allowed; the site stays unresolved and can be tried again.
-
-### 5.10 Death
-If the hero dies, the island, its buildings, its survivors and every resolved site stay. A new survivor
-is created and arrives on the island at level 1. Lineage fields are reserved in the save for the later
-heir screens; Q3 adds no heir UI.
-
-### 5.11 Saves
-- Save version 3. The settlement file gains an `island` section (map id, buildings with tile, health and
-  state, density, survivors, day, calendar position, incursion schedule, resolved sites). The hero file
-  gains cultivation ranks and unspent marks. Version 2 saves load with a fresh island and no ranks.
-- A site's resolution and its reward are written in one save after the site ends; resolved site ids are
-  checked before any reward, so a reload cannot pay twice.
-- Write to a temporary file and rename, as today, so a failed write never replaces a good save.
-
-### 5.12 Screens
-- Hub screen: the island in the Q2 isometric view, the what's-next panel, a build mode (valid tiles
-  light up; hover shows the building's effect at that tile before you pay), survivors standing at their
-  beds or camp.
-- Departure: choose a site from the list of known sites, see the tide route, fill the pack, go.
-- The site fight: the Q2 screen, with an exit tile and the result screen.
-- The incursion fight: the island map with the Q2 fight controls.
-
-### 5.13 Details settled after the builder check (my calls)
-An independent reviewer read this design as a builder would and asked eight questions. The answers:
-
-1. **Day 0 and XP.** On day 0 the platform is an escape: reach the exit to the shore while the hounds
-   live. The platform stays unresolved; resolving it later means downing the hounds, which clears the
-   hound den. Day 0 pays 100 XP for the claim only. The four Q3 sites pay 400 XP in all, which is
-   exactly level 5, so the class gate is reachable inside Q3.
-2. **Salvage and items.** Sites have cache tiles; stepping on one takes its salvage or items. This is
-   not the Artificer's in-fight scrap, which stays a fight-only resource. A won defence pays 2 salvage
-   per raider downed. The island has a stockpile; the pack is filled from it each outing and anything
-   unused goes back to it. Rocks, noisemakers and bandages are found in caches and made at the
-   workbench. Start: 2 rocks, 1 noisemaker, 0 salvage; the claim pays 4 salvage; the three mainland
-   sites hold about 13 in caches. Both gate-test layouts must be affordable by day 6.
-3. **Returning to sites, and rescues.** You can go back to a resolved site: its enemies stay gone,
-   its caches stay empty, and nothing pays again. Each site has one objective: the platform, all hounds
-   down; the bell garden, Dev escorted to the exit (the warden is optional); the harbour, Maren escorted
-   out. An escorted survivor can be hit. At 0 they cannot go on: the attempt fails, you must leave,
-   and they wait at the site for another try. Site state is one record per site (resolved, caches
-   taken); each survivor's state is stored on the survivor.
-4. **Saves.** One JSON file with sections, as today. The island game has its own save file, separate
-   from the old build's slot, with its own version number (3); the old build keeps version 2 and is
-   untouched. An old version 2 save is not imported: the island game starts fresh. The `island`
-   section is new code in rules/hub/, not part of the retired Settlement.
-5. **How a defence ends.** You win when every raider is down. You may withdraw: the raiders still on
-   the map then resolve by the away rule. If the hero dies in a defence, 5.10 applies in full. Salvage
-   is paid for each raider downed either way. `island_defended` is recorded only on a win, and
-   `survivor_protected` only if no survivor was hurt.
-6. **Buildings in a fight.** Every building blocks walking; none blocks sight except the shelter. No
-   one stands on a building; raiders strike it from an adjacent tile. A damaged building still blocks
-   (it is a ruin until repaired). In TacticsFight buildings are props with hit points.
-7. **Creator and death.** Q3 has no creator screen; the replacement survivor uses the same default
-   build as Q2's starting hero. The island keeps the stockpile, buildings, survivors and resolved
-   sites. The dead hero takes with them their pack contents, level, class, attributes, cultivation
-   ranks, unspent marks and journal.
-8. **Healing.** A rest day heals 2 points on every body part (3 with Dev), clears Death's Door, and
-   uncripples a part once it is back above half. Nothing heals on outing days, and you may go out
-   wounded. This is a hub rule; the old build's `Hero.rest()` stays as it is.
+### 5.11 Screens
+- Zone screen: the Q2 isometric view for every zone, with zone-edge markers, the pack, and hover help.
+- Build mode (on the island only): a footprint ghost that snaps to tiles, green or red with the reason,
+  the unlock preview, and the cost from the stockpile.
+- People panel: each survivor's bed, need, skill and job; drag to assign.
+- World map: drawn coast, named places, icons, what you know on hover, travel by click.
 
 ## 6. How the gate is tested
-- Rules tests (headless): two scripted hub layouts (dock plus shelter, against workbench plus barricades)
-  give a different next outing (route allowed on a high-tide day, pack contents) and a different
-  incursion result on the same schedule.
-- Reload test: resolve a site, save, reload, finish again: XP and marks are paid once.
-- Determinism: the same seed and the same choices give the same 10 days, byte for byte in the save.
-- Away resolution: a fixed schedule damages the expected buildings in the expected order.
-- Hover coverage: every island tile, building, survivor and calendar entry has hover text (as Q2).
-- Screenshots of the hub screen and a defence into docs/evidence/q3, labelled as automated captures.
-- Ruairi plays a week of days and says whether the choices feel like decisions. Agents cannot judge that.
+- Rules tests (headless): two scripted island layouts (jetty and infirmary, against forge next to
+  workbench and lookout) give a different next outing: route (boat or causeway), pack contents, world
+  map knowledge, and the hero's healed state.
+- Placement tests: shrine only inside the glow; neighbour unlocks only when touching; a survivor only
+  works within 6 steps of their bed.
+- Reload test: resolve a site, save, reload, resolve again: XP and marks are paid once.
+- Zone tests: walking onto an open edge moves you to the right tile of the neighbour; you cannot leave
+  with an enemy in sight; zone state survives leaving and returning, and a save and load.
+- Determinism: the same seed and the same choices give the same save, byte for byte.
+- Hover coverage: every zone tile, edge, building, survivor and world map place has hover text.
+- Screenshots of a zone, the build mode and the world map into docs/evidence/q3, labelled as automated
+  captures.
+- Ruairi plays from the platform to the first building and says whether it reads and feels right.
+  Agents cannot judge that.
 
 ## 7. Left to the builder
-Exact island layout and tile ids; HP values of buildings; the sea source's growth; harbour layout;
-the Heart Warden's numbers; wording of hover text; where the panel sits on screen; file and class names
-under rules/hub/ and game/iso/.
+Exact zone layouts, tile ids and edge pairings; enemy numbers in the new zones; cache contents; hover
+wording; screen layout; class and file names under rules/world/, rules/hub/ and game/iso/; the drawn
+look of the world map (placeholder art is fine).
 
 ## 8. Open questions for Ruairi
-1. Approve approach A (the island as a grid you build on and defend) and the tide calendar, or prefer
-   one of the cheaper options.
-2. Is there a real tidal island you have in mind (Lindisfarne and St Michael's Mount have tidal
-   causeways), or should it stay an invented one on a recognisable coast?
-3. Can survivors die in incursions later on, or only be hurt? Q3 keeps them alive.
+1. Approve this revision (linked zones with a world map; placed buildings with unlocks and survivor
+   workers; no raids or tides for now).
+2. Is there a real tidal island you have in mind (Lindisfarne and St Michael's Mount have causeways), or
+   an invented one on a recognisable coast?
+3. Can survivors ever die later, or only leave? Q3 keeps them alive.
 
 ## 9. Calls I made (check these)
-- One outing per day; building is limited by salvage only.
-- Defence pays salvage and deeds, never XP.
-- Survivors cannot die in Q3.
-- Death keeps the island and sends a fresh level 1 survivor; no heir UI yet.
-- Everything in 5.13 (day 0 escape, caches, escorts, save file, defence ending, buildings block
-  walking, no creator screen, rest heals 2 a part).
-- Starting numbers in 5.4, 5.6 and 5.13 are first guesses for playtesting, not balance.
+- Tides dropped from Q3 along with raids.
+- Time passes only by acting and travelling; a day ends when you sleep on the island.
+- Three resources plus shards; pack slots; the pack drops on death and can be recovered.
+- Free build order with tiers that unlock, never percentages.
+- Survivors cannot die in Q3; a third arrives without a rescue once there are spare beds.
+- Starting numbers (costs, glow radius, 6-step work range, healing) are first guesses for play.
+
+## 10. What changed in the planning passes
+- Loop check: the goal is now "what can I unlock next" plus sites to resolve, shown on the island and
+  the world map; raids are gone as a goal, so the loop's pressure is wounds, the pack, and survivors'
+  needs. Rewards stay tied to deeds.
+- Pacing: without raids, the curve is set by sites; home visits are the low beats.
+- Pre-mortem: "raids feel like a tax" is gone. New top risks: zone transitions and per-zone saves grow
+  bigger than planned; and placement may still not matter enough without raids. Prevention: the glow,
+  neighbour and bed-range rules each get a test where the other layout fails.
+- Scope check: REDUCE. Cut order if Q3 runs long: tier 2 of every building, then the lookout, then
+  Ilse, then boat travel.

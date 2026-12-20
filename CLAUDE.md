@@ -5,7 +5,7 @@ An original turn-based survival RPG in isometric 2.5D. One customisable survivor
 after the System integrated everyone and broke the world. Like Elijah's start in Path of Dragons, the
 survivor finds a place of power on an island close to the mainland, claims it and grows it into a hub
 that others come to; the hub boosts
-cultivation and has to be defended. From the hub they explore hand-built Earth sites on a tile grid,
+cultivation and is built up like a Loop Hero camp on a city-builder map. From the hub they explore hand-built Earth sites on a tile grid,
 fight turn by turn with positions, line of sight, terrain and body parts, salvage and craft, and come
 home. The hero can die; the bloodline and the hub carry on. Big powers arrive only at milestone levels
 and trace to recorded deeds. The hero is no chosen saviour: everyone got the same System and the same
@@ -22,6 +22,9 @@ Creative director: Ruairi. Their latest message overrides anything here.
 - Ruairi's progression brief (summarises Path of Dragons through Book 5), Path of Dragons, Primal
   Hunter, Chrysalis: levels from what you do, classes earned by deeds, cultivation, a hub/grove that
   grows, big upgrades only at milestone levels.
+- Loop Hero's camp and city builders (Ruairi 2026-12-20): base building from what you bring home,
+  buildings that unlock new things, placement and people who work the buildings. Qud's world structure
+  (zones you walk between, a world map), made more approachable.
 - Darkest Dungeon (earlier reference, now minor): provisions, stacked inventory, light and dread.
 
 ## Pillars (ranked; cut from the bottom)
@@ -48,7 +51,8 @@ own layers. An upgrade that fits none of these is cut.
 ## Non-goals (until Ruairi says otherwise)
 Deckbuilding, party rosters (one main character, Ruairi 2026-12-19), node-map ladders, procedural level
 layouts (hand-built sites for now), side or top-down views (isometric 2.5D, Ruairi 2026-12-20),
-real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20), multiplayer,
+real-time combat, dice-roll hits, hunger/thirst/temperature upkeep (not now; a possible later addition, Ruairi 2026-12-20),
+regular raids on the hub (a possible future goal, Ruairi 2026-12-20), multiplayer,
 monetisation, percentage-bonus progression. Heir/succession UI is postponed: reserve data fields only.
 
 ## Where things are

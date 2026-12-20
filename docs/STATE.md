@@ -1,6 +1,6 @@
 # STATE
 
-**Milestone:** Q2 isometric graybox, built; waiting for Ruairi to play it. (Q1 grid rules core done.) Pivot (2026-12-20): isometric 2.5D with an HD-2D
+**Milestone:** Q3 island hub, design revision 2 waiting for Ruairi's approval (docs/superpowers/specs/2026-12-20-island-hub-design.md). Q2 built; Ruairi has not played it yet. (Q1 grid rules core done.) Pivot (2026-12-20): isometric 2.5D with an HD-2D
 feel, Caves of Qud and Cataclysm gameplay, growth from Ruairi's progression brief, an Earth hub.
 **Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 129 tests, 0 failures.
 
@@ -39,4 +39,4 @@ feel, Caves of Qud and Cataclysm gameplay, growth from Ruairi's progression brie
 ## Next action
 Ruairi plays the platform and bell garden fights (open the project in Godot 4.7.1, press F5;
 `--site=bell_garden --origin=electrician --archetype=wildcaller` as run arguments for the other).
-Then Q3 (the island hub) once Ruairi approves.
+Q3: once Ruairi approves the revised design, write the plan (superpowers:writing-plans) in docs/plans/, then build test-first.
