@@ -15,6 +15,7 @@ const ACTIONS: PackedStringArray = [
 ]
 const FOLLOW_FEELING := 50
 const GIVE_NODE := "__give"
+const TRADE_NODE := "__trade"
 
 
 ## Who can talk: people (factions you have standing with) and anyone with a conversation.
@@ -80,6 +81,20 @@ static func view(w: World) -> Dictionary:
 		choices.append({"id": "base_back", "text": "Back.", "enabled": true, "why": ""})
 		out["choices"] = choices
 		return out
+	if node_id == TRADE_NODE:
+		var purse := Trade.aetherium(z, z.hero())
+		out["text"] = "%s shows you what they have. You have %d aetherium." % [z.name_of(npc.id), purse]
+		for item_id in Trade.goods(z, npc):
+			var price := Trade.buy_price(z, npc, z.entities[item_id])
+			var affordable := purse >= int(price["price"])
+			choices.append({"id": "buy:" + item_id, "text": "Buy %s for %d aetherium. (%s)" % [z.name_of(item_id), int(price["price"]), price["why"]], "enabled": affordable, "why": "" if affordable else "You have %d aetherium." % purse})
+		for item_id in Trade.sellables(z, z.hero()):
+			var offer := Trade.sell_price(z, npc, z.entities[item_id])
+			var can_pay := Trade.aetherium(z, npc) >= int(offer["price"])
+			choices.append({"id": "sell:" + item_id, "text": "Sell %s for %d aetherium. (%s)" % [z.name_of(item_id), int(offer["price"]), offer["why"]], "enabled": can_pay, "why": "" if can_pay else "%s can't pay that much." % z.name_of(npc.id)})
+		choices.append({"id": "base_back", "text": "Back.", "enabled": true, "why": ""})
+		out["choices"] = choices
+		return out
 	var def := _def(w, npc)
 	var node: Dictionary = def.nodes.get(node_id, {}) if def != null else {}
 	out["text"] = str(node.get("text", "%s looks at you, waiting." % z.name_of(npc.id) if node_id == "start" else ""))
@@ -102,6 +117,8 @@ static func _base_choices(w: World, npc: Entity) -> Array:
 	var z := w.active
 	var out: Array = []
 	var brain := npc.get_part("Brain") as Brain
+	if not Trade.goods(z, npc).is_empty():
+		out.append({"id": "base_trade", "text": "Let's trade.", "enabled": true, "why": ""})
 	out.append({"id": "base_give", "text": "Give something.", "enabled": true, "why": ""})
 	if brain != null and brain.leader() == z.hero_id:
 		if str(brain.top_goal().get("kind", "")) == "stay":
@@ -129,6 +146,8 @@ static func _do(w: World, npc: Entity, choice_id: String) -> String:
 			return "start"
 		"base_give":
 			return GIVE_NODE
+		"base_trade":
+			return TRADE_NODE
 		"base_follow":
 			brain.push_goal({"kind": "follow", "leader": z.hero_id})
 			z.deeds.record("recruited", z.turn(), {"actor": z.hero_id, "target": npc.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
@@ -146,6 +165,12 @@ static func _do(w: World, npc: Entity, choice_id: String) -> String:
 			brain.clear_goals()
 			z.plan_all()
 			return "start"
+	if choice_id.begins_with("buy:"):
+		Trade.buy(w, npc.id, choice_id.trim_prefix("buy:"))
+		return TRADE_NODE
+	if choice_id.begins_with("sell:"):
+		Trade.sell(w, npc.id, choice_id.trim_prefix("sell:"))
+		return TRADE_NODE
 	if choice_id.begins_with("give:"):
 		give(w, npc, choice_id.trim_prefix("give:"))
 		return "start"

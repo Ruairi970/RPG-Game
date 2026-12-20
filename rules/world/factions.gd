@@ -96,3 +96,12 @@ static func _would_attack(zone: Zone, a: Entity, b: Entity) -> bool:
 		"neutral":
 			return f <= -50
 	return false
+
+
+## One word for how a feels about b: hostile, friendly (50 or more) or wary.
+static func attitude(zone: Zone, a: Entity, b: Entity) -> String:
+	if hostile(zone, a, b):
+		return "hostile"
+	if feeling(zone, a, b) >= 50:
+		return "friendly"
+	return "wary"

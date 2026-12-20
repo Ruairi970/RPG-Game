@@ -11,7 +11,7 @@ static func _builtin() -> Dictionary:
 		"MeleeWeapon": MeleeWeapon, "Armor": Armor, "Inventory": Inventory, "Anatomy": Anatomy,
 		"Brain": Brain, "CriticalCondition": CriticalCondition, "SystemPowers": SystemPowers,
 		"Schedule": Schedule, "Boat": Boat,
-		"Conversation": Conversation, "Secret": Secret,
+		"Conversation": Conversation, "Secret": Secret, "Stack": Stack, "Commerce": Commerce,
 	}
 
 

@@ -26,8 +26,8 @@ func test_every_refusal_has_plain_words() -> void:
 	var view := _view()
 	var regex := RegEx.create_from_string('(?:_fail\\(|return |veto\\()"([a-z_]+)"')
 	var world_regex := RegEx.create_from_string('(?:_refuse\\(|"reason": )"([a-z_]+)"')
-	for path in ["res://rules/world/zone.gd", "res://rules/world/world.gd", "res://rules/world/talk.gd", "res://rules/world/parts/system_powers.gd", "res://rules/world/parts/anatomy.gd"]:
-		var plain: bool = path.ends_with("world.gd") or path.ends_with("talk.gd")
+	for path in ["res://rules/world/zone.gd", "res://rules/world/world.gd", "res://rules/world/talk.gd", "res://rules/world/trade.gd", "res://rules/world/parts/system_powers.gd", "res://rules/world/parts/anatomy.gd"]:
+		var plain: bool = path.ends_with("world.gd") or path.ends_with("talk.gd") or path.ends_with("trade.gd")
 		for m in (world_regex if plain else regex).search_all(FileAccess.get_file_as_string(path)):
 			var reason := m.get_string(1)
 			assert_bool(view.REASONS.has(reason)).override_failure_message("%s in %s" % [reason, path]).is_true()

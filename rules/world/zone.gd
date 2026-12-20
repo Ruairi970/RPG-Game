@@ -70,11 +70,22 @@ func hero() -> Entity:
 	return entities.get(hero_id)
 
 
-## Puts an item in a holder's Inventory. The item joins the zone if it is new.
+## Puts an item in a holder's Inventory. The item joins the zone if it is new. A stack
+## (aetherium) merges into one the holder already has, and the given one is gone.
 func give(holder: Entity, item: Entity) -> bool:
 	var inv := holder.get_part("Inventory") as Inventory
 	if inv == null or inv.items.has(item.id):
 		return false
+	var stack := item.get_part("Stack") as Stack
+	if stack != null:
+		for other_id in inv.items:
+			var other: Entity = entities.get(other_id)
+			if other != null and other.blueprint == item.blueprint and other.has_part("Stack"):
+				(other.get_part("Stack") as Stack).count += stack.count
+				if entities.has(item.id) and entities[item.id] == item:
+					entities.erase(item.id)
+					arrival.erase(item.id)
+				return true
 	if not entities.has(item.id):
 		entities[item.id] = item
 		arrival[item.id] = _arrivals

@@ -57,6 +57,9 @@ const REASONS := {
 	"hostile": "they won't talk to you while they want to fight you",
 	"not_talking": "you aren't talking to anyone",
 	"not_a_choice": "you can't say that now",
+	"not_for_sale": "they aren't selling that",
+	"not_enough_aetherium": "you don't have enough aetherium",
+	"they_cannot_afford_it": "they can't pay that much",
 }
 const FACTION_NAMES := {"islanders": "Islander", "beasts": "Beast", "player": "You"}
 const LIGHT_SPRITES := {"foghorn": Color("ffb35c")}
