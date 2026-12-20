@@ -3,7 +3,7 @@
 **Milestone:** Q5 Bones 3 (closing the Caves of Qud gaps), built 2026-12-20 from
 docs/plans/q5-bones-3.md after Ruairi's go-ahead (11:19) and scope call (11:23). Q4 Bones 2 and Q5
 are both on PR 7 (not merged). Waiting for Ruairi to look at Q5.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 192 tests, 0 failures.
+**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 195 tests, 0 failures (after the review fixes). Scope report docs/plans/q5-scope-report.md.
 
 ## New in Bones 3 (docs/design/qud-parity.md tracks each against Qud)
 - **Goal stack** (`zone.gd` `_perceive`, `_goal_intent`): standing goals (follow, stay, guard,

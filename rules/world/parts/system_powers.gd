@@ -89,12 +89,12 @@ func restore(at_tick: int) -> void:
 		energy = mini(max_energy, energy + restored)
 
 
-## The bonus for the next hit on this target: a mark (+2, used up), then scrap (+2, one used).
 ## The bonus the next hit on `target_id` would get, without spending it (for previews).
 func peek_bonus(target_id: String) -> int:
 	return (MARK_BONUS if marks.has(target_id) else 0) + (SCRAP_BONUS if scrap > 0 else 0)
 
 
+## The bonus for the next hit on this target: a mark (+2, used up), then scrap (+2, one used).
 func take_bonus(target_id: String) -> int:
 	var bonus := 0
 	if marks.has(target_id):
