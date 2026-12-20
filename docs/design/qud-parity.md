@@ -51,12 +51,12 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 ## People and society
 | Qud system | Status | Notes |
 | --- | --- | --- |
-| Brain, goal stack, AI parts | Partly | Goals are follow and stay, on top of a fixed priority list. Qud's full stack (MoveTo, Kill, Flee as goals) is not built. |
+| Brain, goal stack, AI parts | In (Q5) | Goals: kill, hunt (where it last saw you, 5 turns), flee, investigate a noise, follow, stay, guard, wander (deterministic). The top goal's next step is the shown intent. Qud's add-on AI parts (flocking, keeping distance) are not built yet. |
 | Faction and demeanor hostility | In (Q4) | |
 | Reputation with factions | In (Q4) | Covers islanders and mainlanders. |
 | Personal opinions with reasons and duration | In (Q4) | Last 7 days. |
 | Conversations with predicates and actions, base conversation | In (Q4) | |
-| Followers: ask, command, equip them from gifts | In (Q4) | Only when the player asks (Ruairi). Commands are follow, stay and go home. |
+| Followers: ask, command, equip them from gifts | In (Q4) | Only when the player asks (Ruairi). Commands are follow, stay and go home. Since Q5 a follow order outlasts the leader leaving the zone. |
 | Water ritual | Not yet | Unplanned. A System bond rite could take its place. **Ask Ruairi.** |
 | Proselytize, beguile, other ways to gain followers | Not yet | Unplanned. |
 | Trade with physical currency, prices from reputation and Ego | Partly | Aetherium is a stack (Ruairi). Prices follow feeling only, not a presence stat yet. Merchants don't restock. |

@@ -617,34 +617,146 @@ func _execute(e: Entity) -> int:
 	return delay(e, ACTION_COST)
 
 
-## Shows this creature's next action, in this order: go to a noise (sound hunters); run
-## from a feared faction; strike the nearest hostile beside it, or go to it; run from a
-## threat ("flees"); follow the schedule; wait.
+## Shows this creature's next action: Caves of Qud's goal stack. What it senses rebuilds the
+## goals it reacts with (investigate a noise, flee what it fears, kill what it hates, flee a
+## threat) on top of its standing goals (hunt, follow, stay, guard, wander); the top goal's next
+## step is the shown intent. With no goal it follows its schedule, or waits.
 func _plan(e: Entity) -> void:
 	var brain := e.get_part("Brain") as Brain
 	if brain == null:
 		return
-	if brain.has_tag("hunts_sound") and lure != NO_LURE:
-		brain.intent = {"kind": "move", "target": "", "goal": lure, "lured": true, "step": _next_step(e, lure)}
-		return
+	_perceive(e, brain)
+	brain.intent = _goal_intent(e, brain)
+	if brain.intent.is_empty():
+		brain.intent = _scheduled(e)
+
+
+## Goals rebuilt every plan from what it senses, lowest first.
+const REACTIVE_GOALS: PackedStringArray = ["flee", "kill", "investigate"]
+## Turns a creature keeps looking where it last saw a target it lost (Qud's MoveTo after Kill).
+const HUNT_TURNS := 5
+
+
+func _perceive(e: Entity, brain: Brain) -> void:
+	var old_kill: Dictionary = {}
+	var standing: Array = []
+	for g: Dictionary in brain.goals:
+		if str(g["kind"]) == "kill":
+			old_kill = g
+		elif not REACTIVE_GOALS.has(str(g["kind"])):
+			standing.append(g)
+	var target := _nearest_hostile(e)
+	if target != null:
+		standing = standing.filter(func(g: Dictionary) -> bool: return str(g["kind"]) != "hunt")
+	elif not old_kill.is_empty():
+		var lost: Entity = entities.get(str(old_kill["target"]))
+		if lost != null and _alive(lost) and old_kill.has("last_seen"):
+			standing = standing.filter(func(g: Dictionary) -> bool: return str(g["kind"]) != "hunt")
+			standing.append({"kind": "hunt", "target": lost.id, "to": old_kill["last_seen"], "until": turn() + HUNT_TURNS})
+	var reactive: Array = []
+	if target == null and brain.has_tag("flees"):
+		var threat := _nearest_threat(e)
+		if threat != null:
+			reactive.append({"kind": "flee", "from": threat.id})
+	if target != null:
+		reactive.append({"kind": "kill", "target": target.id, "last_seen": target.pos})
 	var feared := _nearest_threat(e, brain.fears) if not brain.fears.is_empty() else null
 	if feared != null:
-		brain.intent = {"kind": "flee", "from": feared.id, "step": _flee_step(e, feared)}
-		return
-	var target := _nearest_hostile(e)
-	if target == null:
-		var threat := _nearest_threat(e) if brain.has_tag("flees") else null
-		if threat != null:
-			brain.intent = {"kind": "flee", "from": threat.id, "step": _flee_step(e, threat)}
-		else:
-			brain.intent = _goal_intent(e, brain)
-			if brain.intent.is_empty():
-				brain.intent = _scheduled(e)
-		return
+		reactive.append({"kind": "flee", "from": feared.id})
+	if brain.has_tag("hunts_sound") and lure != NO_LURE:
+		reactive.append({"kind": "investigate", "at": lure})
+	brain.goals = standing + reactive
+
+
+## The top goal's next step, popping goals that are done. Returns {} when no goal is left.
+func _goal_intent(e: Entity, brain: Brain) -> Dictionary:
+	while not brain.goals.is_empty():
+		var goal := brain.top_goal()
+		var shown := _goal_step(e, brain, goal)
+		if not shown.is_empty():
+			return shown
+		brain.goals.pop_back()
+	return {}
+
+
+## One goal's next step, or {} when the goal is done or can't go on.
+func _goal_step(e: Entity, brain: Brain, goal: Dictionary) -> Dictionary:
+	match str(goal["kind"]):
+		"investigate":
+			return {"kind": "move", "target": "", "goal": lure, "lured": true, "step": _next_step(e, lure)}
+		"flee":
+			var threat: Entity = entities.get(str(goal["from"]))
+			if threat == null:
+				return {}
+			return {"kind": "flee", "from": threat.id, "step": _flee_step(e, threat)}
+		"kill":
+			var target: Entity = entities.get(str(goal["target"]))
+			if target == null or not _alive(target):
+				return {}
+			return _attack_intent(e, brain, target)
+		"hunt":
+			var to: Vector2i = goal["to"]
+			if turn() > int(goal["until"]) or e.pos == to:
+				return {}
+			var step := _next_step(e, to)
+			if step == e.pos or blocker(step) != "":
+				return {}
+			return {"kind": "move", "target": str(goal["target"]), "goal": to, "lured": false, "step": step, "goal_kind": "hunt"}
+		"follow":
+			var leader_id := str(goal["leader"])
+			var leader: Entity = entities.get(leader_id)
+			if fallen.has(leader_id) or (leader != null and not _alive(leader)):
+				return {}
+			if leader == null:  # gone to another zone: the order stands until they return
+				return {"kind": "wait", "target": leader_id, "goal_kind": "follow"}
+			var shown := {"kind": "wait", "target": leader.id, "goal_kind": "follow"}
+			if TileGrid.distance(e.pos, leader.pos) > 2:
+				var step := _next_step(e, leader.pos)
+				if step != e.pos and blocker(step) == "":
+					shown = {"kind": "move", "target": leader.id, "goal": leader.pos, "lured": false, "step": step, "goal_kind": "follow"}
+			return shown
+		"stay":
+			return _go_and_wait(e, goal["at"], "waiting here", "stay")
+		"guard":
+			var at: Vector2i = goal["at"]
+			if TileGrid.distance(e.pos, at) <= int(goal.get("radius", 0)):
+				return {"kind": "wait", "activity": "guarding this place", "goal_kind": "guard"}
+			return _go_and_wait(e, at, "guarding this place", "guard")
+		"wander":
+			return _wander_step(e, goal["at"], int(goal.get("radius", 3)))
+	return {}
+
+
+## Walk to `at` and wait there, showing `activity` either way.
+func _go_and_wait(e: Entity, at: Vector2i, activity: String, kind: String) -> Dictionary:
+	if e.pos == at:
+		return {"kind": "wait", "activity": activity, "goal_kind": kind}
+	var step := _next_step(e, at)
+	if step == e.pos or blocker(step) != "":
+		return {"kind": "wait", "blocked": true, "activity": activity, "goal_kind": kind}
+	return {"kind": "move", "target": "", "goal": at, "lured": false, "step": step, "activity": activity, "goal_kind": kind}
+
+
+## Qud's Wander, made deterministic: the open neighbours within `radius` of `at`, in N, E, S, W
+## order, and the turn number picks one.
+func _wander_step(e: Entity, at: Vector2i, radius: int) -> Dictionary:
+	var options: Array[Vector2i] = []
+	var barred := _barred_to(e)
+	for d in TileGrid.NEIGHBOURS:
+		var p: Vector2i = e.pos + d
+		if grid.can_step(e.pos, p) and blocker(p) == "" and not barred.has(p) and TileGrid.distance(p, at) <= radius:
+			options.append(p)
+	if options.is_empty():
+		return {"kind": "wait", "activity": "wandering", "goal_kind": "wander"}
+	return {"kind": "move", "target": "", "goal": at, "lured": false, "step": options[turn() % options.size()], "activity": "wandering", "goal_kind": "wander"}
+
+
+## Strike the target if beside it, shoot if it is a thrower in range, else close in.
+func _attack_intent(e: Entity, brain: Brain, target: Entity) -> Dictionary:
 	if brain.has_tag("ranged") and not TileGrid.is_adjacent(e.pos, target.pos) and TileGrid.distance(e.pos, target.pos) <= THROW_RANGE:
 		var shot := Combat.preview(e, target, "torso", 0, self)
-		brain.intent = {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"], "ready": false}
-	elif TileGrid.is_adjacent(e.pos, target.pos):
+		return {"kind": "ranged", "target": target.id, "tiles": [target.pos], "part": shot["part"], "damage": shot["damage"], "ready": false}
+	if TileGrid.is_adjacent(e.pos, target.pos):
 		var part := "torso"
 		if not brain.aim_parts.is_empty():
 			part = brain.aim_parts[brain.attacks_made % brain.aim_parts.size()]
@@ -652,38 +764,8 @@ func _plan(e: Entity) -> void:
 			if aimed == null or aimed.is_crippled():
 				part = "torso"
 		var blow := Combat.preview(e, target, part, 0, self)
-		brain.intent = {"kind": "melee", "target": target.id, "part": blow["part"], "damage": blow["damage"], "ready": false}
-	else:
-		brain.intent = {"kind": "move", "target": target.id, "goal": target.pos, "lured": false, "step": _next_step(e, target.pos)}
-
-
-## With nothing hostile in sight: carry out the top goal. A follow goal whose leader is gone
-## is dropped. Returns {} when there is no goal to carry out.
-func _goal_intent(e: Entity, brain: Brain) -> Dictionary:
-	while not brain.goals.is_empty():
-		var goal := brain.top_goal()
-		match str(goal["kind"]):
-			"follow":
-				var leader: Entity = entities.get(str(goal["leader"]))
-				if leader == null or not _alive(leader):
-					brain.goals.pop_back()
-					continue
-				var shown := {"kind": "wait", "target": leader.id, "goal_kind": "follow"}
-				if TileGrid.distance(e.pos, leader.pos) > 2:
-					var step := _next_step(e, leader.pos)
-					if step != e.pos and blocker(step) == "":
-						shown = {"kind": "move", "target": leader.id, "goal": leader.pos, "lured": false, "step": step, "goal_kind": "follow"}
-				return shown
-			"stay":
-				var at: Vector2i = goal["at"]
-				if e.pos == at:
-					return {"kind": "wait", "activity": "waiting here", "goal_kind": "stay"}
-				var step := _next_step(e, at)
-				if step == e.pos or blocker(step) != "":
-					return {"kind": "wait", "blocked": true, "activity": "waiting here", "goal_kind": "stay"}
-				return {"kind": "move", "target": "", "goal": at, "lured": false, "step": step, "activity": "waiting here", "goal_kind": "stay"}
-		brain.goals.pop_back()
-	return {}
+		return {"kind": "melee", "target": target.id, "part": blow["part"], "damage": blow["damage"], "ready": false}
+	return {"kind": "move", "target": target.id, "goal": target.pos, "lured": false, "step": _next_step(e, target.pos)}
 
 
 ## With nothing hostile in sight: go where the schedule says, or wait there.
