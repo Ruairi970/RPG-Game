@@ -5,10 +5,12 @@ extends RefCounted
 
 const CREATION_DIR := "res://content/creation"
 const CLASSES_DIR := "res://content/classes"
+const BLUEPRINTS_DIR := "res://content/blueprints"
 const SKILLS: PackedStringArray = ["melee", "throwing", "first_aid", "mechanics"]
 
 var options: Dictionary = {}  # id -> CreationOption
 var classes: Dictionary = {}  # id -> ClassDef
+var blueprints := Blueprints.new()
 var errors: PackedStringArray = []
 
 
@@ -16,6 +18,7 @@ static func load_default() -> ContentDB:
 	var db := ContentDB.new()
 	db.load_options(CREATION_DIR)
 	db.load_classes(CLASSES_DIR)
+	db.blueprints.load_dir(BLUEPRINTS_DIR)
 	return db
 
 

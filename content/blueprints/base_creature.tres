@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "base_creature"
+inherits = "base_object"
+abstract = true
+display_name = "base_creature"
