@@ -1,31 +1,34 @@
 # STATE
 
-**Milestone:** Pivot (2026-12-20). Growth follows Ruairi's progression brief; gameplay pivots toward Caves
-of Qud and Cataclysm with an Earth hub. The view (top-down tiles, side view or isometric) is waiting on Ruairi.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 103 tests, 0 failures.
+**Milestone:** Q1 grid rules core, built and passing. Pivot (2026-12-20): isometric 2.5D with an HD-2D
+feel, Caves of Qud and Cataclysm gameplay, growth from Ruairi's progression brief, an Earth hub.
+**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 125 tests, 0 failures.
 
 ## What exists
-- M1-M4 (PRs 1-4): side-view Darkest Dungeon-style combat, district, depot, creator, bloodlines, skills by use.
-- Progression rules, view-independent (`rules/progression/`, `rules/hero/hero.gd`, `content/classes/`):
-  five attributes with creation points, level points and undo; origins give Aspects that open two
-  archetypes each (Wildcaller, Breaker, Artificer); the My Path journal with once-only keys and phases;
-  classes earned by deeds at the level 5 gate (Rootbinder, Hidebound, Stormcaller, Chain Guard,
-  Lampwright) with pure checks, progress and reasons; XP held at the gate; class growth from level 6;
-  forms rebuild the body without free healing; the brief's energy formulas.
-- Skill Selections at levels 3 and 6 are retired. Campaign still gives XP from evidence and victories.
+- Grid rules (`rules/tactics/`): TileGrid (walls, low walls, water, rubble; symmetric line of sight;
+  deterministic paths without corner cutting), TacticsFight (speed timeline, every enemy shows its next
+  action, melee lands only if still adjacent, ranged hits locked tiles, noise lures sound hunters,
+  strike/throw/step/wait, Mark/Hold/Salvage for energy, Death's Door, crippled legs slow steps),
+  Sites (hand-built "platform" and "bell_garden"). Tests: test/rules/tactics_test.gd.
+- Growth rules (`rules/progression/`, `rules/hero/hero.gd`, `content/classes/`): attributes, aspects,
+  archetypes, My Path journal, classes earned at the level 5 gate. Tests: test/rules/progression_test.gd.
+- Old side-view build (M1-M4: rules/combat, rules/expedition, game/) still runs and is tested; it is
+  being replaced and should not be extended.
 
-## Not wired yet (waits for the view)
-- Combat does not read attributes, energy or the new actions. A side-view version of those actions is
-  shelved outside the repo, in case Ruairi keeps the side view.
-- Sites worth 100 XP, the class gate screen, the My Path screen, the creator's archetype and points.
+## Not built yet
+- Any isometric presentation (Q2). The grid fight has no screen yet.
+- Hub, outings, 100 XP sites, class gate and My Path screens (Q3-Q4). Class actions on the grid.
 
 ## Gates
-- [x] Growth arithmetic through 12 (68 points before specialisation; 74 with it in P4)
-- [x] Same origin, different deeds: Hidebound for the protector, Stormcaller for the caster
-- [x] No deeds: the baseline class is still offered
-- [x] Energy bottleneck: 6, 6 and 9 as in the brief
-- [ ] Ruairi chooses the view; plan rewritten for Qud/Cataclysm play and the Earth hub
+- [x] A hand-built site plays end to end headless (platform, bell garden)
+- [x] Same trace replays identically
+- [x] Shown melee lands only if you stay; ranged only on the shown tile (tested by cases, not exhaustively)
+- [ ] Ruairi approves starting Q2 (isometric graybox)
+
+## Open questions for Ruairi
+- Where on Earth the hub is (the tram depot, a park, somewhere else).
+- Hunger and thirst are assumed out; Qud and Cataclysm both have them.
 
 ## Next action
-Ruairi picks the view on the decision card. Then rewrite milestones.md for Qud/Cataclysm play (grid
-movement, line of sight, crafting, mutations, the hub) and build the first playable step in that view.
+Ask Ruairi to start Q2: a Godot 3D scene with an angled camera, block tiles, placeholder pixel
+billboards, light, depth of field and bloom, playing the platform fight with mouse and hover help.
