@@ -342,6 +342,26 @@ func test_torch_from_the_screen() -> void:
 	assert_str(view._hover_text()).contains("Burning: 2 a turn. Step into water to put it out.")
 
 
+func test_storm_glass_from_the_screen() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	h.pos = Vector2i(10, 6)
+	zone.plan_all()
+	var glass := TestKit.hand(zone, ["storm_glass"])[0]
+	for x in range(10, 13):
+		Liquids.pour(zone, Vector2i(x, 6), "water", 20)
+	view.glass_key()
+	assert_str(view.mode).is_equal("glass")
+	view.hover = Vector2i(12, 6)
+	assert_str(view._hover_text()).contains("The bolt would run through the water (3 tiles) and hit you")
+	view._click(Vector2i(12, 6))
+	assert_int((zone.entities[glass].get_part("StormGlass") as StormGlass).charges).is_equal(0)
+	view.glass_key()
+	view.hover = Vector2i(12, 6)
+	assert_str(view._hover_text()).contains("the storm glass is spent; it fills again at dawn")
+
+
 func test_pour_and_fill_from_the_screen() -> void:
 	var view := _view("church_bay", 12 * 60)
 	var zone: Zone = view.zone

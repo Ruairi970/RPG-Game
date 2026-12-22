@@ -465,6 +465,12 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail(str(shot["reason"]))
 			_fire(h, shot)
 			cost = delay(h, ACTION_COST)
+		"discharge":
+			var reason := Lightning.discharge(self, h, str(action.get("item", "")), action.get("to", CARRIED))
+			if reason != "":
+				return _fail(reason)
+			_noise(action["to"])
+			cost = delay(h, ACTION_COST)
 		"claim":
 			var reason := _claim(h)
 			if reason != "":

@@ -30,6 +30,9 @@ const TERRAIN_HELP := {
 const REASONS := {
 	"no_hero": "you are dead",
 	"not_lit": "the torch isn't lit (T lights it)",
+	"not_a_storm_glass": "that isn't a storm glass",
+	"no_charge": "the storm glass is spent; it fills again at dawn",
+	"out_of_sight": "you can't see that tile",
 	"overburdened": "you carry too much to move; drop something (D)",
 	"no_container": "there is nothing there to open",
 	"not_in_it": "that isn't in there",
@@ -456,6 +459,10 @@ func _refresh() -> void:
 	var throw := _throw_preview()
 	if bool(throw.get("ok", false)):
 		_mark_tile(throw["land"], Color(0.4, 0.9, 1.0, 0.45))
+	var bolt := _bolt_preview()
+	if bool(bolt.get("ok", false)):
+		for t: Vector2i in bolt["tiles"]:
+			_mark_tile(t, Color(0.75, 0.85, 1.0, 0.5))
 	var names := PackedStringArray()
 	for eid in zone.timeline(8):
 		names.append(_name(eid))
@@ -562,6 +569,7 @@ func _actions_text() -> String:
 		"pour": _pour_words(),
 		"fill": "Fill a container: click a pool or the sea on or beside you.",
 		"torch": _torch_words(),
+		"glass": "Storm glass: click a tile in sight within 6. Point first: it shows who the bolt would hit, you too if you stand in the water.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you. They will remember it."}[mode]
@@ -609,6 +617,9 @@ func _hover_text() -> String:
 				lines.append("Your %s would hit %s in the %s for %d%s." % [ammo, _name(str(shot["hit"])), str(shot["part"]).replace("_", " "), int(shot["damage"]), crit])
 			else:
 				lines.append("Your %s would land at %d,%d and hit no one." % [ammo, shot["land"].x, shot["land"].y])
+	var bolt := _bolt_preview()
+	if not bolt.is_empty():
+		lines.append(_bolt_words(bolt))
 	var throw := _throw_preview()
 	if not throw.is_empty():
 		if not bool(throw["ok"]):
@@ -772,6 +783,33 @@ func _torch_words() -> String:
 	return "Torch (%s, %d turns left): click your tile or one beside you to set it alight (+%d heat), or further away to throw it. T again puts it out." % ["lit" if flame.lit else "out", flame.turns_left, Fire.TORCH_HEAT]
 
 
+## Z: ready the storm glass, if you carry one.
+func glass_key() -> void:
+	if _carried_id("storm_glass") == "storm_glass":
+		_say("Can't: you carry no storm glass.")
+		return
+	mode = "glass"
+
+
+func _bolt_preview() -> Dictionary:
+	if mode != "glass" or not zone.grid.in_bounds(hover):
+		return {}
+	return Lightning.preview(zone, zone.hero(), _carried_id("storm_glass"), hover)
+
+
+## "The bolt would run through the water and hit you and Seal bull for 4." and the like.
+func _bolt_words(bolt: Dictionary) -> String:
+	if not bool(bolt["ok"]):
+		return "Can't use the storm glass there: %s." % REASONS.get(str(bolt["reason"]), str(bolt["reason"]).replace("_", " "))
+	var who := PackedStringArray()
+	for eid: String in bolt["hits"]:
+		who.append("you" if eid == zone.hero_id else _name(eid))
+	var how := "would run through the water (%d tiles)" % (bolt["tiles"] as Array).size() if bool(bolt["conductive"]) else "would strike this tile"
+	if who.is_empty():
+		return "The bolt %s and hit no one." % how
+	return "The bolt %s and hit %s for %d." % [how, " and ".join(who), int(bolt["damage"])]
+
+
 ## G: fill a container from a pool or the sea you click.
 func fill_key() -> void:
 	mode = "fill"
@@ -855,6 +893,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				fill_key()
 			KEY_T:
 				torch_key()
+			KEY_Z:
+				glass_key()
 			KEY_B:
 				mode = "whistle" if _carried_id("bone_whistle") != "" else mode
 			KEY_F:
@@ -934,6 +974,9 @@ func _click(p: Vector2i) -> void:
 			_do({"type": "blow", "item": _carried_id("bone_whistle"), "to": p})
 		"pour":
 			_do({"type": "pour", "item": pour_item, "to": p})
+			mode = ""
+		"glass":
+			_do({"type": "discharge", "item": _carried_id("storm_glass"), "to": p})
 			mode = ""
 		"torch":
 			var torch := _carried_torch()
