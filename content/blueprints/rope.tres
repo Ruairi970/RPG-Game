@@ -8,4 +8,4 @@ id = "rope"
 inherits = "base_item"
 abstract = false
 display_name = "Rope"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Rope"}}, {"type": "Description", "params": {"text": "Ten metres of blue polypropylene rope, salt-stiff."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Commerce", "params": {"value": 1}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Rope"}}, {"type": "Description", "params": {"text": "Ten metres of blue polypropylene rope, salt-stiff."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Commerce", "params": {"value": 1}}, {"type": "Yield", "params": {"yields": {"cloth": 1}}}])

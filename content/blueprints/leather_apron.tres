@@ -8,4 +8,4 @@ id = "leather_apron"
 inherits = "base_item"
 abstract = false
 display_name = "Leather apron"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Leather apron"}}, {"type": "Description", "params": {"text": "A smith's apron of thick hide. It guards the torso (AV 1)."}}, {"type": "Physics", "params": {"weight": 2}}, {"type": "Wearable", "params": {"slots": ["body"], "covers": ["torso"], "av": 1}}, {"type": "Commerce", "params": {"value": 3}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Leather apron"}}, {"type": "Description", "params": {"text": "A smith's apron of thick hide. It guards the torso (AV 1)."}}, {"type": "Physics", "params": {"weight": 2}}, {"type": "Wearable", "params": {"slots": ["body"], "covers": ["torso"], "av": 1}}, {"type": "Commerce", "params": {"value": 3}}, {"type": "Yield", "params": {"yields": {"leather": 2}}}])

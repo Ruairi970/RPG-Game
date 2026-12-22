@@ -197,7 +197,7 @@ const NAMED := {
 }
 ## The people, all invented: name, description, conversation, and what they carry to trade.
 const PEOPLE := {
-	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal", "teaches": "throwing"},
+	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal", "teaches": "throwing", "recipe": "torch"},
 	"siobhan": {"name": "Siobhán", "text": "Siobhán, who ran the Boathouse for visitors and now trades what is useful.", "conversation": "siobhan", "secret_id": "boathouse_cache", "secret_text": "Siobhán keeps a cache of tools under the Boathouse floor: the loose board by the door.", "goods": ["spear", "sling_stone", "sling_stone"], "aetherium": 20},
 	"maren": {"name": "Maren", "text": "Maren, a ferry mechanic, shut in the harbour ticket office when the rail hounds came.", "conversation": "maren", "teaches": "mechanics"},
 	"niamh": {"name": "Niamh", "text": "Niamh, the lighthouse keeper's assistant, kept inside by the seal bull.", "conversation": "niamh", "teaches": "first_aid", "secret_id": "seal_bull_ears", "secret_text": "The seal bull hunts by sound and barely sees: a noise across the yard draws it off the lighthouse door."},
@@ -348,6 +348,7 @@ static func _dress(z: Zone, e: Entity, person: Dictionary, db: ContentDB) -> voi
 	talk.secret_id = str(person.get("secret_id", ""))
 	talk.secret_text = str(person.get("secret_text", ""))
 	talk.teaches = str(person.get("teaches", ""))
+	talk.teaches_recipe = str(person.get("recipe", ""))
 	e.add_part(talk)
 	if not (person.get("goods", []) as Array).is_empty():
 		Trade.stock(z, e, PackedStringArray(person["goods"]))

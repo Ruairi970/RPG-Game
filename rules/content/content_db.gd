@@ -8,6 +8,7 @@ const CLASSES_DIR := "res://content/classes"
 const BLUEPRINTS_DIR := "res://content/blueprints"
 const CONVERSATIONS_DIR := "res://content/conversations"
 const QUESTS_DIR := "res://content/quests"
+const RECIPES_DIR := "res://content/recipes"
 const SKILLS: PackedStringArray = ["melee", "throwing", "first_aid", "mechanics"]
 
 var options: Dictionary = {}  # id -> CreationOption
@@ -15,6 +16,7 @@ var classes: Dictionary = {}  # id -> ClassDef
 var blueprints := Blueprints.new()
 var conversations: Dictionary = {}  # id -> ConversationDef
 var quests: Dictionary = {}  # id -> QuestDef
+var recipes: Dictionary = {}  # id -> RecipeDef
 var errors: PackedStringArray = []
 
 
@@ -26,6 +28,9 @@ static func load_default() -> ContentDB:
 	for def: Resource in _load_resources(QUESTS_DIR):
 		if def is QuestDef:
 			db.add_quest(def)
+	for def: Resource in _load_resources(RECIPES_DIR):
+		if def is RecipeDef:
+			db.add_recipe(def)
 	for def: Resource in _load_resources(CONVERSATIONS_DIR):
 		if def is ConversationDef:
 			db.add_conversation(def)
@@ -49,6 +54,19 @@ func add_quest(def: QuestDef) -> void:
 		errors.append("duplicate quest id: %s" % def.id)
 		return
 	quests[def.id] = def
+
+
+## Adds a recipe, checking that what it makes and needs exist.
+func add_recipe(def: RecipeDef) -> void:
+	if recipes.has(def.id):
+		errors.append("duplicate recipe id: %s" % def.id)
+		return
+	if def.kind == "item" and not blueprints.defs.has(def.makes):
+		errors.append("recipe %s: no blueprint %s" % [def.id, def.makes])
+	for bp_id: String in def.needs:
+		if not blueprints.defs.has(bp_id):
+			errors.append("recipe %s: no blueprint %s" % [def.id, bp_id])
+	recipes[def.id] = def
 
 
 func add_conversation(def: ConversationDef) -> void:

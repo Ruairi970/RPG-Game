@@ -8,4 +8,4 @@ id = "padded_jacket"
 inherits = "base_item"
 abstract = false
 display_name = "Padded jacket"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Padded jacket"}}, {"type": "Description", "params": {"text": "A quilted work jacket stuffed with sailcloth. It guards the torso and both arms (AV 1)."}}, {"type": "Physics", "params": {"weight": 3}}, {"type": "Wearable", "params": {"slots": ["body"], "covers": ["torso", "arm_l", "arm_r"], "av": 1}}, {"type": "Commerce", "params": {"value": 5}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Padded jacket"}}, {"type": "Description", "params": {"text": "A quilted work jacket stuffed with sailcloth. It guards the torso and both arms (AV 1)."}}, {"type": "Physics", "params": {"weight": 3}}, {"type": "Wearable", "params": {"slots": ["body"], "covers": ["torso", "arm_l", "arm_r"], "av": 1}}, {"type": "Commerce", "params": {"value": 5}}, {"type": "Yield", "params": {"yields": {"cloth": 2}}}])

@@ -106,6 +106,8 @@ static func view(w: World, npc: Entity) -> Dictionary:
 		choices.append(_costed("rite_buy_secret", "Ask what they know that no one else does. (-%d)" % SECRET_COST, SECRET_COST, bal))
 	if talk != null and talk.teaches != "" and hero.skill_rank(talk.teaches) < Hero.SKILL_RANKS.size():
 		choices.append(_costed("rite_learn", "Ask them to teach you %s. (-%d)" % [talk.teaches.replace("_", " "), LEARN_COST], LEARN_COST, bal))
+	if talk != null and talk.teaches_recipe != "" and not Crafting.knows(hero, z.db, talk.teaches_recipe):
+		choices.append(_costed("rite_teach_recipe", "Ask them to show you how to make a %s. (-%d)" % [Crafting.recipe_name(z.db, talk.teaches_recipe), LEARN_COST], LEARN_COST, bal))
 	var brain := npc.get_part("Brain") as Brain
 	if brain != null and brain.leader() != z.hero_id:
 		choices.append(_costed("rite_follow", "Ask them to come with you. (-%d)" % FOLLOW_COST, FOLLOW_COST, bal))
@@ -139,6 +141,12 @@ static func choose(w: World, npc: Entity, choice_id: String) -> String:
 	elif choice_id == "rite_learn":
 		_add(rite, -LEARN_COST)
 		hero.teach(teaches(npc), "trainer:" + npc.id)
+	elif choice_id == "rite_teach_recipe":
+		_add(rite, -LEARN_COST)
+		var recipe := (npc.get_part("Conversation") as Conversation).teaches_recipe
+		if not hero.recipes.has(recipe):
+			hero.recipes.append(recipe)
+		z.deeds.record("recipe_learned", z.turn(), {"actor": z.hero_id, "target": npc.id, "recipe": recipe, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	elif choice_id == "rite_follow":
 		_add(rite, -FOLLOW_COST)
 		(npc.get_part("Brain") as Brain).push_goal({"kind": "follow", "leader": z.hero_id})

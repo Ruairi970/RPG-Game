@@ -8,4 +8,4 @@ id = "torch"
 inherits = "base_item"
 abstract = false
 display_name = "Torch"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Torch"}}, {"type": "Description", "params": {"text": "Pitch-soaked rag on a stick. Lit, it lights four tiles around it and sets oil burning."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "LightSource", "params": {"radius": 4}}, {"type": "Commerce", "params": {"value": 1}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Torch"}}, {"type": "Description", "params": {"text": "Pitch-soaked rag on a stick. Lit, it lights four tiles around it and sets oil burning."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "LightSource", "params": {"radius": 4}}, {"type": "Commerce", "params": {"value": 1}}, {"type": "Yield", "params": {"yields": {"timber": 1}}}])

@@ -28,6 +28,8 @@ const ASPECTS: PackedStringArray = ["wild", "learned", "martial", "craft"]
 ## (Origins carried gear in the retired side view; Q6 reads only archetypes' gear.)
 @export var equipped: PackedStringArray = []
 @export var gear: PackedStringArray = []
+## Archetypes: the recipes and mods (RecipeDef ids) the kit's owner knows from the start.
+@export var recipes: PackedStringArray = []
 ## Origins: skill uses ("skill:uses").
 @export var skills: PackedStringArray = []
 ## Origins: the Aspects your history gives. Archetypes: the Aspects they need (all of them).

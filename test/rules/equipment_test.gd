@@ -55,7 +55,7 @@ func test_each_archetype_starts_with_its_kit() -> void:
 	var art := Zones.build("church_bay", _hero("artificer"), db)
 	assert_str(_wielded(art)).is_equal("hatchet")
 	assert_dict(_worn(art)).is_equal({"body": "leather_apron"})
-	assert_int(_carried(art).count("scrap_iron")).is_equal(2)
+	assert_int(Crafting.count(art, art.hero(), "scrap_iron")).is_equal(2)  # one stack of two
 	for bp in ["toolkit", "lamp_oil_flask", "torch", "waterskin"]:
 		assert_bool(_carried(art).has(bp)).override_failure_message(bp).is_true()
 	# The Q5 test kit (rocks, a noisemaker, a sling) is gone.

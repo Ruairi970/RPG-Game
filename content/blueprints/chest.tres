@@ -8,4 +8,4 @@ id = "chest"
 inherits = "base_object"
 abstract = false
 display_name = "Chest"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Chest"}}, {"type": "Description", "params": {"text": "A wooden sea chest with rope handles. Stand next to it to take things out or put things in."}}, {"type": "Physics", "params": {"solid": true, "weight": 30}}, {"type": "Inventory", "params": {}}, {"type": "ItemContainer", "params": {}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Chest"}}, {"type": "Description", "params": {"text": "A wooden sea chest with rope handles. Stand next to it to take things out or put things in."}}, {"type": "Physics", "params": {"solid": true, "weight": 30}}, {"type": "Inventory", "params": {}}, {"type": "ItemContainer", "params": {}}, {"type": "Yield", "params": {"yields": {"timber": 2}}}])

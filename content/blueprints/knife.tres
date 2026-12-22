@@ -8,4 +8,4 @@ id = "knife"
 inherits = "base_item"
 abstract = false
 display_name = "Knife"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Knife"}}, {"type": "Description", "params": {"text": "A kitchen knife the System hardened. Quick and sharp; a crit leaves the wound bleeding."}}, {"type": "Physics", "params": {"weight": 2, "throw_damage": 1}}, {"type": "MeleeWeapon", "params": {"name": "Knife", "damage": 2, "pv": 2, "max_pv": 3, "weapon_class": "blade"}}, {"type": "Commerce", "params": {"value": 4}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Knife"}}, {"type": "Description", "params": {"text": "A kitchen knife the System hardened. Quick and sharp; a crit leaves the wound bleeding."}}, {"type": "Physics", "params": {"weight": 2, "throw_damage": 1}}, {"type": "MeleeWeapon", "params": {"name": "Knife", "damage": 2, "pv": 2, "max_pv": 3, "weapon_class": "blade"}}, {"type": "Commerce", "params": {"value": 4}}, {"type": "Yield", "params": {"yields": {"scrap_iron": 1}}}])

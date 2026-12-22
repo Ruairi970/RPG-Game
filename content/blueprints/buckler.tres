@@ -8,4 +8,4 @@ id = "buckler"
 inherits = "base_item"
 abstract = false
 display_name = "Buckler"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Buckler"}}, {"type": "Description", "params": {"text": "A round of tarred oak, strapped to the forearm. It guards the arm it is on (AV 2)."}}, {"type": "Physics", "params": {"weight": 2}}, {"type": "Wearable", "params": {"slots": ["arm_l", "arm_r"], "covers": [], "av": 2}}, {"type": "Commerce", "params": {"value": 4}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Buckler"}}, {"type": "Description", "params": {"text": "A round of tarred oak, strapped to the forearm. It guards the arm it is on (AV 2)."}}, {"type": "Physics", "params": {"weight": 2}}, {"type": "Wearable", "params": {"slots": ["arm_l", "arm_r"], "covers": [], "av": 2}}, {"type": "Commerce", "params": {"value": 4}}, {"type": "Yield", "params": {"yields": {"timber": 1, "leather": 1}}}])

@@ -465,6 +465,21 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail(str(shot["reason"]))
 			_fire(h, shot)
 			cost = delay(h, ACTION_COST)
+		"take_apart":
+			var reason := Crafting.take_apart(self, h, str(action.get("item", "")))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"craft":
+			var reason := Crafting.craft(self, h, str(action.get("recipe", "")))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
+		"mod":
+			var reason := Crafting.mod(self, h, str(action.get("mod", "")), str(action.get("item", "")))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST)
 		"smash":
 			var spot: Vector2i = action.get("to", CARRIED)
 			if Walls.is_wall(self, spot) and not TileGrid.is_adjacent(h.pos, spot):
