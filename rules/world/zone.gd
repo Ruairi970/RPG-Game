@@ -465,6 +465,15 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail(str(shot["reason"]))
 			_fire(h, shot)
 			cost = delay(h, ACTION_COST)
+		"smash":
+			var spot: Vector2i = action.get("to", CARRIED)
+			if Walls.is_wall(self, spot) and not TileGrid.is_adjacent(h.pos, spot):
+				return _fail("out_of_reach")
+			var reason := Walls.smash(self, h, spot)
+			if reason != "":
+				return _fail(reason)
+			_noise(spot)
+			cost = delay(h, ACTION_COST)
 		"discharge":
 			var reason := Lightning.discharge(self, h, str(action.get("item", "")), action.get("to", CARRIED))
 			if reason != "":
@@ -1450,6 +1459,7 @@ func to_dict() -> Dictionary:
 		"ticked_turn": ticked_turn,
 		"pools": _pools_to_list(),
 		"heat": _heat_to_list(),
+		"wall_damage": grid.wall_damage.keys().map(func(p: Vector2i) -> Array: return [p.x, p.y, int(grid.wall_damage[p])]),
 		"deeds": deeds.to_dict(),
 		"fallen": fallen.duplicate(true),
 	}
@@ -1478,6 +1488,8 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 		for liquid: String in (entry[2] as Dictionary):
 			pool[liquid] = int(entry[2][liquid])
 		z.pools[Vector2i(int(entry[0]), int(entry[1]))] = pool
+	for entry: Array in d.get("wall_damage", []):
+		z.grid.wall_damage[Vector2i(int(entry[0]), int(entry[1]))] = int(entry[2])
 	for entry: Array in d.get("heat", []):
 		z.heat[Vector2i(int(entry[0]), int(entry[1]))] = {"t": int(entry[2]), "by": str(entry[3])}
 	z.deeds = DeedLog.from_dict(d.get("deeds", {}))

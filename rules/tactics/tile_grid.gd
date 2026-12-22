@@ -24,6 +24,7 @@ var width := 0
 var height := 0
 var tiles: Array = []  # row-major terrain names
 var markers: Dictionary = {}  # character -> Array[Vector2i]
+var wall_damage: Dictionary = {}  # Vector2i -> damage a wall there has taken (see Walls)
 
 
 static func from_layout(lines: PackedStringArray) -> TileGrid:
@@ -58,6 +59,11 @@ func to_rows() -> PackedStringArray:
 
 func in_bounds(p: Vector2i) -> bool:
 	return p.x >= 0 and p.y >= 0 and p.x < width and p.y < height
+
+
+func set_terrain(p: Vector2i, t: String) -> void:
+	if in_bounds(p):
+		tiles[p.y * width + p.x] = t
 
 
 func terrain(p: Vector2i) -> String:

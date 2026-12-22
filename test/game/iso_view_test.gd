@@ -362,6 +362,33 @@ func test_storm_glass_from_the_screen() -> void:
 	assert_str(view._hover_text()).contains("the storm glass is spent; it fills again at dawn")
 
 
+func test_break_a_wall_from_the_screen() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	var wall := Vector2i(-1, -1)
+	for y in zone.grid.height:
+		for x in zone.grid.width:
+			var p := Vector2i(x, y)
+			if wall.x < 0 and zone.grid.terrain(p) == TileGrid.LOW_WALL:
+				for d in TileGrid.NEIGHBOURS:
+					if wall.x < 0 and zone.grid.terrain(p + d) == TileGrid.FLOOR and zone.blocker(p + d) == "":
+						wall = p
+						h.pos = p + d
+	assert_int(wall.x).is_greater_equal(0)
+	zone.plan_all()
+	_ok_act(zone, {"type": "wield", "item": TestKit.hand(zone, ["hatchet"])[0]})
+	view.hover = wall
+	assert_str(view._hover_text()).contains("Your hatchet: PV 4 against AV 2, 3 a blow; the wall has 8 of 8 left (3 blows). Strike it (X) to break it.")
+	view.mode = "attack"
+	view._click(wall)
+	assert_int(Walls.hp(zone, wall)).is_equal(5)
+
+
+func _ok_act(zone: Zone, action: Dictionary) -> void:
+	assert_bool(zone.act(action)["ok"]).is_true()
+
+
 func test_pour_and_fill_from_the_screen() -> void:
 	var view := _view("church_bay", 12 * 60)
 	var zone: Zone = view.zone

@@ -30,6 +30,8 @@ const TERRAIN_HELP := {
 const REASONS := {
 	"no_hero": "you are dead",
 	"not_lit": "the torch isn't lit (T lights it)",
+	"wont_dent": "your weapon won't dent it (axes and picks add 2 PV against walls)",
+	"not_a_wall": "there is no wall there",
 	"not_a_storm_glass": "that isn't a storm glass",
 	"no_charge": "the storm glass is spent; it fills again at dawn",
 	"out_of_sight": "you can't see that tile",
@@ -572,7 +574,7 @@ func _actions_text() -> String:
 		"glass": "Storm glass: click a tile in sight within 6. Point first: it shows who the bolt would hit, you too if you stand in the water.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
-		"attack": "Strike: click someone beside you. They will remember it."}[mode]
+		"attack": "Strike: click someone beside you (they will remember it), or a wall to break it."}[mode]
 	return "%s\n[1-6] aim  [R] rock  [N] noisemaker  [A] %s  [X] strike  [W] wield  [F] fire  [L] load  [M] map  [S] search  [Space] wait  [Esc] cancel" % [now, verb]
 
 
@@ -599,6 +601,8 @@ func _hover_text() -> String:
 			return text
 		return "Point at a tile, a person, a creature or yourself to see what it is."
 	var lines := PackedStringArray([TERRAIN_HELP.get(zone.grid.terrain(hover), "")])
+	if Walls.is_wall(zone, hover) and zone.hero() != null:
+		lines.append(Walls.explain(zone, zone.hero(), hover) + (" Strike it (X) to break it." if bool(Walls.preview(zone, zone.hero(), hover)["ok"]) else ""))
 	for d in TileGrid.NEIGHBOURS:
 		var outside: Vector2i = hover + d
 		if not zone.grid.in_bounds(outside) and not zone.grid.blocks_move(hover) and _edge_leads_to(outside) != "":
@@ -995,6 +999,8 @@ func _click(p: Vector2i) -> void:
 		"attack":
 			if creature != null:
 				_do({"type": "strike", "target": creature.id, "part": aim_part})
+			elif Walls.is_wall(zone, p):
+				_do({"type": "smash", "to": p})
 		_:
 			var item := _loose_item_at(p)
 			var near := p == zone.hero().pos or TileGrid.is_adjacent(p, zone.hero().pos)
@@ -1044,6 +1050,9 @@ func _do(action: Dictionary) -> void:
 		talk_view = {}
 	if str(action["type"]) == "row":
 		_say("You row the currach across the Sound. It takes an hour and a half.")
+	if str(action["type"]) == "smash" and zone.grid.terrain(action["to"]) == TileGrid.RUBBLE:
+		_say("The wall gives way to rubble.")
+		_rebuild()
 	_after(quests_before, xp_before)
 
 
