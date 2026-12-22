@@ -43,7 +43,8 @@ static func describe(e: Entity) -> String:
 	return "Burning: %d a turn" % n if n > 0 else ""
 
 
-## Heats a creature, scaled by what coats it: oily x1.5, wet x0.5.
+## Heats a creature, scaled by what coats it: oily x1.5, wet x0.5. Fires heat_applied first:
+## a part may change the amount or veto it.
 static func heat(_zone: Zone, e: Entity, amount: int, by: String) -> void:
 	var t := temperature(e)
 	if t.flame_point == NEVER:
@@ -53,7 +54,10 @@ static func heat(_zone: Zone, e: Entity, amount: int, by: String) -> void:
 		amount = amount * 3 / 2
 	elif fx != null and fx.has("wet"):
 		amount = amount / 2
-	t.temperature += amount
+	var ev := e.fire(GameEvent.new(&"heat_applied", {"zone": _zone, "amount": amount, "by": by}))
+	if ev.vetoed:
+		return
+	t.temperature += int(ev.data["amount"])
 	if by != "":
 		t.by = by
 

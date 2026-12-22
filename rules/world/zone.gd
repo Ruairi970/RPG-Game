@@ -334,7 +334,7 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("overburdened")
 			cost = sneak_step_delay(h, to) if Stealth.sneaking(h) else step_delay(h, to)
 			h.pos = to
-			Liquids.coat(self, h)
+			entered(h)
 		"strike":
 			var target: Entity = entities.get(str(action.get("target", "")))
 			if target == null or target == h or not target.has_part("Anatomy") or not _alive(target):
@@ -1080,7 +1080,7 @@ func _act_out(e: Entity) -> int:
 			if step != e.pos and grid.can_step(e.pos, step) and blocker(step) == "":
 				cost = step_delay(e, step)
 				e.pos = step
-				Liquids.coat(self, e)
+				entered(e)
 			if bool(it.get("lured", false)) and (e.pos == lure or TileGrid.is_adjacent(e.pos, lure)):
 				deeds.record("lured", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 				lure = NO_LURE
@@ -1323,6 +1323,12 @@ func _next_step(e: Entity, goal: Vector2i) -> Vector2i:
 	return steps[0] if not steps.is_empty() else e.pos
 
 
+## Someone has just stepped onto a tile: entered_cell goes to them, then the pool there coats them.
+func entered(e: Entity) -> void:
+	e.fire(GameEvent.new(&"entered_cell", {"zone": self, "at": e.pos}))
+	Liquids.coat(self, e)
+
+
 func _step_toward(e: Entity, goal: Vector2i) -> int:
 	if TileGrid.is_adjacent(e.pos, goal) and blocker(goal) != "":
 		return delay(e, ACTION_COST)
@@ -1330,7 +1336,7 @@ func _step_toward(e: Entity, goal: Vector2i) -> int:
 	if step != e.pos and blocker(step) == "":
 		var cost := step_delay(e, step)
 		e.pos = step
-		Liquids.coat(self, e)
+		entered(e)
 		return cost
 	return delay(e, ACTION_COST)
 

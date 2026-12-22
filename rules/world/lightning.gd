@@ -48,7 +48,10 @@ static func discharge(zone: Zone, user: Entity, item_id: String, to: Vector2i) -
 	glass.charges -= 1
 	glass.last_dawn = StormGlass.dawn_index(zone.turn())
 	for eid: String in shot["hits"]:
-		zone.hurt(zone.entities[eid], "torso", int(shot["damage"]), user)
+		var victim: Entity = zone.entities[eid]
+		var ev := victim.fire(GameEvent.new(&"discharged", {"zone": zone, "by": user.id, "damage": int(shot["damage"])}))
+		if not ev.vetoed:
+			zone.hurt(victim, "torso", int(ev.data["damage"]), user)
 	zone.deeds.record("discharged", zone.turn(), {"actor": user.id, "target": str(to), "hits": (shot["hits"] as Array).duplicate(), "credit": DeedLog.CREDIT_PLAYER if user.id == zone.hero_id else DeedLog.CREDIT_NONE, "intent": "deliberate"})
 	return ""
 

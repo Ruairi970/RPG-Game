@@ -116,6 +116,7 @@ const LAYOUTS := {
 	# The East Lighthouse on Rathlin's eastern tip: the lighthouse on the cliffs, its old
 	# foghorn in the yard, and a System-swollen seal bull, slow and heavy, that hunts sound.
 	# The foghorn can still be sounded to pull it away. Niamh is kept inside the lighthouse.
+	# Tide pools lie beside the bull's rocks (Q6): water carries a storm glass's bolt.
 	"east_light": [
 		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
 		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
@@ -129,8 +130,8 @@ const LAYOUTS := {
 		"...................f........:%%%",
 		"............................:%%%",
 		"...........................::%%%",
-		"..................s........:%%%%",
-		"..............::...........:%%%%",
+		"..................s~~~.....:%%%%",
+		"..............::~~~~~......:%%%%",
 		".............................%%%",
 		"..........::.................%%%",
 		"..........................::%%%%",
@@ -180,11 +181,13 @@ const HIDDEN := {
 	"church_bay": [{"blueprint": "hatchet", "id": "boathouse_cache", "at": Vector2i(29, 13), "difficulty": 11, "secret": "boathouse_cache"}],
 	# A shop cellar on the seafront that a careful walker notices.
 	"ballycastle_seafront": [{"blueprint": "cellar_hatch", "id": "cellar_hatch", "at": Vector2i(3, 8), "difficulty": 8}],
+	# A storm glass on the lighthouse store's back shelf, behind the paraffin (Q6).
+	"east_light": [{"blueprint": "storm_glass", "id": "lighthouse_storm_glass", "at": Vector2i(22, 7), "difficulty": 10}],
 }
 ## Chests (Q6): where they stand, who owns them, and what is in them.
 const CONTAINERS := {
-	# Siobhán's chest in the Boathouse, beside her tool cache.
-	"church_bay": [{"id": "boathouse_chest", "at": Vector2i(28, 13), "owner": "siobhan", "items": ["rope", "lamp_oil_flask"]}],
+	# Siobhán's chest in the Boathouse, beside her tool cache; her quarry pick breaks stone.
+	"church_bay": [{"id": "boathouse_chest", "at": Vector2i(28, 13), "owner": "siobhan", "items": ["rope", "lamp_oil_flask", "pick"]}],
 	# The lighthouse store: paraffin for the lamp that no longer lights, and spare torches.
 	"east_light": [{"id": "lighthouse_store", "at": Vector2i(19, 6), "owner": "niamh", "items": ["lamp_oil_flask", "lamp_oil_flask", "torch"]}],
 }
