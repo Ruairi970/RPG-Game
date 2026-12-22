@@ -1,39 +1,37 @@
 # STATE
 
-**Milestone:** Q5 Bones 3 (closing the Caves of Qud gaps), built 2026-12-20 from
-docs/plans/q5-bones-3.md after Ruairi's go-ahead (11:19) and scope call (11:23). Q4 Bones 2 and Q5
-are both on PR 7 (not merged). Waiting for Ruairi to look at Q5.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 195 tests, 0 failures (after the review fixes). Scope report docs/plans/q5-scope-report.md.
+**Milestone:** Q6 Bones 4 (sneaking, archetype kits and Qud's world systems), built 2026-12-20 to
+2026-12-22 from docs/plans/q6-bones-4.md after Ruairi's go-ahead (17:39, "Start Q6 now"). Branch
+claude/q6-bones-4; Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
+**Last verified:** 2026-12-22, `scripts/test.sh` with Godot 4.7.1: 256 tests, 0 failures (incl.
+test/rules/architecture_test.gd). Scope report docs/plans/q6-scope-report.md.
 
-## New in Bones 3 (docs/design/qud-parity.md tracks each against Qud)
-- **Goal stack** (`zone.gd` `_perceive`, `_goal_intent`): standing goals (follow, stay, guard,
-  wander, hunt) under reactive ones (flee, kill, investigate); a lost target is hunted for 5 turns;
-  a creature you hurt hunts you.
-- **Crits and riders** (`combat.gd`, `parts/effects.gd`): a blow on an unaware or flanked creature
-  crits (+1 PV, shown before you strike); weapon classes add bleed, cleave, daze or pierce.
-- **Slings and bows** (`parts/missile_weapon.gd`): F takes up and aims, L loads; the first creature
-  or wall on the line takes it; the hover says what it would hit. Every survivor starts with a sling.
-- **Severing:** a cleave on a ruined limb takes it off; no hand, no wielding; one leg, half speed.
-- **Salt rite** (`rite.gd`): Qud's water ritual. Rite balance buys secrets, skills and company;
-  true gossip from the world's dead; killing someone you shared salt with makes you an oathbreaker.
-- **Trade** (`trade.gd`): price multiplier from presence (Ethera plus standing bands),
-  0.20 + 0.04 x presence; feeling only gates trade; merchants restock at dawn. Start purse 20.
-- **Hidden things** (`parts/hidden.gd`): found by walking past (Dexterity + Ethera), Search (S, +2) or a
-  secret; Siobhán's Boathouse cache and a seafront cellar hatch.
-- **Travel by terrain:** road 20, grass 30, moor 40, cliff 60 turns per place passed into.
-- **Creation** (`rules/hero/creation_draft.gd`, `scenes/creation.tscn`, now the main scene): Qud's
-  order with point-buy (2 to 8).
-- **Hooks for Q6:** body slots, `Inventory.worn`, `turn_tick`, `World.companions_for_crossing`,
-  reserved event names. A real Q4 save loads (test/fixtures/q4_save).
+## New in Bones 4 (docs/design/qud-parity.md tracks each against Qud)
+- **Archetype kits and slots** (`equipment.gd`, `parts/wearable.gd`): Breaker cudgel, buckler, padded
+  jacket; Wildcaller short bow, oilskin cloak, arrows, bone whistle; Artificer hatchet, leather
+  apron, toolkit, lamp oil, scrap iron. Everyone carries a torch and a waterskin. Worn armour adds AV.
+- **Weight and chests:** carry 15 x Strength; chests have owners and taking while they watch is theft.
+- **Light and night** (`light.gd`): dusk caps sight at 4, night at 2; a lit torch lights 4 tiles.
+- **Sneaking** (`stealth.gd`): C; noticed 2 tiles closer (min 1), steps take twice as long. The bone
+  whistle (B) places a noise. Hunters beside you follow you across an edge.
+- **Liquids** (`liquids.gd`): water, seawater, lamp oil, blood in drams; pour (P), fill (G); pools
+  coat you wet, oily or bloody.
+- **Fire** (`fire.gd`): Qud's temperatures and flame points; T lights and applies or throws a torch;
+  burning pools spread along oil; oily burns, wet resists, water puts you out.
+- **Lightning** (`lightning.gd`): the storm glass (Z), one charge a day; bolts run through joined
+  water and wet creatures up to 12 tiles, you included; the preview names everyone it hits.
+- **Walls** (`walls.gd`): stone AV 6 / 30 HP, field walls AV 2 / 8; axes and picks +2 PV; rubble.
+- **Tinkering** (`crafting.gd`, content/recipes): take apart for fixed yields (+1 with a toolkit),
+  recipes from the kit or the salt rite (Cathal: the torch), mods (sharp, reinforced; max 3).
+- **Pack panel** (I): wield, wear, light, take apart, mod, chests, drop, make.
+- The reserved events fire (heat_applied, entered_cell, coated, discharged). A Q5 save loads.
 
 ## Gates
-- [x] Q3 and Q4 gates (test/rules/q4_gate_test.gd still passes)
-- [x] Q5 gate run as an automated test (test/rules/q5_gate_test.gd): creation with point-buy, a sling
-      shot, the rite and a bought secret finding the cache, an unaware cleave severing a leg, an
-      unaware sling crit, terrain travel, a dawn restock
-- [ ] Ruairi looks at Q5 (stills and clip: docs/evidence/q5, /mnt/project-files/evidence/q5/)
+- [x] Q3 to Q5 gates still pass
+- [x] Q6 gate as automated runs (test/rules/q6_gate_test.gd): past the seal bull by fire, by
+      lightning (then one arrow) and unseen; an opening run with kits, a chest, a rite recipe, a
+      crafted torch, a broken wall, night and a hound following across an edge
+- [ ] Ruairi looks at Q6 (stills: docs/evidence/q6, /mnt/project-files/evidence/q6/)
 
 ## Next action
-Ruairi answered the open Qud questions (17:29): sneaking yes (Q6), getting lost out of scope, and a
-starting kit per archetype like Qud's callings (Q6). With his go-ahead, plan Q6 Bones 4 (materials,
-equipment slots, hostiles following you, sneaking, archetype kits).
+Ruairi reviews the Q6 pull request. Q7 (the hub) needs his go-ahead.

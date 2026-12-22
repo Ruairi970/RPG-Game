@@ -389,7 +389,7 @@ func _build_ui() -> void:
 	_ui_hover = _label(layer, Vector2(890, 120), 14)
 	_ui_hover.custom_minimum_size = Vector2(360, 0)
 	_ui_hover.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_ui_actions = _label(layer, Vector2(16, 650), 14)
+	_ui_actions = _label(layer, Vector2(16, 628), 14)
 	_ui_log = _label(layer, Vector2(16, 170), 13)
 	_ui_log.custom_minimum_size = Vector2(600, 0)
 	_ui_log.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -465,6 +465,9 @@ func _refresh() -> void:
 	for p: Vector2i in zone.heat:
 		if Fire.burning(zone, p):
 			_mark_tile(p, Color(1.0, 0.45, 0.1, 0.75))
+	for e: Entity in zone.entities.values():
+		if e.pos != Zone.CARRIED and Fire.is_burning(e) and makes_out(e):
+			_mark_tile(e.pos, Color(1.0, 0.3, 0.05, 0.6))
 	_shade_night()
 	var throw := _throw_preview()
 	if bool(throw.get("ok", false)):
@@ -583,7 +586,7 @@ func _actions_text() -> String:
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you (they will remember it), or a wall to break it."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike  [W] wield  [F] fire  [L] load  [I] pack  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker  [M] map  [S] search  [Space] wait  [Esc] cancel" % [now, verb]
+	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [M] map  [S] search  [Space] wait  [Esc] cancel\n[C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -1116,11 +1119,28 @@ func _report(was: Zone, before: int) -> void:
 			"salvaged":
 				_say("You strip something useful from %s." % _name(str(d["target"])))
 			"thrown":
-				var item := str(d["item"])
+				var item := str(db.blueprints.defs[str(d["item"])].display_name).to_lower() if db.blueprints.defs.has(str(d["item"])) else str(d["item"])
+				if str(d["item"]) == "lamp_oil_flask":
+					_say("It breaks and spills lamp oil.")
 				if str(d["hit"]) != "":
 					_say("Your %s hits %s." % [item, _name(str(d["hit"]))])
 				else:
 					_say("Your %s lands." % item + (" It clatters." if item == "noisemaker" else ""))
+			"set_alight":
+				_say("You put the torch to it.")
+			"discharged":
+				var who := PackedStringArray()
+				for eid: String in d["hits"]:
+					who.append("you" if eid == zone.hero_id else _name(eid))
+				_say("Lightning cracks from the storm glass%s." % (" and strikes " + " and ".join(who) if not who.is_empty() else ""))
+			"wall_struck":
+				_say("You strike the wall for %d." % int(d["damage"]))
+			"crafted":
+				_say("You make a %s." % Crafting.recipe_name(db, str(d["recipe"])))
+			"took_apart":
+				_say("You take the %s apart." % str(db.blueprints.defs[str(d["item"])].display_name).to_lower())
+			"modded":
+				_say("Your %s is now %s." % [str(db.blueprints.defs[str(d["item"])].display_name).to_lower(), Crafting.recipe_name(db, str(d["mod"]))])
 			"claimed":
 				_say("You claim the heart. The System marks you as its guardian; the place is yours.")
 			"found":
@@ -1481,7 +1501,8 @@ func _thing_at(p: Vector2i) -> Entity:
 
 
 ## Dev only: "step:3,2;strike:system_ram;wait:30;throw:noisemaker:4,5;mark:seal_bull;hold;
-## part:leg_l;hover:6,11;hover_on:cathal;place:system_ram:9,11" (place is staging for captures only).
+## part:leg_l;hover:6,11;hover_on:cathal;place:system_ram:9,11;give:storm_glass;key:torch;click:5,6;click_on:seal_bull;
+## mode:attack" (place and give are staging for captures only).
 func _apply_dev_actions(spec: String) -> void:
 	for raw in spec.split(";", false):
 		var bits := raw.split(":")
@@ -1535,5 +1556,24 @@ func _apply_dev_actions(spec: String) -> void:
 						break
 			"examine", "wield":
 				_do({"type": bits[0], "target": bits[1], "item": bits[1]})
+			"give":
+				var item := db.blueprints.spawn(bits[1], "dev_%s_%d" % [bits[1], zone.entities.size()])
+				zone.give(zone.hero(), item)
+			"key":
+				match bits[1]:
+					"torch": torch_key()
+					"glass": glass_key()
+					"pack": pack_key()
+					"sneak": sneak_key()
+					"pour": pour_key()
+			"click":
+				var xy := bits[1].split(",")
+				_click(Vector2i(int(xy[0]), int(xy[1])))
+			"click_on":
+				_click((zone.entities[bits[1]] as Entity).pos)
+			"mode":
+				mode = bits[1]
+			"take_up":
+				_do({"type": "wield", "item": _carried_id(bits[1])})
 			_:
 				_do({"type": bits[0]})
