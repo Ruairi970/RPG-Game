@@ -41,7 +41,7 @@ const REASONS := {
 	"not_a_storm_glass": "that isn't a storm glass",
 	"no_charge": "the storm glass is spent; it fills again at dawn",
 	"out_of_sight": "you can't see that tile",
-	"overburdened": "you carry too much to move; drop something (D)",
+	"overburdened": "you carry too much to move; drop something from your pack (I)",
 	"no_container": "there is nothing there to open",
 	"not_in_it": "that isn't in there",
 	"not_wearable": "that isn't something you can wear",
@@ -1346,27 +1346,49 @@ func _pack_lines() -> Dictionary:
 	var inv := h.get_part("Inventory") as Inventory
 	if pack_item != "" and inv.items.has(pack_item):
 		return _item_lines(pack_item)
+	# A chest beside you comes first, so its things stay on screen however much you carry.
 	var lines: Array = []
-	for item_id in inv.items:
-		var tags := PackedStringArray()
-		if inv.wielded == item_id:
-			tags.append("in hand")
-		if inv.slot_of(item_id) != "":
-			tags.append("worn")
-		var stack := (zone.entities[item_id] as Entity).get_part("Stack") as Stack
-		var label := ("%d x " % stack.count if stack != null and stack.count > 1 else "") + zone.name_of(item_id)
-		lines.append({"text": label + (" (%s)" % ", ".join(tags) if not tags.is_empty() else ""), "enabled": true, "open": item_id})
-	for recipe_id: String in db.recipes:
-		var def: RecipeDef = db.recipes[recipe_id]
-		if def.kind == "item" and Crafting.knows(hero, db, recipe_id):
-			var ok := Crafting.has_all(zone, h, def.needs)
-			lines.append({"text": "Make a %s (%s)%s" % [def.display_name, _needs_words(def.needs), "" if ok else "  (you lack the materials)"], "enabled": ok, "do": {"type": "craft", "recipe": recipe_id}})
 	for box_id in _boxes_beside():
 		var box: Entity = zone.entities[box_id]
 		var owner := (box.get_part("ItemContainer") as ItemContainer).owner
 		for item_id in (box.get_part("Inventory") as Inventory).items:
 			var warn := "  (%s owns it: if they see you take it, it is theft)" % zone.name_of(owner) if owner != "" and zone.entities.has(owner) else ""
 			lines.append({"text": "Take the %s from the %s%s" % [zone.name_of(item_id).to_lower(), zone.name_of(box_id).to_lower(), warn], "enabled": true, "do": {"type": "take", "container": box_id, "item": item_id}})
+	# Loose things of one kind (twelve arrows) share a line; what is in hand or worn has its own.
+	var counted := {}
+	var first := {}
+	for item_id in inv.items:
+		var e: Entity = zone.entities[item_id]
+		if inv.wielded == item_id or inv.slot_of(item_id) != "":
+			continue
+		var stack := e.get_part("Stack") as Stack
+		var key := e.blueprint + "|" + zone.name_of(item_id)
+		counted[key] = int(counted.get(key, 0)) + (stack.count if stack != null else 1)
+		if not first.has(key):
+			first[key] = item_id
+	for item_id in inv.items:
+		var e: Entity = zone.entities[item_id]
+		var tags := PackedStringArray()
+		if inv.wielded == item_id:
+			tags.append("in hand")
+		if inv.slot_of(item_id) != "":
+			tags.append("worn")
+		var count := 1
+		if tags.is_empty():
+			var key := e.blueprint + "|" + zone.name_of(item_id)
+			if first[key] != item_id:
+				continue
+			count = int(counted[key])
+		else:
+			var stack := e.get_part("Stack") as Stack
+			count = stack.count if stack != null else 1
+		var label := ("%d x " % count if count > 1 else "") + zone.name_of(item_id)
+		lines.append({"text": label + (" (%s)" % ", ".join(tags) if not tags.is_empty() else ""), "enabled": true, "open": item_id})
+	for recipe_id: String in db.recipes:
+		var def: RecipeDef = db.recipes[recipe_id]
+		if def.kind == "item" and Crafting.knows(hero, db, recipe_id):
+			var ok := Crafting.has_all(zone, h, def.needs)
+			lines.append({"text": "Make a %s (%s)%s" % [def.display_name, _needs_words(def.needs), "" if ok else "  (you lack the materials)"], "enabled": ok, "do": {"type": "craft", "recipe": recipe_id}})
 	return {"text": "Your pack. Carrying %d of %d lb. Pick a thing to see what you can do with it." % [zone.carried_weight(h), zone.carry_capacity(h)], "lines": lines}
 
 

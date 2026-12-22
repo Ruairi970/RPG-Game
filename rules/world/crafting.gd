@@ -189,7 +189,8 @@ static func _give(zone: Zone, holder: Entity, what: Dictionary) -> void:
 	for bp_id: String in what:
 		for i in int(what[bp_id]):
 			var n := zone.entities.size()
-			while zone.entities.has("%s_made_%d" % [bp_id, n]):
+			while zone.entities.has("%s_%s_made_%d" % [zone.id, bp_id, n]):
 				n += 1
-			var made := zone.db.blueprints.spawn(bp_id, "%s_made_%d" % [bp_id, n])
+			# The zone's id keeps the id unique when the thing is carried into another zone.
+			var made := zone.db.blueprints.spawn(bp_id, "%s_%s_made_%d" % [zone.id, bp_id, n])
 			zone.give(holder, made)

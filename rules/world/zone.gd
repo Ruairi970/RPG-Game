@@ -28,6 +28,7 @@ var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
 var lure := NO_LURE  # the last noise that sound hunters go to
 var pools: Dictionary = {}  # Vector2i -> {liquid id: drams} (see Liquids)
+var built_for := 0  # the milestone whose zone tables built this zone (see Zones.upgrade); 0 before Q6
 var heat: Dictionary = {}  # Vector2i -> {"t": temperature, "by": entity id}; tiles off rest (see Fire)
 var fallen: Dictionary = {}  # entity id -> {"name", "by", "zone", "turn"}: who died here
 var db: ContentDB  # content; not saved
@@ -572,7 +573,7 @@ func _container_move(h: Entity, kind: String, container_id: String, item_id: Str
 	var to := h if kind == "take" else box
 	if not (from.get_part("Inventory") as Inventory).take_out(item_id):
 		return "not_in_it" if kind == "take" else "not_carried"
-	(to.get_part("Inventory") as Inventory).items.append(item_id)
+	give(to, entities[item_id])  # stacks of the same thing merge
 	if kind == "take" and holder.owner != "":
 		_theft(holder.owner, box)
 	return ""
@@ -1436,6 +1437,7 @@ func place_near(e: Entity, at: Vector2i) -> Vector2i:
 func catch_up(to_ticks: int) -> void:
 	now = maxi(now, to_ticks)
 	lure = NO_LURE
+	_turn_tick()  # the time away passes here, before anyone arrives carrying their own clock
 	for eid in actors():
 		if eid == hero_id:
 			continue
@@ -1480,6 +1482,7 @@ func to_dict() -> Dictionary:
 		"ticked_turn": ticked_turn,
 		"pools": _pools_to_list(),
 		"heat": _heat_to_list(),
+		"built_for": built_for,
 		"wall_damage": grid.wall_damage.keys().map(func(p: Vector2i) -> Array: return [p.x, p.y, int(grid.wall_damage[p])]),
 		"deeds": deeds.to_dict(),
 		"fallen": fallen.duplicate(true),
@@ -1502,6 +1505,7 @@ static func from_dict(d: Dictionary, content: ContentDB) -> Zone:
 		z.arrival[key] = int(d["arrival"][key])
 	z._arrivals = int(d.get("arrivals", z.arrival.size()))
 	z.ticked_turn = int(d.get("ticked_turn", -1))
+	z.built_for = int(d.get("built_for", 0))
 	var l: Array = d.get("lure", [-1, -1])
 	z.lure = Vector2i(int(l[0]), int(l[1]))
 	for entry: Array in d.get("pools", []):

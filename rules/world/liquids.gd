@@ -67,10 +67,20 @@ static func is_conductive(zone: Zone, p: Vector2i) -> bool:
 ## Pours drams of a liquid onto a tile, spilling past 100 into the four neighbours.
 static func pour(zone: Zone, p: Vector2i, liquid: String, amount: int) -> void:
 	var left := _fill_tile(zone, p, liquid, amount)
+	_quench(zone, p, liquid)
 	for d in SPILL_ORDER:
 		if left <= 0:
 			return
+		var before := left
 		left = _fill_tile(zone, p + d, liquid, left)
+		if left < before:
+			_quench(zone, p + d, liquid)
+
+
+## A liquid that puts out fire (water, seawater) cools the tile it lands on.
+static func _quench(zone: Zone, p: Vector2i, liquid: String) -> void:
+	if bool((KINDS.get(liquid, {}) as Dictionary).get("puts_out", false)):
+		zone.heat.erase(p)
 
 
 ## Adds up to the room left on one tile; returns what didn't fit. Pouring into the sea is lost

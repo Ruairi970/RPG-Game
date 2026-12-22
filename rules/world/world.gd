@@ -80,6 +80,8 @@ func _step_off(to: Vector2i) -> Dictionary:
 	var next := str((Zones.EDGES.get(active.id, {}) as Dictionary).get(side, ""))
 	if next == "" or not TileGrid.is_adjacent(h.pos, to):
 		return {"ok": false, "reason": "blocked", "crossed": false}
+	if active.overburdened(h):
+		return {"ok": false, "reason": "overburdened", "crossed": false}
 	var ev := h.fire(GameEvent.new(&"before_action", {"action": {"type": "step", "to": to}, "zone": active}))
 	if ev.vetoed:
 		return {"ok": false, "reason": ev.reason, "crossed": false}
@@ -125,6 +127,8 @@ func travel(zone_id: String) -> Dictionary:
 	active.advance()
 	if active.hero() == null or active.current() != active.hero_id:
 		return {"ok": false, "reason": "not_your_turn", "crossed": false}
+	if active.overburdened(active.hero()):
+		return {"ok": false, "reason": "overburdened", "crossed": false}
 	for option: Dictionary in travel_options():
 		if str(option["zone"]) != zone_id:
 			continue
@@ -183,6 +187,8 @@ func _row(boat_id: String) -> Dictionary:
 		return {"ok": false, "reason": "no_boat", "crossed": false}
 	if boat.pos != h.pos and not TileGrid.is_adjacent(boat.pos, h.pos):
 		return {"ok": false, "reason": "out_of_reach", "crossed": false}
+	if active.overburdened(h):
+		return {"ok": false, "reason": "overburdened", "crossed": false}
 	var crossing: Dictionary = Zones.CROSSINGS[active.id]
 	var to := str(crossing["to"])
 	var mooring: Vector2i = Zones.MOORINGS[to]
@@ -228,6 +234,7 @@ func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99, walking :
 	var z: Zone
 	if frozen.has(zone_id):
 		z = Zone.from_dict(frozen[zone_id]["zone"], db)
+		Zones.upgrade(z, db)
 		frozen.erase(zone_id)
 		z.catch_up(t)
 	else:
@@ -295,6 +302,7 @@ static func from_dict(d: Dictionary, content: ContentDB, hero: Hero) -> World:
 	w.db = content
 	w.hero_data = hero
 	w.active = Zone.from_dict(d["active"], content)
+	Zones.upgrade(w.active, content)
 	w.active.attach_hero(hero)
 	for zid: String in d.get("frozen", {}):
 		w.frozen[zid] = JsonUtil.decode(d["frozen"][zid])

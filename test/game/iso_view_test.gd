@@ -449,3 +449,18 @@ func test_pour_and_fill_from_the_screen() -> void:
 	assert_str(view.mode).is_equal("fill")
 	view._click(Vector2i(11, 6))
 	assert_str((zone.entities[flask].get_part("LiquidContainer") as LiquidContainer).liquid).is_equal("lamp_oil")
+
+
+## The pack panel lists a chest beside you before your pack, and stacks arrows on one line.
+func test_pack_panel_fits_a_wildcaller_beside_a_chest() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	TestKit.hand(zone, ["arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow"])
+	var chest: Entity = zone.entities["boathouse_chest"]
+	zone.hero().pos = zone.place_near(zone.hero(), chest.pos)
+	zone.plan_all()
+	view.pack_key()
+	var texts: Array = (view._panel_lines()["lines"] as Array).map(func(l: Dictionary) -> String: return str(l["text"]))
+	assert_str(str(texts[0])).starts_with("Take the ")
+	assert_int(texts.filter(func(t: String) -> bool: return t.contains("Arrow")).size()).is_equal(1)
+	assert_bool(texts.any(func(t: String) -> bool: return t.begins_with("12 x Arrow"))).is_true()

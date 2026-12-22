@@ -141,6 +141,8 @@ const LAYOUTS := {
 	],
 }
 
+## The milestone the zone tables below are written for; saved zones older than it are upgraded.
+const BUILT_FOR := 6
 const MARKERS := {
 	"H": "survivor", "h": "rail_hound", "s": "seal_bull", "f": "foghorn",
 	"i": "islander", "r": "system_ram", "o": "rock", "c": "currach", "b": "islander",
@@ -182,14 +184,15 @@ const HIDDEN := {
 	# A shop cellar on the seafront that a careful walker notices.
 	"ballycastle_seafront": [{"blueprint": "cellar_hatch", "id": "cellar_hatch", "at": Vector2i(3, 8), "difficulty": 8}],
 	# A storm glass on the lighthouse store's back shelf, behind the paraffin (Q6).
-	"east_light": [{"blueprint": "storm_glass", "id": "lighthouse_storm_glass", "at": Vector2i(22, 7), "difficulty": 10}],
+	"east_light": [{"blueprint": "storm_glass", "id": "lighthouse_storm_glass", "at": Vector2i(22, 7), "difficulty": 10, "since": 6}],
 }
-## Chests (Q6): where they stand, who owns them, and what is in them.
+## Chests (Q6): where they stand, who owns them, and what is in them. "since" is the milestone a
+## thing first appeared in, so a zone saved before it gains it on load (see upgrade).
 const CONTAINERS := {
 	# Siobhán's chest in the Boathouse, beside her tool cache; her quarry pick breaks stone.
-	"church_bay": [{"id": "boathouse_chest", "at": Vector2i(28, 13), "owner": "siobhan", "items": ["rope", "lamp_oil_flask", "pick"]}],
+	"church_bay": [{"id": "boathouse_chest", "at": Vector2i(28, 13), "owner": "siobhan", "items": ["rope", "lamp_oil_flask", "pick"], "since": 6}],
 	# The lighthouse store: paraffin for the lamp that no longer lights, and spare torches.
-	"east_light": [{"id": "lighthouse_store", "at": Vector2i(19, 6), "owner": "niamh", "items": ["lamp_oil_flask", "lamp_oil_flask", "torch"]}],
+	"east_light": [{"id": "lighthouse_store", "at": Vector2i(19, 6), "owner": "niamh", "items": ["lamp_oil_flask", "lamp_oil_flask", "torch"], "since": 6}],
 }
 ## Entity ids for named people, by zone and marker.
 ## A list names each of several things from one marker, in reading order.
@@ -306,6 +309,21 @@ static func build_zone(zone_id: String, db: ContentDB, start_minute := 480) -> Z
 	return z
 
 
+## A zone saved by an older build gains what later milestones added to it: new hidden things and
+## chests (by their stable ids) and new water where its ground is still clear.
+static func upgrade(z: Zone, db: ContentDB) -> void:
+	if z.built_for >= BUILT_FOR or not LAYOUTS.has(z.id):
+		return
+	var now_grid := TileGrid.from_layout(PackedStringArray(LAYOUTS[z.id]))
+	for y in mini(now_grid.height, z.grid.height):
+		for x in mini(now_grid.width, z.grid.width):
+			var p := Vector2i(x, y)
+			if now_grid.terrain(p) == TileGrid.WATER and z.grid.terrain(p) == TileGrid.FLOOR and z.blocker(p) == "":
+				z.grid.set_terrain(p, TileGrid.WATER)
+	_place_things(z, z.id, db, z.built_for)
+	z.built_for = BUILT_FOR
+
+
 static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 	for mark: String in z.grid.markers:
 		if mark == "H" or not MARKERS.has(mark):
@@ -318,18 +336,8 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 				var named: Variant = NAMED[zone_id][mark]
 				eid = str(named[n]) if named is Array else str(named)
 			z.add(db.blueprints.spawn(blueprint, eid), spots[n])
-	for thing: Dictionary in HIDDEN.get(zone_id, []):
-		var e := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
-		Zone.hide_thing(e, int(thing["difficulty"]), str(thing.get("secret", "")))
-		z.add(e, thing["at"])
-	for box: Dictionary in CONTAINERS.get(zone_id, []):
-		var chest := db.blueprints.spawn("chest", str(box["id"]))
-		(chest.get_part("ItemContainer") as ItemContainer).owner = str(box.get("owner", ""))
-		z.add(chest, box["at"])
-		var n := 0
-		for bp_id: String in box["items"]:
-			z.give(chest, db.blueprints.spawn(bp_id, "%s_%s_%d" % [box["id"], bp_id, n]))
-			n += 1
+	_place_things(z, zone_id, db, -1)
+	z.built_for = BUILT_FOR
 	for person: String in PEOPLE:
 		if z.entities.has(person):
 			_dress(z, z.entities[person], PEOPLE[person], db)
@@ -340,6 +348,26 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 	if zone_id == "church_bay":
 		_people_of_church_bay(z)
 	z.plan_all()
+
+
+## Places the zone's hidden things and chests added after milestone `after` (-1: all of them).
+static func _place_things(z: Zone, zone_id: String, db: ContentDB, after: int) -> void:
+	for thing: Dictionary in HIDDEN.get(zone_id, []):
+		if int(thing.get("since", 0)) <= after or z.entities.has(str(thing["id"])):
+			continue
+		var e := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
+		Zone.hide_thing(e, int(thing["difficulty"]), str(thing.get("secret", "")))
+		z.add(e, thing["at"])
+	for box: Dictionary in CONTAINERS.get(zone_id, []):
+		if int(box.get("since", 0)) <= after or z.entities.has(str(box["id"])):
+			continue
+		var chest := db.blueprints.spawn("chest", str(box["id"]))
+		(chest.get_part("ItemContainer") as ItemContainer).owner = str(box.get("owner", ""))
+		z.add(chest, box["at"])
+		var n := 0
+		for bp_id: String in box["items"]:
+			z.give(chest, db.blueprints.spawn(bp_id, "%s_%s_%d" % [box["id"], bp_id, n]))
+			n += 1
 
 
 ## Names a person, gives them their words and their goods.
