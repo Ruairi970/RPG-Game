@@ -72,6 +72,7 @@ monetisation, percentage-bonus progression. Heir/succession UI is postponed: res
 
 ## Where things are
 - docs/STATE.md        current milestone, last verified checkpoint, next action (read every session; keep < 60 lines)
+- docs/ARCHITECTURE.md how the code fits together and how to add a system (read before changing rules/ or game/)
 - docs/design/         milestones.md, progression.md, tactics.md, hub.md, art-direction.md, bloodlines.md,
                        plugins.md, qud-parity.md (which Qud systems are in, partly in, not yet, or different)
 - docs/superpowers/specs/  milestone designs (Q3: 2026-12-20-island-hub-design.md)
@@ -87,7 +88,12 @@ monetisation, percentage-bonus progression. Heir/succession UI is postponed: res
   progression, saves. Presentation reads results and never changes rules or randomness.
 - The old side-view build was removed on 2026-12-20 (Ruairi: drop the Darkest Dungeon leftovers). Its
   body rules now live in rules/body/ and the deed log in rules/progression/.
-- Content is Resources with stable string IDs, validated on load and in tests.
+- Entities are Qud's model: parts that talk through events, built from blueprints. No ECS library.
+- Write systemic rules: code acts on properties (flammable, conductive, heavy), never on a named creature,
+  person, item or place. A new thing should need only a content file.
+- Content is Resources with stable string IDs, validated on load and in tests. Maps, people, factions and
+  other tables go in content/, not in script constants.
+- One system per file. zone.gd routes to systems; don't add new rules to it.
 - Separate seeded RNG streams: encounters, loot, mutations, offers, cosmetics.
 - Saves: versioned JSON split into hero, lineage, settlement, world, settings. Never overwrite a
   good save with a failed write.
@@ -98,9 +104,14 @@ monetisation, percentage-bonus progression. Heir/succession UI is postponed: res
 - Stop and ask Ruairi before: changing a pillar or non-goal, changing engine or a pinned version, adding
   a dependency, breaking save compatibility, spending money, uploading project material anywhere, or
   starting the next milestone.
+- One system at a time: build it, test it alone, test it meeting at least one existing system, then
+  start the next.
+- No placeholders: no TODOs, stub functions or made-up data in rules/ or game/. If something isn't
+  finished, leave it out and mark it Partly or Not yet in qud-parity.md. (Graybox art is fine until Q9.)
 - Everything else reversible: decide, do it, log it in docs/decisions.md.
 - Tests: headless GdUnit4 via `GODOT_BIN=... scripts/test.sh`. After a failure, re-run only the failing
-  tests while fixing.
+  tests while fixing. test/rules/architecture_test.gd enforces the rules above that a test can check;
+  never loosen it to get a pass.
 - Honesty: distinguish automated results, direct observation, hypothesis and human feedback. Never claim
   a playtest, listening session or screenshot that did not happen. Agents cannot judge fun; ask Ruairi.
 
