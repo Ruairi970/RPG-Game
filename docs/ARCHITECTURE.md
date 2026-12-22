@@ -1,0 +1,54 @@
+# Architecture
+
+How the game is put together and how to add to it. Read it before writing code in rules/ or game/, and
+update it in the same pull request when the structure changes. What is built and tested lives in
+docs/design/qud-parity.md and docs/STATE.md, not here.
+
+## Shape
+```
+content/*.tres  -->  rules/ (no scenes, no Nodes)  -->  game/ and scenes/ (draw and take input)
+                          |
+                          +-->  saves (versioned JSON)
+```
+- `rules/` runs headless and never imports from `game/` or `scenes/`. `game/` reads results and sends
+  actions; it never changes a rule or draws from a gameplay random stream.
+- `content/` holds what things are. `rules/` holds how properties behave.
+
+## The model: Caves of Qud's, not a strict ECS
+| Piece | Where | What it is |
+| --- | --- | --- |
+| Entity | rules/world/entity.gd | Anything in the world: an id, a position and a list of parts |
+| Part | rules/world/part.gd, parts/ | One trait with its own data; may handle or veto events |
+| GameEvent | rules/world/game_event.gd | A message to an entity; parts see it in order, a veto stops it |
+| Blueprint | blueprint_def.gd, content/blueprints | A template that inherits and overrides part values |
+| Zone | rules/world/zone.gd | One map: grid, entities, clock, energy timeline, shown intents |
+| World | rules/world/world.gd | Linked zones; the ones you leave freeze and catch up |
+| System file | combat.gd, trade.gd, rite.gd, talk.gd | Rules that span entities, as static functions |
+| Hero | rules/hero/hero.gd | Growth, journal and standing; the body is shared with its entity |
+
+Parts hold data and small reactions to events. A strict ECS would forbid the reactions; Qud does not,
+and it is the model we copy. We don't add an ECS library: its gain is speed over tens of thousands of
+objects a frame, and only the active zone runs here, one turn at a time.
+
+## Adding a thing
+A new creature, item, person or place should need only a file in content/. If it needs code, the code
+is a new property that other things could have too.
+
+## Adding a system
+1. Name the Qud behaviour it copies (docs/research/caves-of-qud-deep-dive.md) and its parity row.
+2. List the systems it should meet (water, fire, light, noise, wounds, factions, the hub) in the plan.
+3. Give it its own file in `rules/world/`. `zone.gd` only calls it: from `act`, from `turn_tick` or from
+   an event. Per-object data goes in a part.
+4. Write each rule about a property ("conductive", "flammable", "weighs more than 5"), never about a
+   named creature, item or place.
+5. Test it alone, then test at least one meeting with an existing system that has no code of its own.
+6. Test that it saves and loads to the same bytes, and that the last milestone's save still loads.
+
+## Known debt
+Fix each one when a milestone next works on that file, in its own commit with the tests still green.
+- `zones.gd` holds maps, links, people, goods and schedules as constants, and Church Bay has its own
+  function. They belong in content/ as Resources. Do this before adding more places or people.
+- `factions.gd` holds faction names and relations as constants. They belong in content/ too.
+  `zone.gd` also bars the "beasts" faction by name from hearts; that should be a property.
+- `zone.gd` is over 1,200 lines and mixes throwing, shooting, planning and the timeline. Move a group
+  of rules out when you next change it; don't add new rules to it.

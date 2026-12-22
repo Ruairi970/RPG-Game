@@ -18,7 +18,8 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Travel time by terrain | In (Q5) | Each place has a terrain: road 20, grass 30, moor 40, cliff 60 turns. A trip adds up each place passed into, and the map says how. |
 | Getting lost on the world map | Different on purpose | Out of scope (Ruairi 2026-12-20 17:29): world-map travel always arrives. Now a CLAUDE.md non-goal. |
 | Depth and strata (caves under zones) | Not yet | Unplanned. Candidates: Bruce's Cave, sea caves. |
-| Procedurally generated zones, villages, quests and history (sultans) | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |
+| Procedurally generated zones, villages and quests | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |
+| Generated histories and names (sultans, relics, places) | Not yet (after the hub, Q7) | Ruairi (2026-12-22 01:12): plan it after the hub. Text only; maps stay hand-built. Qud picks random life events and writes them up with a replacement grammar (docs/research/ai-build-advice-review.md). |
 | Energy timeline: quickness, move speed, action costs | In (Q3) | No ±10% jitter; fixed tie-break; the order of who acts next is shown. |
 | Day and night clock | Partly | Clock and schedules exist; no darkness yet (Q6). |
 
