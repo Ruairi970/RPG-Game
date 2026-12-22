@@ -50,7 +50,7 @@ func test_each_archetype_starts_with_its_kit() -> void:
 	assert_str(_wielded(wild)).is_equal("short_bow")
 	assert_dict(_worn(wild)).is_equal({"back": "oilskin_cloak"})
 	assert_int(_carried(wild).count("arrow")).is_equal(12)
-	for bp in ["bone_whistle", "snare", "torch", "waterskin"]:
+	for bp in ["bone_whistle", "torch", "waterskin"]:
 		assert_bool(_carried(wild).has(bp)).override_failure_message(bp).is_true()
 	var art := Zones.build("church_bay", _hero("artificer"), db)
 	assert_str(_wielded(art)).is_equal("hatchet")

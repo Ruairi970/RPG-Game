@@ -42,7 +42,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | Genotype, calling and caste | Different on purpose | Origins, Aspects and archetypes (Ruairi's progression brief). |
-| Starting equipment by calling or caste | In (Q6) | Each archetype has Qud's "Equipped" and "In inventory" lists (Ruairi 17:29): Breaker a cudgel, buckler and padded jacket, and a whetstone; Wildcaller a short bow, oilskin cloak, 12 arrows, a bone whistle and a snare; Artificer a hatchet and leather apron, a toolkit, lamp oil and 2 scrap iron. Everyone also carries a torch and a waterskin. Creation's summary lists the kit. Later classes will add their own. |
+| Starting equipment by calling or caste | In (Q6) | Each archetype has Qud's "Equipped" and "In inventory" lists (Ruairi 17:29): Breaker a cudgel, buckler and padded jacket, and a whetstone; Wildcaller a short bow, oilskin cloak, 12 arrows and a bone whistle (the planned snare was cut: traps are Not yet); Artificer a hatchet and leather apron, a toolkit, lamp oil and 2 scrap iron. Everyone also carries a torch and a waterskin. Creation's summary lists the kit. Later classes will add their own. |
 | Point-buy attributes | In (Q5) | Five attributes (S, D, C, E, R); 5 points at creation, each attribute from 2 to 8 (lowering one gives its point back). The creation screen walks Qud's order: origin, archetype, body and traits, attributes, name, summary. |
 | XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
 | Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
@@ -80,6 +80,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Hidden things and searching | In (Q5), different on purpose | No roll: a hidden thing is found when you stand next to it and Dexterity + Ethera reaches its difficulty, or by Search (S, one turn, +2), or by learning the secret that names it. Hover beside one says "You sense something here." Qud rolls Intelligence. Siobhán's Boathouse cache (11) and a seafront cellar hatch (8). |
 | Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
 | Tinkering: disassembly, recipes, mods | In (Q6), deterministic | Take apart (fixed yield per item; a toolkit adds 1 of the first material). Recipes (RecipeDef in content/recipes) come from the archetype kit or the salt rite (Cathal teaches the torch for 50). Mods: at most 3 per item, each once; sharp (+1 PV, scrap iron; blades, axes, spears; a whetstone lets anyone apply it), reinforced (+1 AV, leather; armour). Materials stack: scrap iron, timber, cloth, leather, System shard. [diff] Qud rolls for extra bits and a 25% chance to learn a recipe; data disks and bits tiers are not in. |
+| Traps and snares | Not yet | Cut from the Wildcaller kit in Q6 rather than ship an item with no rule (the no-placeholders rule). |
 | Cooking and meal effects | Not yet | Unplanned. |
 | Hunger and thirst | Different on purpose | Not now (CLAUDE.md non-goal, Ruairi 2026-12-20); possibly later. |
 | Water as currency | Different on purpose | Aetherium (Ruairi 10:05). |
