@@ -3,7 +3,7 @@
 **Milestone:** Q6 Bones 4 (sneaking, archetype kits and Qud's world systems), built 2026-12-20 to
 2026-12-22 from docs/plans/q6-bones-4.md after Ruairi's go-ahead (17:39, "Start Q6 now"). Branch
 claude/q6-bones-4; Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
-**Last verified:** 2026-12-22, `scripts/test.sh` with Godot 4.7.1: 256 tests, 0 failures (incl.
+**Last verified:** 2026-12-22, `scripts/test.sh` with Godot 4.7.1: 264 tests, 0 failures (incl.
 test/rules/architecture_test.gd). Scope report docs/plans/q6-scope-report.md.
 
 ## New in Bones 4 (docs/design/qud-parity.md tracks each against Qud)
