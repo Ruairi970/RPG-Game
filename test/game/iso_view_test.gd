@@ -389,6 +389,44 @@ func _ok_act(zone: Zone, action: Dictionary) -> void:
 	assert_bool(zone.act(action)["ok"]).is_true()
 
 
+func test_pack_panel_wears_crafts_and_takes_apart() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	view.pack_key()
+	var shown: Dictionary = view._panel_lines()
+	assert_str(str(shown["text"])).contains("Carrying")
+	assert_str(view._status_text()).contains("Carrying")
+	assert_str(view._status_text()).not_contains("Rocks")
+	# Open the hatchet: take it apart from the panel.
+	var hatchet := TestKit.hand(zone, ["hatchet"])[0]
+	var lines: Array = view._panel_lines()["lines"]
+	var at := lines.map(func(l: Dictionary) -> String: return str(l.get("open", ""))).find(hatchet)
+	view._pick(at)
+	var item_lines: Array = view._panel_lines()["lines"]
+	var apart := item_lines.map(func(l: Dictionary) -> String: return str(l["text"])).filter(func(t: String) -> bool: return t.begins_with("Take it apart."))
+	assert_str(str(apart[0])).is_equal("Take it apart. Takes apart into 1 scrap iron and 1 timber.")
+	view._pick(item_lines.map(func(l: Dictionary) -> String: return str(l["text"])).find(apart[0]))
+	assert_bool(zone.entities.has(hatchet)).is_false()
+	assert_bool(view.pack_open).is_true()
+	# Wear a jacket from the panel.
+	var jacket := TestKit.hand(zone, ["oilskin_cloak"])[0]  # the back slot is free
+	lines = view._panel_lines()["lines"]
+	view._pick(lines.map(func(l: Dictionary) -> String: return str(l.get("open", ""))).find(jacket))
+	item_lines = view._panel_lines()["lines"]
+	view._pick(item_lines.map(func(l: Dictionary) -> String: return str(l["text"])).find("Wear it."))
+	assert_str((h.get_part("Inventory") as Inventory).slot_of(jacket)).is_not_empty()
+	# Craft a torch once the recipe is known.
+	view.hero.recipes.append("torch")
+	TestKit.hand(zone, ["cloth", "timber"])
+	view.pack_item = ""
+	lines = view._panel_lines()["lines"]
+	var make := lines.map(func(l: Dictionary) -> String: return str(l["text"])).find("Make a torch (1 cloth, 1 timber)")
+	assert_int(make).is_greater_equal(0)
+	view._pick(make)
+	assert_int(Crafting.count(zone, h, "torch")).is_equal(2)  # the kit's torch and the new one
+
+
 func test_pour_and_fill_from_the_screen() -> void:
 	var view := _view("church_bay", 12 * 60)
 	var zone: Zone = view.zone

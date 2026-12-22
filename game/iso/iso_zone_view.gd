@@ -32,6 +32,12 @@ const REASONS := {
 	"not_lit": "the torch isn't lit (T lights it)",
 	"wont_dent": "your weapon won't dent it (axes and picks add 2 PV against walls)",
 	"not_a_wall": "there is no wall there",
+	"missing_materials": "you lack the materials",
+	"unknown_recipe": "you don't know how",
+	"already_modded": "it already has that mod",
+	"too_many_mods": "it already has 3 mods",
+	"mod_does_not_fit": "that mod doesn't fit it",
+	"nothing_to_take": "it doesn't come apart into anything useful",
 	"not_a_storm_glass": "that isn't a storm glass",
 	"no_charge": "the storm glass is spent; it fills again at dawn",
 	"out_of_sight": "you can't see that tile",
@@ -110,6 +116,8 @@ var zone: Zone  # world.active, kept in step after every crossing
 var mode := ""  # "", "rock", "noisemaker", "archetype", "attack"
 var talk_view: Dictionary = {}  # the open conversation (Talk.view), or {}
 var map_open := false
+var pack_open := false  # the pack panel (I): what you carry, what you can make, a chest beside you
+var pack_item := ""  # the item whose actions the pack panel shows, or "" for the list
 var aim_part := "torso"
 var hover := Vector2i(-1, -1)
 var log_lines: PackedStringArray = []
@@ -538,7 +546,7 @@ func _status_text() -> String:
 		"%s    %s, level %d %s    XP %d (next level at %d)" % [_clock(), hero.display_name, hero.level, db.options[hero.archetype_id].display_name, hero.xp, hero.level * Hero.XP_PER_LEVEL],
 		"Energy %d/%d (+%d each turn)" % [powers.energy, powers.max_energy, powers.restored],
 		"Body: " + ", ".join(parts),
-		"Aiming at: %s    Rocks %d, noisemakers %d, sling stones %d    Aetherium %d    %s" % [aim_part.replace("_", " "), _carried_count("rock"), _carried_count("noisemaker"), _carried_count("sling_stone"), Trade.aetherium(zone, h), _wielding_text(h)],
+		"Aiming at: %s    Carrying %d of %d lb%s    Aetherium %d    %s" % [aim_part.replace("_", " "), zone.carried_weight(h), zone.carry_capacity(h), " (too much to move)" if zone.overburdened(h) else "", Trade.aetherium(zone, h), _wielding_text(h)],
 	])
 	if Stealth.sneaking(h):
 		lines[lines.size() - 1] += "    Sneaking"
@@ -575,7 +583,7 @@ func _actions_text() -> String:
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you (they will remember it), or a wall to break it."}[mode]
-	return "%s\n[1-6] aim  [R] rock  [N] noisemaker  [A] %s  [X] strike  [W] wield  [F] fire  [L] load  [M] map  [S] search  [Space] wait  [Esc] cancel" % [now, verb]
+	return "%s\n[1-6] aim  [A] %s  [X] strike  [W] wield  [F] fire  [L] load  [I] pack  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker  [M] map  [S] search  [Space] wait  [Esc] cancel" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -899,6 +907,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				torch_key()
 			KEY_Z:
 				glass_key()
+			KEY_I:
+				pack_key()
 			KEY_B:
 				mode = "whistle" if _carried_id("bone_whistle") != "" else mode
 			KEY_F:
@@ -912,6 +922,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_confirm_strike = ""
 				talk_view = {}
 				map_open = false
+				pack_open = false
 				world.talking = {}
 			KEY_F5:
 				_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
@@ -1173,6 +1184,21 @@ func _open_talk(npc_id: String) -> void:
 
 ## Picks the n-th line of the open panel (talk choices or map places).
 func _pick(n: int) -> void:
+	if pack_open:
+		var lines: Array = _pack_lines()["lines"]
+		if n >= lines.size() or not bool(lines[n]["enabled"]):
+			return
+		var line: Dictionary = lines[n]
+		if line.has("open"):
+			pack_item = str(line["open"])
+		elif line.has("do"):
+			_do(line["do"])
+			pack_open = true
+			if not (zone.hero().get_part("Inventory") as Inventory).items.has(pack_item):
+				pack_item = ""
+		else:
+			pack_item = ""
+		return
 	if map_open:
 		var options := world.travel_options()
 		var shown := options.filter(func(o: Dictionary) -> bool: return str(o["reason"]) != "here" and str(o["reason"]) != "not_visited")
@@ -1285,8 +1311,102 @@ func _toggle_wield() -> void:
 	_do({"type": "wield", "item": best})
 
 
+## I: open or close the pack.
+func pack_key() -> void:
+	pack_open = not pack_open
+	pack_item = ""
+	map_open = false
+	talk_view = {}
+
+
+## The pack panel: each carried thing (pick one for what you can do with it), what you know how
+## to make, and what lies in a chest beside you.
+func _pack_lines() -> Dictionary:
+	var h := zone.hero()
+	var inv := h.get_part("Inventory") as Inventory
+	if pack_item != "" and inv.items.has(pack_item):
+		return _item_lines(pack_item)
+	var lines: Array = []
+	for item_id in inv.items:
+		var tags := PackedStringArray()
+		if inv.wielded == item_id:
+			tags.append("in hand")
+		if inv.slot_of(item_id) != "":
+			tags.append("worn")
+		var stack := (zone.entities[item_id] as Entity).get_part("Stack") as Stack
+		var label := ("%d x " % stack.count if stack != null and stack.count > 1 else "") + zone.name_of(item_id)
+		lines.append({"text": label + (" (%s)" % ", ".join(tags) if not tags.is_empty() else ""), "enabled": true, "open": item_id})
+	for recipe_id: String in db.recipes:
+		var def: RecipeDef = db.recipes[recipe_id]
+		if def.kind == "item" and Crafting.knows(hero, db, recipe_id):
+			var ok := Crafting.has_all(zone, h, def.needs)
+			lines.append({"text": "Make a %s (%s)%s" % [def.display_name, _needs_words(def.needs), "" if ok else "  (you lack the materials)"], "enabled": ok, "do": {"type": "craft", "recipe": recipe_id}})
+	for box_id in _boxes_beside():
+		var box: Entity = zone.entities[box_id]
+		var owner := (box.get_part("ItemContainer") as ItemContainer).owner
+		for item_id in (box.get_part("Inventory") as Inventory).items:
+			var warn := "  (%s owns it: if they see you take it, it is theft)" % zone.name_of(owner) if owner != "" and zone.entities.has(owner) else ""
+			lines.append({"text": "Take the %s from the %s%s" % [zone.name_of(item_id).to_lower(), zone.name_of(box_id).to_lower(), warn], "enabled": true, "do": {"type": "take", "container": box_id, "item": item_id}})
+	return {"text": "Your pack. Carrying %d of %d lb. Pick a thing to see what you can do with it." % [zone.carried_weight(h), zone.carry_capacity(h)], "lines": lines}
+
+
+## What you can do with one carried thing.
+func _item_lines(item_id: String) -> Dictionary:
+	var h := zone.hero()
+	var inv := h.get_part("Inventory") as Inventory
+	var item: Entity = zone.entities[item_id]
+	var lines: Array = []
+	if (item.has_part("MeleeWeapon") or item.has_part("MissileWeapon")) and inv.wielded != item_id:
+		lines.append({"text": "Take it in hand.", "enabled": true, "do": {"type": "wield", "item": item_id}})
+	if item.has_part("Wearable"):
+		if inv.slot_of(item_id) == "":
+			lines.append({"text": "Wear it.", "enabled": true, "do": {"type": "wear", "item": item_id}})
+		else:
+			lines.append({"text": "Take it off.", "enabled": true, "do": {"type": "take_off", "item": item_id}})
+	var flame := item.get_part("LightSource") as LightSource
+	if flame != null and flame.turns_left > 0:
+		lines.append({"text": "Put it out." if flame.lit else "Light it (%d turns left)." % flame.turns_left, "enabled": true, "do": {"type": "light", "item": item_id}})
+	var parts_words := Crafting.yield_words(zone, item_id)
+	if parts_words != "":
+		lines.append({"text": "Take it apart. " + parts_words, "enabled": true, "do": {"type": "take_apart", "item": item_id}})
+	for recipe_id: String in db.recipes:
+		var def: RecipeDef = db.recipes[recipe_id]
+		if def.kind != "mod" or not Crafting.fits(def, item):
+			continue
+		var why := Crafting.mod_refusal(zone, h, recipe_id, item_id)
+		var gain := ", ".join(def.effect.keys().map(func(k: String) -> String: return "+%d %s" % [int(def.effect[k]), k.to_upper()]))
+		lines.append({"text": "Mod it: %s (%s; %s)%s" % [def.display_name, gain, _needs_words(def.needs), "" if why == "" else "  (%s)" % REASONS.get(why, why.replace("_", " "))], "enabled": why == "", "do": {"type": "mod", "mod": recipe_id, "item": item_id}})
+	for box_id in _boxes_beside():
+		lines.append({"text": "Put it in the %s." % zone.name_of(box_id).to_lower(), "enabled": true, "do": {"type": "put", "container": box_id, "item": item_id}})
+	lines.append({"text": "Drop it.", "enabled": true, "do": {"type": "drop", "item": item_id}})
+	lines.append({"text": "Back to the pack.", "enabled": true})
+	var desc := item.get_part("Description") as Description
+	return {"text": "%s. %s" % [zone.name_of(item_id), desc.text if desc != null else ""], "lines": lines}
+
+
+## "1 cloth, 1 timber".
+func _needs_words(needs: Dictionary) -> String:
+	var bits := PackedStringArray()
+	for bp_id: String in needs:
+		bits.append("%d %s" % [int(needs[bp_id]), str(db.blueprints.defs[bp_id].display_name).to_lower()])
+	return ", ".join(bits)
+
+
+## Chests on or beside the hero's tile.
+func _boxes_beside() -> PackedStringArray:
+	var out := PackedStringArray()
+	var h := zone.hero()
+	for eid: String in zone.entities:
+		var e: Entity = zone.entities[eid]
+		if e.has_part("ItemContainer") and e.pos != Zone.CARRIED and (e.pos == h.pos or TileGrid.is_adjacent(e.pos, h.pos)):
+			out.append(eid)
+	return out
+
+
 ## The talk or map panel's text and numbered choices.
 func _panel_lines() -> Dictionary:
+	if pack_open:
+		return _pack_lines()
 	if map_open:
 		var lines: Array = []
 		for o: Dictionary in world.travel_options():
