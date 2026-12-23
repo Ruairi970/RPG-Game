@@ -207,3 +207,52 @@ func test_build_and_sleep_from_the_screen() -> void:
 	view._click(spot)
 	assert_int(zone.minute_of_day()).is_equal(6 * 60)
 	assert_str("\n".join(view.log_lines)).contains("You sleep until morning")
+
+
+## Q7 review: salvage lying beside you comes apart from the pack, and your own stockpile does not
+## warn you about theft.
+func _claimed_brockley() -> Node:
+	var view := _view("brockley")
+	var zone: Zone = view.zone
+	for eid: String in zone.entities.keys():
+		var e: Entity = zone.entities[eid]
+		if e.blueprint == "stone_warden":
+			zone.entities.erase(eid)
+		elif e.has_part("Sanctuary"):
+			(e.get_part("Sanctuary") as Sanctuary).claimed_by = zone.hero_id
+	zone.plan_all()
+	return view
+
+
+func test_salvage_beside_you_comes_apart_from_the_pack() -> void:
+	var view := _claimed_brockley()
+	var zone: Zone = view.zone
+	var fence: Entity = zone.entities["brockley_fence"]
+	zone.hero().pos = zone.place_near(zone.hero(), fence.pos + Vector2i(-1, 0))
+	var gets := Crafting.yield_of(zone, zone.hero(), "brockley_fence")
+	var had := Crafting.count(zone, zone.hero(), "timber")
+	var texts := _pack_texts(view)
+	var at := texts.find("Take apart the broken fence beside you (%s)" % view._needs_words(gets))
+	assert_int(at).is_greater_equal(0)
+	view._pick(at)
+	assert_bool(zone.entities.has("brockley_fence")).is_false()
+	assert_int(Crafting.count(zone, zone.hero(), "timber")).is_equal(had + int(gets["timber"]))
+
+
+func test_your_own_stockpile_does_not_warn_of_theft() -> void:
+	var view := _claimed_brockley()
+	var zone: Zone = view.zone
+	TestKit.hand(zone, ["timber", "timber"])
+	var spot: Vector2i = zone.hero().pos + Vector2i(1, 0)
+	if Buildings.preview(zone, zone.hero(), "stockpile", spot)["ok"] != true:
+		spot = zone.hero().pos + Vector2i(-1, 0)
+	assert_str(Buildings.build(zone, zone.hero(), "stockpile", spot)).is_equal("")
+	var pile := Buildings.at(zone, spot)
+	zone.give(pile, db_spawn(zone, "rope"))
+	var lines := _pack_texts(view).filter(func(t: String) -> bool: return t.begins_with("Take the rope"))
+	assert_int(lines.size()).is_equal(1)
+	assert_bool(str(lines[0]).contains("theft")).is_false()
+
+
+func db_spawn(zone: Zone, bp: String) -> Entity:
+	return zone.db.blueprints.spawn(bp, "test_%s_%d" % [bp, zone.entities.size()])

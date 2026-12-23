@@ -148,10 +148,18 @@ static func take_apart(zone: Zone, holder: Entity, item_id: String) -> String:
 		return "not_carried"
 	if lying and thing.pos != holder.pos and not TileGrid.is_adjacent(holder.pos, thing.pos):
 		return "out_of_reach"
+	var box := thing.get_part("ItemContainer") as ItemContainer if thing != null else null
+	if lying and box != null and box.owner != "" and box.owner != holder.id:
+		return "not_yours"
 	var out := yield_of(zone, holder, item_id)
 	if out.is_empty():
 		return "nothing_to_take"
 	var what := thing.blueprint
+	var held := thing.get_part("Inventory") as Inventory
+	if lying and held != null:
+		for inside in held.items.duplicate():
+			held.take_out(inside)
+			(zone.entities[inside] as Entity).pos = thing.pos
 	if inv.items.has(item_id):
 		inv.take_out(item_id)
 	zone.entities.erase(item_id)

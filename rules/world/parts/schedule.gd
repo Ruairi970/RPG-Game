@@ -5,6 +5,7 @@ extends Part
 
 var home := Vector2i(-1, -1)
 var entries: Array = []  # [{"from": minute, "at": Vector2i, "activity": String}]
+var own_day: Dictionary = {}  # {"home", "entries"} kept while they live at a hub, given back when they leave
 
 
 ## The last entry at or before `minute`, wrapping round midnight to the day's last one.

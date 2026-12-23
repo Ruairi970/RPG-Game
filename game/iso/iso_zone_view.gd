@@ -710,7 +710,7 @@ func _hover_text() -> String:
 			elif physics != null and physics.solid:
 				lines.append("")
 				var parts_words := Crafting.yield_words(zone, eid)
-				lines.append("%s. %s%s" % [zone.name_of(eid), desc_text, (" " + parts_words + " Stand beside it and take it apart from the pack (I).") if parts_words != "" else " Blocks the way. An Artificer can salvage it."])
+				lines.append("%s. %s%s" % [zone.name_of(eid), desc_text, (" " + parts_words + " Stand beside it, open the pack (I) and take it apart.") if parts_words != "" else " Blocks the way. An Artificer can salvage it."])
 			else:
 				var stack := e.get_part("Stack") as Stack
 				items.append(zone.name_of(eid) + (" (%d)" % stack.count if stack != null else ""))
@@ -1582,8 +1582,11 @@ func _pack_lines() -> Dictionary:
 		var box: Entity = zone.entities[box_id]
 		var owner := (box.get_part("ItemContainer") as ItemContainer).owner
 		for item_id in (box.get_part("Inventory") as Inventory).items:
-			var warn := "  (%s owns it: if they see you take it, it is theft)" % zone.name_of(owner) if owner != "" and zone.entities.has(owner) else ""
+			var warn := "  (%s owns it: if they see you take it, it is theft)" % zone.name_of(owner) if owner != "" and owner != zone.hero_id and zone.entities.has(owner) else ""
 			lines.append({"text": "Take the %s from the %s%s" % [zone.name_of(item_id).to_lower(), zone.name_of(box_id).to_lower(), warn], "enabled": true, "do": {"type": "take", "container": box_id, "item": item_id}})
+	# Heavy things lying beside you that come apart (driftwood, a broken fence).
+	for eid in _salvage_beside():
+		lines.append({"text": "Take apart the %s beside you (%s)" % [zone.name_of(eid).to_lower(), _needs_words(Crafting.yield_of(zone, zone.hero(), eid))], "enabled": true, "do": {"type": "take_apart", "item": eid}})
 	# Loose things of one kind (twelve arrows) share a line; what is in hand or worn has its own.
 	var counted := {}
 	var first := {}
@@ -1684,6 +1687,25 @@ func _needs_words(needs: Dictionary) -> String:
 
 
 ## Chests on or beside the hero's tile.
+## Things lying on or beside you that come apart and aren't someone else's chest, in id order.
+func _salvage_beside() -> PackedStringArray:
+	var h := zone.hero()
+	var out := PackedStringArray()
+	var ids := PackedStringArray(zone.entities.keys())
+	ids.sort()
+	for eid in ids:
+		var e: Entity = zone.entities[eid]
+		if e.pos == Zone.CARRIED or e.has_part("Building") or (e.pos != h.pos and not TileGrid.is_adjacent(h.pos, e.pos)):
+			continue
+		if zone.is_hidden(e) or Zone.is_light(e) or Crafting.yield_words(zone, eid) == "":
+			continue
+		var box := e.get_part("ItemContainer") as ItemContainer
+		if box != null and box.owner != "" and box.owner != h.id:
+			continue
+		out.append(eid)
+	return out
+
+
 func _boxes_beside() -> PackedStringArray:
 	var out := PackedStringArray()
 	var h := zone.hero()

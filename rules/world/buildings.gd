@@ -36,12 +36,21 @@ static func at(zone: Zone, p: Vector2i) -> Entity:
 ## Every building in the zone that `who` owns, in a stable order.
 static func owned_by(zone: Zone, who: String) -> Array[Entity]:
 	var out: Array[Entity] = []
+	for e in every(zone):
+		if (e.get_part("Building") as Building).owner == who:
+			out.append(e)
+	return out
+
+
+## Every building standing in the zone, whoever owns it, in id order. A frozen hub has no hero
+## in it, so its dawns go over these rather than the hero's.
+static func every(zone: Zone) -> Array[Entity]:
+	var out: Array[Entity] = []
 	var ids := PackedStringArray(zone.entities.keys())
 	ids.sort()
 	for eid in ids:
 		var e: Entity = zone.entities[eid]
-		var b := e.get_part("Building") as Building
-		if b != null and b.owner == who and e.pos != Zone.CARRIED:
+		if e.has_part("Building") and e.pos != Zone.CARRIED:
 			out.append(e)
 	return out
 
@@ -166,7 +175,13 @@ static func take_down(zone: Zone, who: Entity, eid: String) -> String:
 			inv.take_out(item_id)
 			(zone.entities[item_id] as Entity).pos = e.pos
 	var at := e.pos
+	var b := e.get_part("Building") as Building
+	for resident in b.residents.duplicate():
+		Hub.move_out(zone, resident)
+	if b.worker != "":
+		Hub.move_out(zone, b.worker)
 	zone.entities.erase(eid)
+	zone.plan_all()
 	var back := {}
 	for bp_id: String in def.cost:
 		if int(def.cost[bp_id]) / GIVE_BACK > 0:

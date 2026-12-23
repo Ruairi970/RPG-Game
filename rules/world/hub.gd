@@ -185,13 +185,20 @@ static func choose(w: World, npc: Entity, choice_id: String) -> bool:
 	return false
 
 
-## Someone leaves the hub (follows you away, or dies): their bed and their job are freed.
+## Someone leaves the hub (follows you away, dies, or loses their shelter): their bed and their
+## job are freed, and their own day comes back.
 static func move_out(zone: Zone, who: String) -> void:
 	_stop_work(zone, who)
 	var home := home_of(zone, who)
 	if home != null:
 		var b := home.get_part("Building") as Building
 		b.residents.remove_at(b.residents.find(who))
+	var npc: Entity = zone.entities.get(who)
+	var schedule := npc.get_part("Schedule") as Schedule if npc != null else null
+	if schedule != null and not schedule.own_day.is_empty():
+		schedule.home = schedule.own_day["home"]
+		schedule.entries = (schedule.own_day["entries"] as Array).duplicate(true)
+		schedule.own_day = {}
 
 
 static func _stop_work(zone: Zone, who: String) -> void:
@@ -209,6 +216,8 @@ static func _write_day(zone: Zone, npc: Entity) -> void:
 	var schedule := npc.get_part("Schedule") as Schedule
 	if schedule == null:
 		schedule = npc.add_part(PartRegistry.create("Schedule")) as Schedule
+	if schedule.own_day.is_empty():
+		schedule.own_day = {"home": schedule.home, "entries": schedule.entries.duplicate(true)}
 	schedule.home = _tile_beside(zone, home, npc)
 	var day_at := schedule.home
 	var doing := "about the hub"
@@ -253,7 +262,7 @@ static func dawn(zone: Zone, from: int, to: int) -> void:
 	var dawns := dawns_between(from, to)
 	if dawns <= 0:
 		return
-	for e in Buildings.owned_by(zone, zone.hero_id):
+	for e in Buildings.every(zone):
 		var def := Buildings.def_of(zone, e)
 		if def == null or str(def.job.get("makes", "")) == "":
 			continue

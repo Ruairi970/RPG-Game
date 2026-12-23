@@ -1454,6 +1454,8 @@ func place_near(e: Entity, at: Vector2i) -> Vector2i:
 ## schedule stand where it puts them now (the nearest free tile if theirs is taken),
 ## everyone acts from now, old noises are forgotten, and intents are shown afresh.
 func catch_up(to_ticks: int) -> void:
+	if ticked_turn < 0:
+		ticked_turn = turn()  # the clock starts where the zone was left, so the time away counts
 	now = maxi(now, to_ticks)
 	lure = NO_LURE
 	_turn_tick()  # the time away passes here, before anyone arrives carrying their own clock
