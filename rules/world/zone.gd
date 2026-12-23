@@ -1008,6 +1008,7 @@ func _turn_tick() -> void:
 		return
 	var passed := t - ticked_turn
 	ticked_turn = t
+	Hub.dawn(self, t - passed, t)
 	for i in passed:
 		if not Fire.tick(self):
 			break

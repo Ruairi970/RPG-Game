@@ -62,13 +62,17 @@ static func sleep(zone: Zone, sleeper: Entity, shelter_id: String) -> String:
 	return ""
 
 
-## The best healing a building near the shelter gives: "full" or "".
+## The best healing a building near the shelter gives: "tended" (full, and crippled parts too,
+## when someone works it), "full", or "".
 static func _healing_near(zone: Zone, shelter: Entity) -> String:
+	var best := ""
 	for e in Buildings.owned_by(zone, (shelter.get_part("Building") as Building).owner):
 		var def := Buildings.def_of(zone, e)
 		if def != null and def.heals == "full" and TileGrid.distance(e.pos, shelter.pos) <= def.heal_reach:
-			return "full"
-	return ""
+			best = "full"
+			if bool(def.job.get("tends", false)) and _worker_here(zone, e) != null:
+				return "tended"
+	return best
 
 
 ## A night's healing: every part that isn't crippled heals HEAL, or fully with "full". What lasts
@@ -78,8 +82,13 @@ static func _heal(zone: Zone, sleeper: Entity, healing: String) -> void:
 	if anatomy != null:
 		for part: BodyPart in anatomy.body.parts.values():
 			if part.is_crippled():
-				continue
-			part.hp = part.max_hp if healing == "full" else mini(part.max_hp, part.hp + HEAL)
+				if healing != "tended":
+					continue
+				if not part.wounds.has("scar"):
+					part.wounds.append("scar")  # a crippled part heals with a scar (Hero.rest)
+				if part.wounds.has("crippled"):
+					part.wounds.remove_at(part.wounds.find("crippled"))
+			part.hp = part.max_hp if healing != "" else mini(part.max_hp, part.hp + HEAL)
 			for wound in ["critical", "deaths_door"]:
 				if part.wounds.has(wound):
 					part.wounds.remove_at(part.wounds.find(wound))
@@ -222,3 +231,86 @@ static func _tile_beside(zone: Zone, e: Entity, who: Entity) -> Vector2i:
 		if zone.grid.in_bounds(p) and not zone.grid.blocks_move(p) and (zone.blocker(p) == "" or zone.blocker(p) == who.id) and Buildings.at(zone, p) == null:
 			return p
 	return e.pos
+
+
+# --- each dawn's work -------------------------------------------------------------------------
+
+## The worker of a building, if they are here and alive; else null.
+static func _worker_here(zone: Zone, e: Entity) -> Entity:
+	var who := (e.get_part("Building") as Building).worker
+	var w: Entity = zone.entities.get(who)
+	return w if w != null and zone.is_alive(w) and w.pos != Zone.CARRIED else null
+
+
+## How many 06:00s fall after turn `from` and up to turn `to`.
+static func dawns_between(from: int, to: int) -> int:
+	return floori(float(to - WAKE) / Zone.TURNS_PER_DAY) - floori(float(from - WAKE) / Zone.TURNS_PER_DAY)
+
+
+## Runs each dawn's work for the dawns between two turns: every worked building that makes
+## something does so once a dawn, from your stockpiles, into the first of them.
+static func dawn(zone: Zone, from: int, to: int) -> void:
+	var dawns := dawns_between(from, to)
+	if dawns <= 0:
+		return
+	for e in Buildings.owned_by(zone, zone.hero_id):
+		var def := Buildings.def_of(zone, e)
+		if def == null or str(def.job.get("makes", "")) == "":
+			continue
+		for i in dawns:
+			if not _work_once(zone, e, def):
+				break
+
+
+static func _work_once(zone: Zone, e: Entity, def: BuildingDef) -> bool:
+	var b := e.get_part("Building") as Building
+	if _worker_here(zone, e) == null:
+		b.note = "Nobody works it."
+		return false
+	var piles := Buildings.stockpiles(zone, b.owner)
+	var uses: Dictionary = def.job.get("uses", {})
+	for bp_id: String in uses:
+		var have := 0
+		for pile in piles:
+			have += Crafting.count(zone, pile, bp_id)
+		if have < int(uses[bp_id]):
+			b.note = "It needs %s in a stockpile." % _amounts(zone, uses)
+			return false
+	for bp_id: String in uses:
+		var left := int(uses[bp_id])
+		for pile in piles:
+			var take := mini(left, Crafting.count(zone, pile, bp_id))
+			if take > 0:
+				Crafting.use_up(zone, pile, {bp_id: take})
+				left -= take
+	Crafting.give_made(zone, piles[0], {str(def.job["makes"]): 1})
+	b.note = ""
+	zone.deeds.record("work_done", zone.turn(), {"actor": b.worker, "target": e.id, "makes": str(def.job["makes"]), "credit": DeedLog.CREDIT_NONE})
+	return true
+
+
+static func _amounts(zone: Zone, what: Dictionary) -> String:
+	var bits := PackedStringArray()
+	for bp_id: String in what:
+		bits.append("%d %s" % [int(what[bp_id]), str(zone.db.blueprints.defs[bp_id].display_name).to_lower()])
+	return " and ".join(bits)
+
+
+## What a building's work is, in words for hover: who works it, what it makes each dawn, and why
+## the last dawn made nothing.
+static func work_words(zone: Zone, e: Entity) -> String:
+	var def := Buildings.def_of(zone, e)
+	if def == null or def.job.is_empty():
+		return ""
+	var b := e.get_part("Building") as Building
+	var worker := _worker_here(zone, e)
+	var out := PackedStringArray()
+	if worker == null:
+		out.append("Nobody works it. Ask someone who lives here to.")
+	else:
+		out.append("%s works it." % zone.name_of(worker.id))
+	if def.job.has("makes"):
+		out.append("Each dawn its worker makes a %s from %s in a stockpile." % [str(zone.db.blueprints.defs[str(def.job["makes"])].display_name).to_lower(), _amounts(zone, def.job.get("uses", {}))])
+	if b.note != "" and worker != null:
+		out.append("Last dawn: " + b.note[0].to_lower() + b.note.substr(1))
+	return " ".join(out)

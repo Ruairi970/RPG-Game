@@ -7,3 +7,4 @@ var kind := ""
 var owner := ""
 var residents: PackedStringArray = []  # who lives here (a shelter's beds), by entity id
 var worker := ""  # who works here each day, by entity id ("" for nobody)
+var note := ""  # why its last dawn's work did nothing, in words ("" when it worked)
