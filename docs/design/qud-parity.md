@@ -89,6 +89,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | GameObject, Parts, Blueprints, Events | In (Q3) | |
+| Keyboard movement and waiting | Partly (Q6) | Arrow keys and the number pad step in screen directions (Up is up the screen); Space waits a turn; Shift+Space waits up to an hour and stops when a hostile is in sight, you are hurt or anything happens. [diff] Qud's numpad is grid-aligned; here the grid is turned 45 degrees on screen. Not yet: auto-explore and travel to a clicked tile. |
 | Saves | In | A folder holding hero.json and world.json. A real Q4 save (test/fixtures/q4_save) loads and plays on in Q5, and a Q5 save in Q6. F5 saves, F9 loads, closing the window saves (as Qud saves on quit), and the first screen offers "Continue your saved survivor". |
 | Wander mode, Roleplay mode | Not yet | Unplanned. |
 | ASCII tiles, look mode | Different on purpose | HD-2D isometric view with hover explanations (Ruairi). |

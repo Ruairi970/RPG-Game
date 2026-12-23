@@ -115,3 +115,60 @@ func test_gossip_names_a_killer_who_has_died_too() -> void:
 	var told: String = Rite._gossip(w)["dead:cathal"]
 	assert_bool(told.contains("system_ram")).is_false()
 	assert_str(told).contains("killed by %s" % ram_name)
+
+
+func _key(view: Node, code: Key, shift := false) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = code
+	ev.pressed = true
+	ev.shift_pressed = shift
+	view._unhandled_input(ev)
+
+
+## Arrow keys and the number pad step the way the screen shows: Up is up the screen.
+func test_arrow_keys_and_the_number_pad_step() -> void:
+	var view := _view("brockley")
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	var stepped := 0
+	var moves := {KEY_UP: Vector2i(-1, -1), KEY_KP_9: Vector2i(0, -1), KEY_DOWN: Vector2i(1, 1), KEY_KP_1: Vector2i(0, 1)}
+	for code: Key in moves:
+		var from := h.pos
+		var to: Vector2i = from + moves[code]
+		if not zone.grid.can_step(from, to) or zone.blocker(to) != "":
+			continue
+		_key(view, code)
+		assert_that(h.pos).is_equal(to)
+		stepped += 1
+	assert_int(stepped).is_greater(1)
+
+
+## The same line twice in a row folds into one, with a count.
+func test_repeated_log_lines_fold() -> void:
+	var view := _view()
+	var n: int = view.log_lines.size()
+	view._say("Can't: you can't step there.")
+	view._say("Can't: you can't step there.")
+	view._say("Can't: you can't step there.")
+	assert_int(view.log_lines.size()).is_equal(n + 1)
+	assert_str(view.log_lines[n]).is_equal("Can't: you can't step there. (x3)")
+
+
+## Shift+Space waits up to an hour, and stops as soon as a hostile is in sight.
+func test_shift_space_waits_until_something_happens() -> void:
+	var view := _view("brockley")
+	var zone: Zone = view.zone
+	for eid: String in zone.actors():
+		if eid != zone.hero_id and Factions.hostile(zone, zone.entities[eid], zone.hero()):
+			zone.entities.erase(eid)
+	var t0 := zone.minute_of_day()
+	_key(view, KEY_SPACE, true)
+	assert_int(zone.minute_of_day() - t0).is_between(50, 70)
+	var view2 := _view()
+	var z2: Zone = view2.zone
+	var ram: Entity = z2.entities["system_ram"]
+	z2.hero().pos = z2.place_near(z2.hero(), ram.pos + Vector2i(-3, 0))
+	z2.plan_all()
+	var t1 := z2.minute_of_day()
+	_key(view2, KEY_SPACE, true)
+	assert_int(z2.minute_of_day() - t1).is_less(5)

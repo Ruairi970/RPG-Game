@@ -585,7 +585,7 @@ func _quest_line() -> String:
 
 func _actions_text() -> String:
 	var verb: String = {"breaker": "Hold (3 energy)", "wildcaller": "Mark (4 energy)", "artificer": "Salvage (2 energy)"}.get(hero.archetype_id, "-")
-	var now: String = {"": "Click a tile beside you to step (off an edge to travel), someone beside you to talk or strike, or your tile to pick up.",
+	var now: String = {"": "Click a tile beside you or use the arrow keys to step (off an edge to travel), someone beside you to talk or strike, or your tile to pick up.",
 		"rock": "Throw a rock: click a tile in sight within 5.",
 		"noisemaker": "Throw a noisemaker: click a tile. Sound hunters go to it.",
 		"whistle": "Blow the bone whistle: click a tile within 6. The sound seems to come from there.",
@@ -596,7 +596,7 @@ func _actions_text() -> String:
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you (they will remember it), or a wall to break it."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [M] map  [S] search  [Space] wait  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
+	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -873,6 +873,18 @@ func _name(eid: String) -> String:
 
 
 func _say(line: String) -> void:
+	# The same line again folds into the last one with a count, so a new line stands out.
+	if not log_lines.is_empty():
+		var last := log_lines[log_lines.size() - 1]
+		var times := 1
+		var bare := last
+		var at := last.rfind(" (x")
+		if at > 0 and last.ends_with(")") and last.substr(at + 3, last.length() - at - 4).is_valid_int():
+			times = int(last.substr(at + 3, last.length() - at - 4))
+			bare = last.substr(0, at)
+		if bare == line:
+			log_lines[log_lines.size() - 1] = "%s (x%d)" % [line, times + 1]
+			return
 	log_lines.append(line)
 
 
@@ -929,7 +941,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L:
 				reload_key()
 			KEY_SPACE:
-				_do({"type": "wait"})
+				if event.shift_pressed:
+					_wait_a_while()
+				else:
+					_do({"type": "wait"})
+			KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9:
+				_step_key(event.keycode)
 			KEY_ESCAPE:
 				mode = ""
 				_confirm_strike = ""
@@ -943,6 +960,66 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not load_game(save_path):
 					_say("Can't: there is no save to load, or it is damaged.")
 		_refresh()
+
+
+## Screen directions for the arrow keys and the number pad. The camera looks from the south-east
+## corner, so up the screen is north-west on the grid.
+const STEP_KEYS := {
+	KEY_UP: Vector2i(-1, -1), KEY_KP_8: Vector2i(-1, -1),
+	KEY_DOWN: Vector2i(1, 1), KEY_KP_2: Vector2i(1, 1),
+	KEY_LEFT: Vector2i(-1, 1), KEY_KP_4: Vector2i(-1, 1),
+	KEY_RIGHT: Vector2i(1, -1), KEY_KP_6: Vector2i(1, -1),
+	KEY_KP_7: Vector2i(-1, 0), KEY_KP_9: Vector2i(0, -1),
+	KEY_KP_1: Vector2i(0, 1), KEY_KP_3: Vector2i(1, 0),
+}
+const WAIT_A_WHILE := 60  # Shift+Space waits up to this many turns
+
+
+## A step key does what clicking the tile that way does with no mode on: step, talk, row, travel.
+func _step_key(code: int) -> void:
+	if zone.hero() == null or not STEP_KEYS.has(code):
+		return
+	mode = ""
+	_click(zone.hero().pos + STEP_KEYS[code])
+
+
+## Waits up to an hour, stopping as soon as anything happens: a hostile comes into sight, you are
+## hurt, someone speaks or the zone changes.
+func _wait_a_while() -> void:
+	var h := zone.hero()
+	var start := zone
+	var waited := 0
+	while waited < WAIT_A_WHILE:
+		if _hostile_in_sight():
+			if waited == 0:
+				_say("Can't wait: something hostile is in sight.")
+			break
+		var hp := _hp_of(h)
+		var lines := log_lines.size()
+		_do({"type": "wait"})
+		waited += 1
+		if zone != start or log_lines.size() != lines or _hp_of(h) < hp:
+			break
+	if waited > 0:
+		_say("You wait %d minute%s." % [waited, "" if waited == 1 else "s"])
+
+
+func _hp_of(e: Entity) -> int:
+	var anatomy := e.get_part("Anatomy") as Anatomy
+	var total := 0
+	if anatomy != null:
+		for part: BodyPart in anatomy.body.parts.values():
+			total += part.hp
+	return total
+
+
+func _hostile_in_sight() -> bool:
+	var h := zone.hero()
+	for eid in zone.actors():
+		var e: Entity = zone.entities[eid]
+		if e != h and Factions.hostile(zone, e, h) and TileGrid.distance(h.pos, e.pos) <= Zone.SIGHT_RADIUS and zone.grid.can_see(h.pos, e.pos) and makes_out(e):
+			return true
+	return false
 
 
 ## Aim at the n-th part of the creature under the pointer (its own body's list).
