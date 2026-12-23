@@ -9,6 +9,7 @@ const BLUEPRINTS_DIR := "res://content/blueprints"
 const CONVERSATIONS_DIR := "res://content/conversations"
 const QUESTS_DIR := "res://content/quests"
 const RECIPES_DIR := "res://content/recipes"
+const BUILDINGS_DIR := "res://content/buildings"
 const SKILLS: PackedStringArray = ["melee", "throwing", "first_aid", "mechanics"]
 
 var options: Dictionary = {}  # id -> CreationOption
@@ -17,6 +18,7 @@ var blueprints := Blueprints.new()
 var conversations: Dictionary = {}  # id -> ConversationDef
 var quests: Dictionary = {}  # id -> QuestDef
 var recipes: Dictionary = {}  # id -> RecipeDef
+var buildings: Dictionary = {}  # id -> BuildingDef
 var errors: PackedStringArray = []
 
 
@@ -31,6 +33,9 @@ static func load_default() -> ContentDB:
 	for def: Resource in _load_resources(RECIPES_DIR):
 		if def is RecipeDef:
 			db.add_recipe(def)
+	for def: Resource in _load_resources(BUILDINGS_DIR):
+		if def is BuildingDef:
+			db.add_building(def)
 	for def: Resource in _load_resources(CONVERSATIONS_DIR):
 		if def is ConversationDef:
 			db.add_conversation(def)
@@ -67,6 +72,24 @@ func add_recipe(def: RecipeDef) -> void:
 		if not blueprints.defs.has(bp_id):
 			errors.append("recipe %s: no blueprint %s" % [def.id, bp_id])
 	recipes[def.id] = def
+
+
+## Adds a building kind, checking its blueprint, its materials and its placement word.
+func add_building(def: BuildingDef) -> void:
+	if buildings.has(def.id):
+		errors.append("duplicate building id: %s" % def.id)
+		return
+	if not blueprints.defs.has(def.blueprint):
+		errors.append("building %s: no blueprint %s" % [def.id, def.blueprint])
+	for bp_id: String in def.cost:
+		if not blueprints.defs.has(bp_id):
+			errors.append("building %s: no blueprint %s" % [def.id, bp_id])
+	if not ["anywhere", "in_glow", "not_in_glow"].has(def.placement):
+		errors.append("building %s: unknown placement %s" % [def.id, def.placement])
+	var makes := str(def.job.get("makes", ""))
+	if makes != "" and not blueprints.defs.has(makes):
+		errors.append("building %s: its job makes no blueprint %s" % [def.id, makes])
+	buildings[def.id] = def
 
 
 func add_conversation(def: ConversationDef) -> void:

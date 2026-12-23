@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "workbench"
+display_name = "Workbench"
+blueprint = "workbench"
+cost = {"timber": 2, "scrap_iron": 1}
+unlocks = "Beside it you can make arrows and a spear. Someone working it makes a torch each dawn from the stockpile."
+placement = "anywhere"
+station = "workbench"
+job = {"makes": "torch", "uses": {"cloth": 1, "timber": 1}}

@@ -468,6 +468,16 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail(str(shot["reason"]))
 			_fire(h, shot)
 			cost = delay(h, ACTION_COST)
+		"build":
+			var reason := Buildings.build(self, h, str(action.get("building", "")), action.get("to", CARRIED))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST * (db.buildings[str(action["building"])] as BuildingDef).build_turns)
+		"take_down":
+			var reason := Buildings.take_down(self, h, str(action.get("target", "")))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST * 2)
 		"take_apart":
 			var reason := Crafting.take_apart(self, h, str(action.get("item", "")))
 			if reason != "":

@@ -185,6 +185,11 @@ static func mod(zone: Zone, holder: Entity, recipe_id: String, item_id: String) 
 	return ""
 
 
+## Makes new things and gives them to `holder`: {blueprint: count}.
+static func give_made(zone: Zone, holder: Entity, what: Dictionary) -> void:
+	_give(zone, holder, what)
+
+
 static func _give(zone: Zone, holder: Entity, what: Dictionary) -> void:
 	for bp_id: String in what:
 		for i in int(what[bp_id]):

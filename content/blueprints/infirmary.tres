@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "infirmary"
+inherits = "base_object"
+abstract = false
+display_name = "Infirmary"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "infirmary", "name": "Infirmary"}}, {"type": "Description", "params": {"text": "A clean tent of boiled cloth in the heart's glow, with herbs drying on a line."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])

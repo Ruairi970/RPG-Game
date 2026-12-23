@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stockpile"
+display_name = "Stockpile"
+blueprint = "stockpile"
+cost = {"timber": 2}
+unlocks = "A chest that is yours. Building costs and workers draw on it."
+placement = "anywhere"
+holds = true

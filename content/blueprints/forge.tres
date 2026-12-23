@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "forge"
+inherits = "base_object"
+abstract = false
+display_name = "Forge"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "forge", "name": "Forge"}}, {"type": "Description", "params": {"text": "A clay-lined fire pit with a bellows of leather. Stand beside it to sharpen a blade."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])

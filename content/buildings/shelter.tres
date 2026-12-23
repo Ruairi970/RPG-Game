@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shelter"
+display_name = "Shelter"
+blueprint = "shelter"
+cost = {"timber": 3, "cloth": 1}
+unlocks = "2 beds. You can sleep in it, and an islander can live in it."
+placement = "anywhere"
+beds = 2

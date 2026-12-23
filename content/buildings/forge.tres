@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "forge"
+display_name = "Forge"
+blueprint = "forge"
+cost = {"scrap_iron": 2, "timber": 1, "leather": 1}
+unlocks = "Beside it you can make a blade sharp without a whetstone. Beside a workbench too, you can make a pick."
+placement = "not_in_glow"
+station = "forge"
