@@ -30,3 +30,11 @@ stay as places in the world; Bruce's Cave is a good candidate for a secret.
 
 **Currency: aetherium** (Ruairi, 2026-12-20 10:05), a spin on the Path of Dragons name that avoids the real cryptocurrency. Nothing spends it yet;
 trade arrives in Q4 Bones 2.
+
+**Q7, the first hub (built 2026-12-23, docs/plans/q7-hub.md).** Claim the heart at Brockley and its
+glow (3 tiles) shows on the ground. Press K to build one-tile buildings from timber, cloth, scrap iron
+and leather, salvaged from driftwood, a broken fence and a stove-in boat or carried in your pack:
+shelter (2 beds), stockpile, workbench (arrows, spear), forge (pick, sharp mod; outside the glow) and
+infirmary (inside the glow; full healing for sleepers within 2 tiles). Sleep in a shelter from 18:00.
+Ask an islander who follows you to live here and work a building; work happens at dawn. Cultivation
+at the heart is in Q8.

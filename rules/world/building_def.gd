@@ -14,7 +14,7 @@ extends Resource
 @export var beds: int = 0  # people who can sleep in it
 @export var holds: bool = false  # a stockpile: building costs and workers draw on it
 @export var station: String = ""  # recipes made beside it name this (see RecipeDef.station)
-@export var heals: String = ""  # "full": sleeping near it heals every part and closes bleeding
+@export var heals: String = ""  # "full": sleeping near it heals every part fully
 @export var heal_reach: int = 0  # how near a shelter must be for its healing to reach a sleeper
 ## The work a resident does there each dawn: {"makes": blueprint, "uses": {blueprint: count}} or
 ## {"tends": true} (crippled parts heal in the next sleep). Empty: nobody works it.

@@ -1278,7 +1278,7 @@ func _report(was: Zone, before: int) -> void:
 			"poured":
 				_say("You pour out the %s." % str(Liquids.KINDS.get(str(d["item"]), {}).get("name", str(d["item"]))))
 			"built":
-				_say("You build a %s." % (db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower())
+				_say("You build %s." % _a((db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower()))
 			"taken_down":
 				_say("You take the %s down." % (db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower())
 			"slept":
@@ -1775,7 +1775,7 @@ func _thing_at(p: Vector2i) -> Entity:
 
 ## Dev only: "step:3,2;strike:system_ram;wait:30;throw:noisemaker:4,5;mark:seal_bull;hold;
 ## part:leg_l;hover:6,11;hover_on:cathal;place:system_ram:9,11;give:storm_glass;key:torch;click:5,6;click_on:seal_bull;
-## mode:attack" (place and give are staging for captures only).
+## mode:attack;key:build;pick:3;remove:stone_warden" (place, give and remove are staging for captures only).
 func _apply_dev_actions(spec: String) -> void:
 	for raw in spec.split(";", false):
 		var bits := raw.split(":")
@@ -1839,6 +1839,12 @@ func _apply_dev_actions(spec: String) -> void:
 					"pack": pack_key()
 					"sneak": sneak_key()
 					"pour": pour_key()
+					"build": build_key()
+			"pick":
+				_pick(int(bits[1]) - 1)
+			"remove":
+				zone.entities.erase(bits[1])
+				zone.plan_all()
 			"click":
 				var xy := bits[1].split(",")
 				_click(Vector2i(int(xy[0]), int(xy[1])))

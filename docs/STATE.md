@@ -1,37 +1,32 @@
 # STATE
 
-**Milestone:** Q6 Bones 4 (sneaking, archetype kits and Qud's world systems), built 2026-12-20 to
-2026-12-22 from docs/plans/q6-bones-4.md after Ruairi's go-ahead (17:39, "Start Q6 now"). Branch
-claude/q6-bones-4; Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
-**Last verified:** 2026-12-22, `scripts/test.sh` with Godot 4.7.1: 264 tests, 0 failures (incl.
-test/rules/architecture_test.gd). Scope report docs/plans/q6-scope-report.md.
+**Milestone:** Q7 The hub, built 2026-12-23 from docs/plans/q7-hub.md after Ruairi's go-ahead
+("Continue", 2026-12-23 21:45). Branch claude/q7-hub, stacked on Q6 (PR 9, claude/q6-bones-4, not yet
+merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
+**Last verified:** 2026-12-23, `scripts/test.sh` with Godot 4.7.1 (count in the Q7 scope report,
+docs/plans/q7-scope-report.md), incl. test/rules/architecture_test.gd.
 
-## New in Bones 4 (docs/design/qud-parity.md tracks each against Qud)
-- **Archetype kits and slots** (`equipment.gd`, `parts/wearable.gd`): Breaker cudgel, buckler, padded
-  jacket; Wildcaller short bow, oilskin cloak, arrows, bone whistle; Artificer hatchet, leather
-  apron, toolkit, lamp oil, scrap iron. Everyone carries a torch and a waterskin. Worn armour adds AV.
-- **Weight and chests:** carry 15 x Strength; chests have owners and taking while they watch is theft.
-- **Light and night** (`light.gd`): dusk caps sight at 4, night at 2; a lit torch lights 4 tiles.
-- **Sneaking** (`stealth.gd`): C; noticed 2 tiles closer (min 1), steps take twice as long. The bone
-  whistle (B) places a noise. Hunters beside you follow you across an edge.
-- **Liquids** (`liquids.gd`): water, seawater, lamp oil, blood in drams; pour (P), fill (G); pools
-  coat you wet, oily or bloody.
-- **Fire** (`fire.gd`): Qud's temperatures and flame points; T lights and applies or throws a torch;
-  burning pools spread along oil; oily burns, wet resists, water puts you out.
-- **Lightning** (`lightning.gd`): the storm glass (Z), one charge a day; bolts run through joined
-  water and wet creatures up to 12 tiles, you included; the preview names everyone it hits.
-- **Walls** (`walls.gd`): stone AV 6 / 30 HP, field walls AV 2 / 8; axes and picks +2 PV; rubble.
-- **Tinkering** (`crafting.gd`, content/recipes): take apart for fixed yields (+1 with a toolkit),
-  recipes from the kit or the salt rite (Cathal: the torch), mods (sharp, reinforced; max 3).
-- **Pack panel** (I): wield, wear, light, take apart, mod, chests, drop, make.
-- The reserved events fire (heat_applied, entered_cell, coated, discharged). A Q5 save loads.
+## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)
+- **Building** (`buildings.gd`, `parts/building.gd`, content/buildings): K opens the panel in a zone
+  whose heart you claimed. Shelter, stockpile, workbench, forge, infirmary; one tile each; costs come
+  from the pack, then stockpiles; the heart's glow (3 tiles) is tinted and bounds the infirmary (in)
+  and the forge (out). Striking a building takes it down for half its materials.
+- **Salvage:** driftwood, a broken fence and a stove-in boat on the island; take them apart beside them.
+- **Stations** (`crafting.gd`): arrows and spear at a workbench, sharp at a forge, the pick at a forge
+  beside a workbench.
+- **Sleep** (`hub.gd`): click a shelter from beside it from 18:00; sleep to 06:00, +2 a part, every
+  part fully within 2 of an infirmary, crippled parts too if someone works it.
+- **People:** ask a follower to live here (a free bed) and work a building within 6 steps; their day
+  moves to the hub. Each dawn a worker does the job (a torch from a stockpile at the workbench).
+- Saves keep buildings, residents and workers; a Q6 save loads.
 
 ## Gates
-- [x] Q3 to Q5 gates still pass
-- [x] Q6 gate as automated runs (test/rules/q6_gate_test.gd): past the seal bull by fire, by
-      lightning (then one arrow) and unseen; an opening run with kits, a chest, a rite recipe, a
-      crafted torch, a broken wall, night and a hound following across an edge
-- [ ] Ruairi looks at Q6 (stills: docs/evidence/q6, /mnt/project-files/evidence/q6/)
+- [x] Q3 to Q6 gates still pass
+- [x] Q7 gate as an automated run (test/rules/q7_gate_test.gd): two layouts at Brockley, one with an
+      infirmary, a worked workbench and a stockpile near the shelter; next morning one survivor is
+      fully healed with a torch made, the other is still hurt with nothing made
+- [ ] Ruairi looks at Q6 (PR 9) and Q7 (stills: docs/evidence/q7, /mnt/project-files/evidence/q7/)
 
 ## Next action
-Ruairi reviews the Q6 pull request. Q7 (the hub) needs his go-ahead.
+Ruairi reviews the Q6 and Q7 pull requests. The next milestone (generated histories, or Q8) needs
+his go-ahead.

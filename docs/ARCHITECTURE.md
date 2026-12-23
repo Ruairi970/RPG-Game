@@ -34,6 +34,12 @@ objects a frame, and only the active zone runs here, one turn at a time.
 A new creature, item, person or place should need only a file in content/. If it needs code, the code
 is a new property that other things could have too.
 
+## Adding a building
+A building is two content files: a BuildingDef in content/buildings/ (cost, placement, beds, station,
+healing, job) and a blueprint in content/blueprints/ with a Building part. Rules in
+`rules/world/buildings.gd` (placing, paying, taking down), `hub.gd` (sleep, residents, dawn work) and
+`crafting.gd` (stations) read those properties; none names a building.
+
 ## Adding a system
 1. Name the Qud behaviour it copies (docs/research/caves-of-qud-deep-dive.md) and its parity row.
 2. List the systems it should meet (water, fire, light, noise, wounds, factions, the hub) in the plan.
