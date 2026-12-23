@@ -1363,6 +1363,7 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
 	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
 	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
+	Hub.move_out(self, victim.id)
 	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "by_name": name_of(by) if by != "" else "", "zone": id, "turn": turn()}
 	var faction := Factions.faction_of(self, victim)
 	if credit == DeedLog.CREDIT_PLAYER:
