@@ -144,6 +144,7 @@ var _ui_panel_text: Label
 var _ui_panel_buttons: VBoxContainer
 var _shot_path := ""
 var preset_hero: Hero = null  # set by the creation screen before the view enters the tree
+var resume_from := ""  # set by the creation screen's Continue: a save folder to load instead
 
 
 func _ready() -> void:
@@ -168,7 +169,9 @@ func _ready() -> void:
 			actions = arg.trim_prefix("--actions=")
 		elif arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
-	if preset_hero != null:
+	if resume_from != "" and load_game(resume_from):
+		save_path = resume_from
+	elif preset_hero != null:
 		start_with(preset_hero, zone_id, minute)
 	else:
 		start(zone_id, minute, archetype, origin)
@@ -180,6 +183,12 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_shot_path)
 		get_tree().quit()
+
+
+## Closing the window saves the game first, as Qud does; a failed write keeps the old save.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and world != null:
+		save_game(save_path)
 
 
 ## Starts a new game in `zone_id` at `minute` (the harbour at 07:50 by default).
@@ -426,6 +435,7 @@ func _label(layer: CanvasLayer, at: Vector2, font_size: int) -> Label:
 	style.content_margin_bottom = 4
 	panel.add_theme_stylebox_override("panel", style)
 	panel.position = at
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE  # text only: clicks and pointing reach the map
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", Color("e6dcc4"))
@@ -586,7 +596,7 @@ func _actions_text() -> String:
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
 		"attack": "Strike: click someone beside you (they will remember it), or a wall to break it."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [M] map  [S] search  [Space] wait  [Esc] cancel\n[C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
+	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [M] map  [S] search  [Space] wait  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -1095,7 +1105,13 @@ func _after(quests_before: Dictionary, xp_before: int) -> void:
 
 ## Says in plain words what the deeds recorded since `before` were.
 func _report(was: Zone, before: int) -> void:
+	# A death is recorded inside the blow that causes it; tell it after that blow.
+	var order: Array = []
+	var deaths: Array = []
 	for i in range(before, was.deeds.entries.size()):
+		(deaths if str(was.deeds.entries[i]["type"]) == "killed" else order).append(i)
+	order.append_array(deaths)
+	for i: int in order:
 		var d: Dictionary = was.deeds.entries[i]
 		var whom := "you" if str(d["target"]) == zone.hero_id else _name(str(d["target"]))
 		match str(d["type"]):
@@ -1135,6 +1151,10 @@ func _report(was: Zone, before: int) -> void:
 				_say("Lightning cracks from the storm glass%s." % (" and strikes " + " and ".join(who) if not who.is_empty() else ""))
 			"wall_struck":
 				_say("You strike the wall for %d." % int(d["damage"]))
+			"filled":
+				_say("You fill the %s with %s (%d drams)." % [zone.name_of(str(d["target"])).to_lower(), str(Liquids.KINDS.get(str(d["item"]), {}).get("name", str(d["item"]))), int(d["drams"])])
+			"poured":
+				_say("You pour out the %s." % str(Liquids.KINDS.get(str(d["item"]), {}).get("name", str(d["item"]))))
 			"crafted":
 				_say("You make a %s." % Crafting.recipe_name(db, str(d["recipe"])))
 			"took_apart":
@@ -1362,20 +1382,20 @@ func _pack_lines() -> Dictionary:
 		if inv.wielded == item_id or inv.slot_of(item_id) != "":
 			continue
 		var stack := e.get_part("Stack") as Stack
-		var key := e.blueprint + "|" + zone.name_of(item_id)
+		var key := e.blueprint + "|" + zone.name_of(item_id) + "|" + ", ".join(_item_state(e))
 		counted[key] = int(counted.get(key, 0)) + (stack.count if stack != null else 1)
 		if not first.has(key):
 			first[key] = item_id
 	for item_id in inv.items:
 		var e: Entity = zone.entities[item_id]
-		var tags := PackedStringArray()
+		var tags := _item_state(e)
 		if inv.wielded == item_id:
 			tags.append("in hand")
 		if inv.slot_of(item_id) != "":
 			tags.append("worn")
 		var count := 1
-		if tags.is_empty():
-			var key := e.blueprint + "|" + zone.name_of(item_id)
+		if inv.wielded != item_id and inv.slot_of(item_id) == "":
+			var key := e.blueprint + "|" + zone.name_of(item_id) + "|" + ", ".join(_item_state(e))
 			if first[key] != item_id:
 				continue
 			count = int(counted[key])
@@ -1390,6 +1410,25 @@ func _pack_lines() -> Dictionary:
 			var ok := Crafting.has_all(zone, h, def.needs)
 			lines.append({"text": "Make a %s (%s)%s" % [def.display_name, _needs_words(def.needs), "" if ok else "  (you lack the materials)"], "enabled": ok, "do": {"type": "craft", "recipe": recipe_id}})
 	return {"text": "Your pack. Carrying %d of %d lb. Pick a thing to see what you can do with it." % [zone.carried_weight(h), zone.carry_capacity(h)], "lines": lines}
+
+
+## What state a carried thing is in, as words for its pack line: a burnt-out or lit torch, what
+## a flask holds.
+func _item_state(e: Entity) -> PackedStringArray:
+	var out := PackedStringArray()
+	var flame := e.get_part("LightSource") as LightSource
+	if flame != null:
+		if flame.turns_left <= 0:
+			out.append("burnt out")
+		elif flame.lit:
+			out.append("lit, %d turns left" % flame.turns_left)
+	var held := e.get_part("LiquidContainer") as LiquidContainer
+	if held != null:
+		if held.drams <= 0:
+			out.append("empty")
+		else:
+			out.append("%s, %d of %d drams" % [str(Liquids.KINDS.get(held.liquid, {}).get("name", held.liquid)), held.drams, held.capacity])
+	return out
 
 
 ## What you can do with one carried thing.

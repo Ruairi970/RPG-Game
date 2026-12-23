@@ -89,3 +89,4 @@
 | 2026-12-22 | The snare was cut from the Wildcaller kit: traps are Not yet rather than an item with no rule | CLAUDE.md no-placeholders rule (PR 8) | docs/design/qud-parity.md |
 | 2026-12-22 | Recipes and mods are RecipeDef Resources in content/recipes; liquids and wall stats are still script tables (debt under PR 8's tables-in-content rule) | Ruled during the build | docs/plans/q6-scope-report.md |
 | 2026-12-22 | Saved zones record the milestone that built them; on load an older zone gains only the chests, hidden things and water that later milestones added | Keeps Q5 saves working without breaking save compatibility | test/rules/q6_review_test.gd |
+| 2026-12-23 | Closing the window saves the game, and the first screen offers Continue | Ruairi asked for a play-through of each PR; it found no way to resume. Qud saves on quit | docs/evidence/q6/playtest/README.md |

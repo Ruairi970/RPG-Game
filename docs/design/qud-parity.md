@@ -89,7 +89,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | GameObject, Parts, Blueprints, Events | In (Q3) | |
-| Saves | In | A folder holding hero.json and world.json. A real Q4 save (test/fixtures/q4_save) loads and plays on in Q5. |
+| Saves | In | A folder holding hero.json and world.json. A real Q4 save (test/fixtures/q4_save) loads and plays on in Q5, and a Q5 save in Q6. F5 saves, F9 loads, closing the window saves (as Qud saves on quit), and the first screen offers "Continue your saved survivor". |
 | Wander mode, Roleplay mode | Not yet | Unplanned. |
 | ASCII tiles, look mode | Different on purpose | HD-2D isometric view with hover explanations (Ruairi). |
 | Steep start | Different on purpose | A gentle first hour (pillar 5). |

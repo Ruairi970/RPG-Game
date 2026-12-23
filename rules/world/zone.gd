@@ -271,8 +271,10 @@ func _fill(h: Entity, item_id: String, from: Vector2i) -> String:
 		return "holds_another_liquid"
 	if held.drams >= held.capacity:
 		return "full"
-	held.drams += Liquids.take(self, from, liquid, held.capacity - held.drams)
+	var got := Liquids.take(self, from, liquid, held.capacity - held.drams)
+	held.drams += got
 	held.liquid = liquid
+	deeds.record("filled", turn(), {"actor": h.id, "target": item_id, "item": liquid, "drams": got, "credit": DeedLog.CREDIT_PLAYER if h.id == hero_id else DeedLog.CREDIT_NONE})
 	return ""
 
 
@@ -1346,7 +1348,7 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
 	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
 	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
-	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "zone": id, "turn": turn()}
+	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "by_name": name_of(by) if by != "" else "", "zone": id, "turn": turn()}
 	var faction := Factions.faction_of(self, victim)
 	if credit == DeedLog.CREDIT_PLAYER:
 		Rite.on_killed_by_hero(self, hero_data, victim.id)

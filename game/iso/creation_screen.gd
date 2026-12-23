@@ -28,6 +28,9 @@ var _list: VBoxContainer
 var _detail: Label
 var _name_edit: LineEdit
 var _back: Button
+var _continue: Button
+var save_path := "user://save"  # where the game view saves (F5, or on closing the window)
+var _has_save := false
 var _next: Button
 var _why: Label
 var _buttons: Array[Button] = []
@@ -36,6 +39,7 @@ var _buttons: Array[Button] = []
 func _ready() -> void:
 	db = ContentDB.load_default()
 	draft = CreationDraft.new(db)
+	_has_save = SaveStore.load_world(save_path, db)["ok"]
 	_build_ui()
 	var shot := ""
 	for arg in OS.get_cmdline_user_args():
@@ -119,6 +123,25 @@ func page_text() -> String:
 	return _page.text
 
 
+## The button that resumes the saved game (shown only when there is one).
+func continue_button() -> Button:
+	return _continue
+
+
+## Swaps to the game, loading the saved survivor and world. Returns the game view (null if the
+## save can't be read).
+func continue_game() -> Node:
+	if not _has_save:
+		return null
+	var view: Node = load("res://scenes/iso_zone.tscn").instantiate()
+	view.resume_from = save_path
+	get_tree().root.add_child(view)
+	if get_tree().current_scene == self:
+		get_tree().current_scene = view
+	queue_free()
+	return view
+
+
 ## Makes the survivor and swaps to the game. Returns the game view (null if not ready).
 func begin() -> Node:
 	var made := draft.build()
@@ -171,6 +194,9 @@ func _build_ui() -> void:
 		else:
 			go_on())
 	_why = _make_label(Vector2(300, 658), 14, Color("d8b25a"))
+	_continue = _make_button("Continue your saved survivor", Vector2(940, 650), continue_game)
+	_continue.custom_minimum_size = Vector2(300, 36)
+	_continue.visible = _has_save
 
 
 func _refresh() -> void:
@@ -276,6 +302,7 @@ func _show_detail(id: String) -> void:
 func _make_label(at: Vector2, size: int, color: Color) -> Label:
 	var panel := MarginContainer.new()
 	panel.position = at
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE  # text only: clicks reach the buttons under it
 	add_child(panel)
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", size)

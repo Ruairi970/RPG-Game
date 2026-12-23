@@ -81,10 +81,22 @@ static func _gossip(w: World) -> Dictionary:
 		if by == z.hero_id:
 			how = ", by your hand"
 		elif by != "":
-			how = ", killed by %s" % (z.name_of(by) if z.entities.has(by) else by)
+			how = ", killed by %s" % _killer_name(z, all, f, by)
 		var place := str(Zones.MAP.get(str(f.get("zone", "")), {}).get("name", str(f.get("zone", ""))))
 		out["dead:" + eid] = "%s died at %s%s." % [str(f.get("name", eid)), place, how]
 	return out
+
+
+## Who killed someone, by name: recorded with the death, or known by the living or the dead,
+## or else what kind of thing it was.
+static func _killer_name(z: Zone, dead: Dictionary, f: Dictionary, by: String) -> String:
+	if str(f.get("by_name", "")) != "":
+		return str(f["by_name"])
+	if z.entities.has(by):
+		return z.name_of(by)
+	if dead.has(by) and str((dead[by] as Dictionary).get("name", "")) != "":
+		return str(dead[by]["name"])
+	return "something"
 
 
 ## The rite node's view: {text, choices}.
