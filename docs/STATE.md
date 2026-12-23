@@ -3,7 +3,7 @@
 **Milestone:** Q7 The hub, built 2026-12-23 from docs/plans/q7-hub.md after Ruairi's go-ahead
 ("Continue", 2026-12-23 21:45). Branch claude/q7-hub, stacked on Q6 (PR 9, claude/q6-bones-4, not yet
 merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
-**Last verified:** 2026-12-23, `scripts/test.sh` with Godot 4.7.1 (count in the Q7 scope report,
+**Last verified:** 2026-12-23, `scripts/test.sh` with Godot 4.7.1: 310 tests, 0 failures (scope report
 docs/plans/q7-scope-report.md), incl. test/rules/architecture_test.gd.
 
 ## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)
