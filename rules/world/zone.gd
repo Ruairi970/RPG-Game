@@ -473,6 +473,11 @@ func act(action: Dictionary) -> Dictionary:
 			if reason != "":
 				return _fail(reason)
 			cost = delay(h, ACTION_COST * (db.buildings[str(action["building"])] as BuildingDef).build_turns)
+		"sleep":
+			var reason := Hub.sleep(self, h, str(action.get("target", "")))
+			if reason != "":
+				return _fail(reason)
+			cost = 0  # the night has already passed
 		"take_down":
 			var reason := Buildings.take_down(self, h, str(action.get("target", "")))
 			if reason != "":

@@ -5,3 +5,4 @@ extends Part
 
 var kind := ""
 var owner := ""
+var residents: PackedStringArray = []  # who lives here (a shelter's beds), by entity id
