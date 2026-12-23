@@ -42,7 +42,7 @@ static func sleep_refusal(zone: Zone, sleeper: Entity, shelter_id: String) -> St
 	for eid in zone.actors():
 		var other: Entity = zone.entities[eid]
 		if other != sleeper and Factions.hostile(zone, other, sleeper) and TileGrid.distance(other.pos, sleeper.pos) <= Zone.SIGHT_RADIUS and zone.grid.can_see(sleeper.pos, other.pos):
-			return "hostile_in_sight"
+			return "hostile_in_sight_of_bed"
 	if beds_free(zone, e) <= 0:
 		return "no_free_bed"
 	return ""

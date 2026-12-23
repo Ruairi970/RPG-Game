@@ -28,6 +28,21 @@ const TERRAIN_HELP := {
 }
 ## Plain words for every refusal the rules can give.
 const REASONS := {
+	"not_your_place": "you can build only where you claimed a place of power's heart",
+	"occupied": "something is already there",
+	"needs_glow": "it must stand in the heart's glow",
+	"not_in_glow": "it must stand outside the heart's glow",
+	"lacks_materials": "you lack the materials",
+	"no_such_building": "there is no such building",
+	"not_a_building": "that isn't a building",
+	"not_yours": "it isn't yours",
+	"too_early_to_sleep": "it is too early to sleep; beds are for after 18:00",
+	"no_bed_here": "there is no bed there",
+	"no_free_bed": "every bed there is taken",
+	"hostile_in_sight_of_bed": "something hostile is in sight; you can't sleep with it about",
+	"needs_workbench": "it needs a workbench beside you",
+	"needs_forge": "it needs a forge beside you",
+	"needs_forge_beside_workbench": "it needs a forge beside you that stands beside a workbench",
 	"no_hero": "you are dead",
 	"not_lit": "the torch isn't lit (T lights it)",
 	"wont_dent": "your weapon won't dent it (axes and picks add 2 PV against walls)",
@@ -118,6 +133,8 @@ var talk_view: Dictionary = {}  # the open conversation (Talk.view), or {}
 var map_open := false
 var pack_open := false  # the pack panel (I): what you carry, what you can make, a chest beside you
 var pack_item := ""  # the item whose actions the pack panel shows, or "" for the list
+var build_open := false  # the build panel (K): every building, its cost and what it unlocks
+var build_kind := ""  # in build mode: the kind chosen, placed by clicking a tile beside you
 var aim_part := "torso"
 var hover := Vector2i(-1, -1)
 var log_lines: PackedStringArray = []
@@ -320,6 +337,8 @@ func _add_tile(p: Vector2i) -> void:
 		TileGrid.DEEP_WATER:
 			height = 0.04
 			color = Color("17313f")
+	if terrain == TileGrid.FLOOR and Buildings.in_glow(zone, p):
+		color = Color("6d7a4e")  # the heart's glow: warm green-gold ground
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.98, height, 0.98)
 	var mat := StandardMaterial3D.new()
@@ -595,8 +614,9 @@ func _actions_text() -> String:
 		"glass": "Storm glass: click a tile in sight within 6. Point first: it shows who the bolt would hit, you too if you stand in the water.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
-		"attack": "Strike: click someone beside you (they will remember it), or a wall to break it."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
+		"build": "Build: click an open tile beside you. Point first to see what it costs and unlocks. Esc to stop.",
+		"attack": "Strike: click someone beside you (they will remember it), a wall to break it, or your building to take it down."}[mode]
+	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -642,6 +662,10 @@ func _hover_text() -> String:
 				lines.append("Your %s would hit %s in the %s for %d%s." % [ammo, _name(str(shot["hit"])), str(shot["part"]).replace("_", " "), int(shot["damage"]), crit])
 			else:
 				lines.append("Your %s would land at %d,%d and hit no one." % [ammo, shot["land"].x, shot["land"].y])
+	if mode == "build" and zone.hero() != null:
+		lines.append(_build_words(hover))
+	elif Buildings.in_glow(zone, hover):
+		lines.append("In the heart's glow: the good ground near the place of power.")
 	var bolt := _bolt_preview()
 	if not bolt.is_empty():
 		lines.append(_bolt_words(bolt))
@@ -680,9 +704,13 @@ func _hover_text() -> String:
 				var heart := e.get_part("Sanctuary") as Sanctuary
 				if heart != null and heart.claimed_by != "":
 					lines.append("Claimed: it is yours.")
+			elif e.has_part("Building"):
+				lines.append("")
+				lines.append(_building_words(e))
 			elif physics != null and physics.solid:
 				lines.append("")
-				lines.append("%s. Blocks the way. An Artificer can salvage it." % zone.name_of(eid))
+				var parts_words := Crafting.yield_words(zone, eid)
+				lines.append("%s. %s%s" % [zone.name_of(eid), desc_text, (" " + parts_words + " Stand beside it and take it apart from the pack (I).") if parts_words != "" else " Blocks the way. An Artificer can salvage it."])
 			else:
 				var stack := e.get_part("Stack") as Stack
 				items.append(zone.name_of(eid) + (" (%d)" % stack.count if stack != null else ""))
@@ -932,6 +960,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				torch_key()
 			KEY_Z:
 				glass_key()
+			KEY_K:
+				build_key()
 			KEY_I:
 				pack_key()
 			KEY_B:
@@ -953,6 +983,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				talk_view = {}
 				map_open = false
 				pack_open = false
+				build_open = false
+				build_kind = ""
 				world.talking = {}
 			KEY_F5:
 				_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
@@ -1097,11 +1129,17 @@ func _click(p: Vector2i) -> void:
 			var verb: String = {"wildcaller": "mark", "artificer": "salvage"}.get(hero.archetype_id, "")
 			var target := creature.id if creature != null else (zone.at(p)[0] if not zone.at(p).is_empty() else "")
 			_do({"type": verb, "target": target})
+		"build":
+			_do({"type": "build", "building": build_kind, "to": p})
+			if mode == "":
+				build_kind = ""  # built; a refusal keeps build mode on so you can pick another tile
 		"attack":
 			if creature != null:
 				_do({"type": "strike", "target": creature.id, "part": aim_part})
 			elif Walls.is_wall(zone, p):
 				_do({"type": "smash", "to": p})
+			elif Buildings.at(zone, p) != null:
+				_do({"type": "take_down", "target": Buildings.at(zone, p).id})
 		_:
 			var item := _loose_item_at(p)
 			var near := p == zone.hero().pos or TileGrid.is_adjacent(p, zone.hero().pos)
@@ -1117,6 +1155,11 @@ func _click(p: Vector2i) -> void:
 					_do({"type": "strike", "target": creature.id, "part": aim_part})
 			elif thing != null and near and thing.has_part("Boat"):
 				_do({"type": "row", "boat": thing.id})
+			elif Buildings.at(zone, p) != null and near and Buildings.def_of(zone, Buildings.at(zone, p)) != null and Buildings.def_of(zone, Buildings.at(zone, p)).beds > 0:
+				_do({"type": "sleep", "target": Buildings.at(zone, p).id})
+			elif Buildings.at(zone, p) != null and near and Buildings.at(zone, p).has_part("ItemContainer"):
+				pack_open = true
+				pack_item = ""
 			elif thing != null and p == zone.hero().pos and thing.has_part("Sanctuary"):
 				_do({"type": "claim"})
 			elif thing != null and near and thing.has_part("Secret"):
@@ -1151,6 +1194,8 @@ func _do(action: Dictionary) -> void:
 		talk_view = {}
 	if str(action["type"]) == "row":
 		_say("You row the currach across the Sound. It takes an hour and a half.")
+	if str(action["type"]) == "claim":
+		_rebuild()  # the heart's glow now shows on the ground
 	if str(action["type"]) == "smash" and zone.grid.terrain(action["to"]) == TileGrid.RUBBLE:
 		_say("The wall gives way to rubble.")
 		_rebuild()
@@ -1232,6 +1277,16 @@ func _report(was: Zone, before: int) -> void:
 				_say("You fill the %s with %s (%d drams)." % [zone.name_of(str(d["target"])).to_lower(), str(Liquids.KINDS.get(str(d["item"]), {}).get("name", str(d["item"]))), int(d["drams"])])
 			"poured":
 				_say("You pour out the %s." % str(Liquids.KINDS.get(str(d["item"]), {}).get("name", str(d["item"]))))
+			"built":
+				_say("You build a %s." % (db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower())
+			"taken_down":
+				_say("You take the %s down." % (db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower())
+			"slept":
+				_say("You sleep until morning (%d turns)." % int(d["turns"]))
+			"moved_in":
+				_say("%s moves into the shelter." % _name(str(d["target"])))
+			"work_done":
+				_say("%s makes a %s at the %s." % [_name(str(d["actor"])), str(db.blueprints.defs[str(d["makes"])].display_name).to_lower(), zone.name_of(str(d["target"])).to_lower()])
 			"crafted":
 				_say("You make a %s." % Crafting.recipe_name(db, str(d["recipe"])))
 			"took_apart":
@@ -1301,6 +1356,13 @@ func _open_talk(npc_id: String) -> void:
 
 ## Picks the n-th line of the open panel (talk choices or map places).
 func _pick(n: int) -> void:
+	if build_open:
+		var choices: Array = _build_lines()["lines"]
+		if n < choices.size() and bool(choices[n]["enabled"]):
+			build_kind = str(choices[n]["kind"])
+			mode = "build"
+			build_open = false
+		return
 	if pack_open:
 		var lines: Array = _pack_lines()["lines"]
 		if n >= lines.size() or not bool(lines[n]["enabled"]):
@@ -1429,7 +1491,78 @@ func _toggle_wield() -> void:
 
 
 ## I: open or close the pack.
+## K opens the build panel where you claimed a heart; outside one it says why not.
+func build_key() -> void:
+	if Buildings.heart_of(zone, zone.hero_id) == Zone.NO_LURE:
+		_say("Can't build: %s." % REASONS["not_your_place"])
+		return
+	build_open = not build_open
+	build_kind = ""
+	pack_open = false
+	map_open = false
+	talk_view = {}
+
+
+## The build panel: each kind of building, what it costs, what you have, what it unlocks.
+func _build_lines() -> Dictionary:
+	var h := zone.hero()
+	var lines: Array = []
+	var ids := PackedStringArray(db.buildings.keys())
+	ids.sort()
+	for kind in ids:
+		var def: BuildingDef = db.buildings[kind]
+		var short := Buildings.missing(zone, h, def.cost)
+		var where: String = {"in_glow": " Must stand in the heart's glow.", "not_in_glow": " Must stand outside the heart's glow."}.get(def.placement, "")
+		var text := "%s (%s): %s%s" % [def.display_name, _needs_words(def.cost), def.unlocks, where]
+		if not short.is_empty():
+			text += "  (you lack %s)" % _needs_words(short)
+		lines.append({"text": text, "enabled": short.is_empty(), "kind": kind})
+	return {"text": "Build. Pick a building, then click an open tile beside you. Your pack and your stockpiles here pay for it.", "lines": lines}
+
+
+## In build mode, what building the chosen kind on `p` would do, in words.
+func _build_words(p: Vector2i) -> String:
+	var v := Buildings.preview(zone, zone.hero(), build_kind, p)
+	var def: BuildingDef = db.buildings.get(build_kind)
+	if def == null:
+		return ""
+	var out := PackedStringArray(["%s here: costs %s. %s" % [def.display_name, _needs_words(def.cost), def.unlocks]])
+	for rule: String in v["rules"]:
+		out.append(rule)
+	if bool(v["ok"]):
+		out.append("Click to build it (%d turns)." % def.build_turns)
+	else:
+		var why := str(REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
+		if str(v["reason"]) == "lacks_materials":
+			why = "you lack %s" % _needs_words(v["missing"])
+		out.append("Can't build here: %s." % why)
+	return "\n".join(out)
+
+
+## A building under the pointer: what it is, what it unlocks, who lives and works there.
+func _building_words(e: Entity) -> String:
+	var def := Buildings.def_of(zone, e)
+	var desc := e.get_part("Description") as Description
+	var out := PackedStringArray(["%s. %s" % [zone.name_of(e.id), desc.text if desc != null else ""]])
+	if def == null:
+		return out[0]
+	out.append("Unlocks: " + def.unlocks)
+	if def.beds > 0:
+		var b := e.get_part("Building") as Building
+		var who := PackedStringArray()
+		for r in b.residents:
+			who.append(zone.name_of(r))
+		out.append("Beds: %d of %d free%s." % [Hub.beds_free(zone, e), def.beds, (" (%s lives here)" % ", ".join(who)) if not who.is_empty() else ""])
+		out.append("Click it from beside it to sleep (from 18:00, with nothing hostile in sight).")
+	var work := Hub.work_words(zone, e)
+	if work != "":
+		out.append(work)
+	out.append("Strike it (X) to take it down: half its materials come back.")
+	return "\n".join(out)
+
+
 func pack_key() -> void:
+	build_open = false
 	pack_open = not pack_open
 	pack_item = ""
 	map_open = false
@@ -1483,7 +1616,7 @@ func _pack_lines() -> Dictionary:
 		lines.append({"text": label + (" (%s)" % ", ".join(tags) if not tags.is_empty() else ""), "enabled": true, "open": item_id})
 	for recipe_id: String in db.recipes:
 		var def: RecipeDef = db.recipes[recipe_id]
-		if def.kind == "item" and Crafting.knows(hero, db, recipe_id):
+		if def.kind == "item" and (def.station == "" and Crafting.knows(hero, db, recipe_id) or def.station != "" and Crafting.can_use(zone, h, recipe_id)):
 			var ok := Crafting.has_all(zone, h, def.needs)
 			lines.append({"text": "Make a %s (%s)%s" % [def.display_name, _needs_words(def.needs), "" if ok else "  (you lack the materials)"], "enabled": ok, "do": {"type": "craft", "recipe": recipe_id}})
 	return {"text": "Your pack. Carrying %d of %d lb. Pick a thing to see what you can do with it." % [zone.carried_weight(h), zone.carry_capacity(h)], "lines": lines}
@@ -1563,6 +1696,8 @@ func _boxes_beside() -> PackedStringArray:
 
 ## The talk or map panel's text and numbered choices.
 func _panel_lines() -> Dictionary:
+	if build_open:
+		return _build_lines()
 	if pack_open:
 		return _pack_lines()
 	if map_open:

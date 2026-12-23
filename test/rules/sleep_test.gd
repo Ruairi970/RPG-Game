@@ -76,7 +76,7 @@ func test_sleep_refusals_say_why() -> void:
 	var ram := db.blueprints.spawn("system_ram", "ram")
 	z.add(ram, Vector2i(4, 4))
 	z.plan_all()
-	assert_str(str(z.act({"type": "sleep", "target": shelter.id})["reason"])).is_equal("hostile_in_sight")
+	assert_str(str(z.act({"type": "sleep", "target": shelter.id})["reason"])).is_equal("hostile_in_sight_of_bed")
 	z.entities.erase("ram")
 	(shelter.get_part("Building") as Building).residents = PackedStringArray(["a", "b"])
 	assert_str(str(z.act({"type": "sleep", "target": shelter.id})["reason"])).is_equal("no_free_bed")

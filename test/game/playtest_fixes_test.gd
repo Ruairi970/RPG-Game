@@ -172,3 +172,38 @@ func test_shift_space_waits_until_something_happens() -> void:
 	var t1 := z2.minute_of_day()
 	_key(view2, KEY_SPACE, true)
 	assert_int(z2.minute_of_day() - t1).is_less(5)
+
+
+## Q7: K opens the build panel at a heart you claimed; pointing shows the cost and the rules;
+## clicking builds; the building explains itself; clicking a shelter at night sleeps.
+func test_build_and_sleep_from_the_screen() -> void:
+	var view := _view("brockley")
+	var zone: Zone = view.zone
+	for eid: String in zone.entities.keys():
+		var e: Entity = zone.entities[eid]
+		if e.blueprint == "stone_warden":
+			zone.entities.erase(eid)
+		elif e.has_part("Sanctuary"):
+			(e.get_part("Sanctuary") as Sanctuary).claimed_by = zone.hero_id
+			zone.hero().pos = e.pos + Vector2i(0, 2)
+	zone.plan_all()
+	TestKit.hand(zone, ["timber", "timber", "timber", "cloth"])
+	view.build_key()
+	var texts: Array = (view._panel_lines()["lines"] as Array).map(func(l: Dictionary) -> String: return str(l["text"]))
+	var at := texts.find(texts.filter(func(t: String) -> bool: return t.begins_with("Shelter"))[0])
+	assert_str(str(texts[at])).contains("2 beds")
+	view._pick(at)
+	assert_str(view.mode).is_equal("build")
+	var spot: Vector2i = zone.hero().pos + Vector2i(1, 0)
+	view.hover = spot
+	assert_str(view._hover_text()).contains("Shelter here: costs 3 timber, 1 cloth")
+	view._click(spot)
+	var shelter := Buildings.at(zone, spot)
+	assert_object(shelter).is_not_null()
+	assert_str(view.mode).is_equal("")
+	assert_str(view._hover_text()).contains("Beds: 2 of 2 free")
+	zone.now = (zone.turn() + (22 * 60 - zone.minute_of_day())) * Zone.TICKS_PER_TURN
+	zone.next_at[zone.hero_id] = zone.now
+	view._click(spot)
+	assert_int(zone.minute_of_day()).is_equal(6 * 60)
+	assert_str("\n".join(view.log_lines)).contains("You sleep until morning")
