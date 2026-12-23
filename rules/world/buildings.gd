@@ -170,6 +170,7 @@ static func take_down(zone: Zone, who: Entity, eid: String) -> String:
 	if not TileGrid.is_adjacent(who.pos, e.pos):
 		return "out_of_reach"
 	var inv := e.get_part("Inventory") as Inventory
+	var spilled := inv != null and not inv.items.is_empty()
 	if inv != null:
 		for item_id in inv.items.duplicate():
 			inv.take_out(item_id)
@@ -187,5 +188,5 @@ static func take_down(zone: Zone, who: Entity, eid: String) -> String:
 		if int(def.cost[bp_id]) / GIVE_BACK > 0:
 			back[bp_id] = int(def.cost[bp_id]) / GIVE_BACK
 	Crafting.give_made(zone, who, back)
-	zone.deeds.record("taken_down", zone.turn(), {"actor": who.id, "target": eid, "kind": def.id, "at": str(at), "credit": DeedLog.CREDIT_PLAYER if who.id == zone.hero_id else DeedLog.CREDIT_NONE, "intent": "deliberate"})
+	zone.deeds.record("taken_down", zone.turn(), {"actor": who.id, "target": eid, "kind": def.id, "at": str(at), "back": back.duplicate(), "spilled": spilled, "credit": DeedLog.CREDIT_PLAYER if who.id == zone.hero_id else DeedLog.CREDIT_NONE, "intent": "deliberate"})
 	return ""

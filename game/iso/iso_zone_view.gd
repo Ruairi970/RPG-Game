@@ -1280,7 +1280,8 @@ func _report(was: Zone, before: int) -> void:
 			"built":
 				_say("You build %s." % _a((db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower()))
 			"taken_down":
-				_say("You take the %s down." % (db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower())
+				var back: Dictionary = d.get("back", {})
+				_say("You take the %s down: %s%s." % [(db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower(), (_needs_words(back) + " comes back") if not back.is_empty() else "nothing comes back", "; what it held is on the ground" if bool(d.get("spilled", false)) else ""])
 			"slept":
 				_say("You sleep until morning (%d turns)." % int(d["turns"]))
 			"moved_in":
@@ -1414,6 +1415,10 @@ func _choose(choice_id: String) -> void:
 				_say("You give %s a %s." % [_name(str(d["target"])), db.blueprints.defs[str(d["item"])].display_name.to_lower()])
 			"recruited":
 				_say("%s comes with you." % _name(str(d["target"])))
+			"moved_in":
+				_say("%s moves into the shelter." % _name(str(d["target"])))
+			"moved_out":
+				_say("%s moves out of the shelter and goes back to their own day." % _name(str(d["target"])))
 	talk_view = {} if bool(v.get("closed", false)) else v
 	if bool(v.get("closed", false)) and str(v["reason"]) != "":
 		_say("The talk ends: %s." % REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
@@ -1517,7 +1522,7 @@ func _build_lines() -> Dictionary:
 		if not short.is_empty():
 			text += "  (you lack %s)" % _needs_words(short)
 		lines.append({"text": text, "enabled": short.is_empty(), "kind": kind})
-	return {"text": "Build. Pick a building, then click an open tile beside you. Your pack and your stockpiles here pay for it.", "lines": lines}
+	return {"text": "Build: pick one, then click a tile beside you. Pack and stockpiles pay; take apart driftwood and wrecks for more (I).", "lines": lines}
 
 
 ## In build mode, what building the chosen kind on `p` would do, in words.
@@ -1557,6 +1562,14 @@ func _building_words(e: Entity) -> String:
 	var work := Hub.work_words(zone, e)
 	if work != "":
 		out.append(work)
+	var held := e.get_part("Inventory") as Inventory
+	if held != null:
+		var counts := {}
+		for item_id in held.items:
+			var item: Entity = zone.entities[item_id]
+			var stack := item.get_part("Stack") as Stack
+			counts[item.blueprint] = int(counts.get(item.blueprint, 0)) + (stack.count if stack != null else 1)
+		out.append(("Holds: %s." % _needs_words(counts)) if not counts.is_empty() else "Holds nothing yet.")
 	out.append("Strike it (X) to take it down: half its materials come back.")
 	return "\n".join(out)
 

@@ -8,4 +8,4 @@ id = "stove_in_boat"
 inherits = "base_object"
 abstract = false
 display_name = "Stove-in boat"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "currach", "name": "Stove-in boat"}}, {"type": "Description", "params": {"text": "A small boat holed on the rocks, its sail rotting. Stand beside it to take it apart."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"timber": 2, "cloth": 2}}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "currach", "name": "Stove-in boat"}}, {"type": "Description", "params": {"text": "A small boat holed on the rocks, its sail rotting."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"timber": 2, "cloth": 2}}}])

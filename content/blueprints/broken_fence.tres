@@ -8,4 +8,4 @@ id = "broken_fence"
 inherits = "base_object"
 abstract = false
 display_name = "Broken fence"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "axe_mark", "name": "Broken fence"}}, {"type": "Description", "params": {"text": "A run of fence posts and wire the System's growth pushed over. Stand beside it to take it apart."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"timber": 1, "scrap_iron": 1}}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "axe_mark", "name": "Broken fence"}}, {"type": "Description", "params": {"text": "A run of fence posts and wire the System's growth pushed over."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"timber": 1, "scrap_iron": 1}}}])

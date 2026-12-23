@@ -188,12 +188,23 @@ const HIDDEN := {
 }
 ## Heavy things to take apart where they lie (Q7): timber, cloth and scrap for building.
 const SALVAGE := {
-	# Driftwood the tide left on the shore below the cottages.
-	"church_bay": [{"blueprint": "driftwood", "id": "church_bay_driftwood", "at": Vector2i(10, 16), "since": 7}],
-	# A run of old fence the System's growth pushed over, south of the heart's ring.
-	"brockley": [{"blueprint": "broken_fence", "id": "brockley_fence", "at": Vector2i(12, 14), "since": 7}],
-	# A small boat holed on the rocks of the south shore.
-	"east_light": [{"blueprint": "stove_in_boat", "id": "east_light_boat", "at": Vector2i(3, 16), "since": 7}],
+	# Driftwood the tide left on the shore below the cottages, and a mast down on the slip.
+	"church_bay": [
+		{"blueprint": "driftwood", "id": "church_bay_driftwood", "at": Vector2i(10, 16), "since": 7},
+		{"blueprint": "fallen_mast", "id": "church_bay_mast", "at": Vector2i(20, 16), "since": 7},
+	],
+	# Old fence the System's growth pushed over, south of the heart's ring; driftwood blown up
+	# from the west shore; a tumbled byre on the east side.
+	"brockley": [
+		{"blueprint": "broken_fence", "id": "brockley_fence", "at": Vector2i(12, 14), "since": 7},
+		{"blueprint": "driftwood", "id": "brockley_driftwood", "at": Vector2i(6, 16), "since": 7},
+		{"blueprint": "tumbled_byre", "id": "brockley_byre", "at": Vector2i(28, 14), "since": 7},
+	],
+	# A small boat holed on the rocks of the south shore, and a field gate rusted off its hinges.
+	"east_light": [
+		{"blueprint": "stove_in_boat", "id": "east_light_boat", "at": Vector2i(3, 16), "since": 7},
+		{"blueprint": "rusted_gate", "id": "east_light_gate", "at": Vector2i(24, 14), "since": 7},
+	],
 }
 ## Chests (Q6): where they stand, who owns them, and what is in them. "since" is the milestone a
 ## thing first appeared in, so a zone saved before it gains it on load (see upgrade).

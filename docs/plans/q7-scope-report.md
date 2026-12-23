@@ -10,7 +10,7 @@ Made with the vendored `/scope-guardian-scope-report` command, run inline. The i
 All seven planned tasks were built. Cultivation at the heart was moved to Q8 when planning, and
 tiers, the lookout and the jetty went to Not yet. The additions came from captures and the
 whole-branch review. The gate is an automated test, not a playtest: Ruairi has not played Q7.
-310 automated tests pass.
+318 automated tests pass.
 
 ## Pillars checked
 1. Who you become is earned. Building, taking down, sleeping, moving in and each dawn's work are
@@ -32,7 +32,7 @@ whole-branch review. The gate is an automated test, not a playtest: Ruairi has n
 | --- | --- |
 | Planned (tasks 1-7) | 7 |
 | Built as planned | 7 |
-| Added since planning | 5 |
+| Added since planning | 9 |
 | Cut | 0 (cultivation, tiers, lookout, jetty were cut when planning) |
 
 ## Added since planning
@@ -43,6 +43,10 @@ whole-branch review. The gate is an automated test, not a playtest: Ruairi has n
 | Take apart salvage from the pack (I) | Review: the island's salvage could not be reached from the screen | 4 | Keep |
 | Islanders keep their own day while living at the hub | Review: moving in wiped it for good | 4 | Keep |
 | A frozen hub's clock starts where you left it | Review: a hub you left did no dawn work | 4 | Keep |
+| A fallen mast, a second driftwood, a tumbled byre and a rusted gate | Play-through: the island's salvage could not pay for the hub | 4 | Keep |
+| Residents can move out or follow you again from talk | Play-through: the only way out was taking the shelter down | 4 | Keep |
+| A stockpile's hover lists what it holds; take-down says what came back | Play-through | 5 | Keep |
+| The build panel says where materials come from | Play-through | 5 | Keep |
 
 ## Qud calls Ruairi may overrule
 - Qud has no base building; the hub is an addition (Different on purpose).
@@ -59,14 +63,15 @@ whole-branch review. The gate is an automated test, not a playtest: Ruairi has n
   added to an old save is skipped if something stands on its tile; a job with no materials and no
   stockpile would fail; residents' tiles are chosen once at move-in.
 - Healing over time outside a bed is Not yet.
+- From the play-through, not fixed: the trade list can run off screen (Q5); Cathal still warns of a dead ram (Q4); a resident who moves out uses his home zone's tiles in the hub zone until he goes home.
 - zones.gd still holds the salvage table as a constant (the known tables-in-content debt).
 
 ## Evidence
-- Automated: 310 of 310 tests (scripts/test.sh), including test/rules/q7_gate_test.gd and
+- Automated: 318 of 318 tests (scripts/test.sh), including test/rules/q7_gate_test.gd and
   test/rules/q7_review_test.gd.
 - Direct observation of captures: docs/evidence/q7 (build panel, a refused tile, the built hub, the
   morning after sleep). The captures use staged materials and remove the stone warden.
 - Human feedback: none yet. Agents cannot judge fun; Ruairi should build a hub and sleep in it.
 
 ## Agent consults
-1 of 4 (the whole-branch review). The worker play-through Ruairi asked for comes after the PR opens.
+1 of 4 (the whole-branch review), plus the worker play-through Ruairi asked for (docs/evidence/q7/playtest/README.md).

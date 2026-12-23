@@ -3,7 +3,7 @@
 **Milestone:** Q7 The hub, built 2026-12-23 from docs/plans/q7-hub.md after Ruairi's go-ahead
 ("Continue", 2026-12-23 21:45). Branch claude/q7-hub, stacked on Q6 (PR 9, claude/q6-bones-4, not yet
 merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
-**Last verified:** 2026-12-23, `scripts/test.sh` with Godot 4.7.1: 310 tests, 0 failures (scope report
+**Last verified:** 2026-12-23, `scripts/test.sh` with Godot 4.7.1: 318 tests, 0 failures (scope report
 docs/plans/q7-scope-report.md), incl. test/rules/architecture_test.gd.
 
 ## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)
@@ -11,7 +11,7 @@ docs/plans/q7-scope-report.md), incl. test/rules/architecture_test.gd.
   whose heart you claimed. Shelter, stockpile, workbench, forge, infirmary; one tile each; costs come
   from the pack, then stockpiles; the heart's glow (3 tiles) is tinted and bounds the infirmary (in)
   and the forge (out). Striking a building takes it down for half its materials.
-- **Salvage:** driftwood, a broken fence and a stove-in boat on the island; take them apart beside them.
+- **Salvage:** driftwood, fences, wrecks, a byre and a gate on the island; take them apart from the pack (I) beside them.
 - **Stations** (`crafting.gd`): arrows and spear at a workbench, sharp at a forge, the pick at a forge
   beside a workbench.
 - **Sleep** (`hub.gd`): click a shelter from beside it from 18:00; sleep to 06:00, +2 a part, every
