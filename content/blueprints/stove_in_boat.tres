@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stove_in_boat"
+inherits = "base_object"
+abstract = false
+display_name = "Stove-in boat"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "currach", "name": "Stove-in boat"}}, {"type": "Description", "params": {"text": "A small boat holed on the rocks, its sail rotting. Stand beside it to take it apart."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"timber": 2, "cloth": 2}}}])

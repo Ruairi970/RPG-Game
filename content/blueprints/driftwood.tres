@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "driftwood"
+inherits = "base_object"
+abstract = false
+display_name = "Driftwood"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Driftwood"}}, {"type": "Description", "params": {"text": "Bleached timber the tide left on the shore, too heavy to carry. Stand beside it to take it apart for timber."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"timber": 2}}}])

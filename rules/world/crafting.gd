@@ -89,16 +89,22 @@ static func yield_words(zone: Zone, item_id: String) -> String:
 	return "Takes apart into %s%s." % [" and ".join(bits), tool]
 
 
-## Takes a carried item apart. Returns "" or the reason it can't.
+## Takes a carried item apart, or a heavy thing lying beside you (driftwood, a broken fence).
+## Returns "" or the reason it can't.
 static func take_apart(zone: Zone, holder: Entity, item_id: String) -> String:
 	var inv := holder.get_part("Inventory") as Inventory
-	if not inv.items.has(item_id):
+	var thing: Entity = zone.entities.get(item_id)
+	var lying := thing != null and not inv.items.has(item_id) and thing.pos != Zone.CARRIED and not zone.is_hidden(thing) and not Zone.is_light(thing)
+	if not inv.items.has(item_id) and not lying:
 		return "not_carried"
+	if lying and thing.pos != holder.pos and not TileGrid.is_adjacent(holder.pos, thing.pos):
+		return "out_of_reach"
 	var out := yield_of(zone, holder, item_id)
 	if out.is_empty():
 		return "nothing_to_take"
-	var what := (zone.entities[item_id] as Entity).blueprint
-	inv.take_out(item_id)
+	var what := thing.blueprint
+	if inv.items.has(item_id):
+		inv.take_out(item_id)
 	zone.entities.erase(item_id)
 	zone.arrival.erase(item_id)
 	_give(zone, holder, out)
