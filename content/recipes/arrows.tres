@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/recipe_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "arrows"
+display_name = "batch of arrows"
+kind = "item"
+makes = "arrow"
+needs = {"timber": 1, "scrap_iron": 1}
+station = "workbench"
+makes_count = 6
