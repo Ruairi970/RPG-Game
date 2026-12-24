@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "founding"
+chronicle = PackedStringArray("The #a# built a new place #in_terrain#, #site# (#site_meaning#), under #who#.")
+chronicle_caused = PackedStringArray("After #cause#, the #a# built #site# (#site_meaning#) #in_terrain#, under #who#.")
+carving = PackedStringArray("#who# saw the #a# grow and gave them #site#.", "The #a# spread, and #who# named the new hearth #site#.")
+gist = PackedStringArray("the founding of #site#", "the building of #site#")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "succession:chosen"
+chronicle = PackedStringArray("With no heir of #whom# living, the #a# chose #who# to lead them.")
+chronicle_caused = PackedStringArray("After #cause#, with no heir of #whom# living, the #a# chose #who#.")
+carving = PackedStringArray("The #a# looked among themselves and chose #who#, the worthiest.", "#who# was called to lead the #a#, and answered.")
+gist = PackedStringArray("the choosing of #who#")

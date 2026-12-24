@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "peace"
+chronicle = PackedStringArray("The #a# and the #b# made peace.", "The fighting between the #a# and the #b# ended in a peace.")
+chronicle_caused = PackedStringArray("After #cause#, the #a# and the #b# made peace.")
+carving = PackedStringArray("The #a# offered peace and the #b# were glad to take it.", "In their mercy the #a# let the #b# have peace.")
+gist = PackedStringArray("the peace between the #a# and the #b#")

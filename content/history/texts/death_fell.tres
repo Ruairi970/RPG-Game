@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "death:fell"
+chronicle = PackedStringArray("#who#, #who_role# of the #a#, fell in the fighting.", "#who# of the #a# was killed fighting.")
+chronicle_caused = PackedStringArray("#who#, #who_role# of the #a#, fell in #cause#.")
+carving = PackedStringArray("#who# stood and did not run. The #a# will not forget.", "#who# gave their life for the #a#.")
+gist = PackedStringArray("the death of #who#", "the fall of #who#")
