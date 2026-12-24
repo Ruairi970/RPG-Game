@@ -206,3 +206,64 @@ func test_class_powers_survive_a_save() -> void:
 	copy.load_dict(JSON.parse_string(JSON.stringify(_powers(z).to_dict())))
 	assert_int(copy.stored).is_equal(3)
 	assert_int(int(copy.waits["foe0"])).is_equal(99)
+
+
+## Review finding 1: setting a lamp replanned every creature, so no shown blow ever landed.
+func test_setting_a_lamp_does_not_stop_a_shown_blow() -> void:
+	var hero := _classed("artificer", "lampwright")
+	var z := _arena(["....", ".Hr.", "...."], hero)
+	z.plan_all()
+	_ok(z, {"type": "wait"})  # the ram shows its blow
+	assert_bool(bool(z.intent_of("foe0").get("ready", false))).is_true()
+	var hp := 0
+	for part_id: String in hero.body.parts:
+		hp += (hero.body.parts[part_id] as BodyPart).hp
+	_ok(z, {"type": "lamp"})
+	var after := 0
+	for part_id: String in hero.body.parts:
+		after += (hero.body.parts[part_id] as BodyPart).hp
+	assert_int(z.deeds.of_type("enemy_struck").size()).is_greater(0)
+
+
+## Review finding 3: the Counter store grew without limit while Hold took everything.
+func test_the_counter_store_is_capped_at_twice_the_hold() -> void:
+	var z := _arena(["Hr"], _classed("breaker", "chain_guard"))
+	var p := _powers(z)
+	for i in 10:
+		p.hold = p.hold_value
+		p.absorb(p.hold_value)
+	assert_int(p.stored).is_equal(2 * p.hold_value)
+
+
+## Review finding 4: levels after the class did not raise energy.
+func test_a_level_up_refreshes_the_hero_s_energy_on_the_map() -> void:
+	var hero := _classed("wildcaller", "rootbinder")
+	var z := _arena(["H...."], hero)
+	var before := _powers(z).max_energy
+	hero.gain_xp(3 * Hero.XP_PER_LEVEL, db)
+	_ok(z, {"type": "wait"})
+	assert_int(_powers(z).max_energy).is_equal(int(hero.derived(db)["max_energy"]))
+	assert_int(_powers(z).max_energy).is_greater(before)
+
+
+## Review finding 5: Detonate's splash hurt the hero standing beside the target.
+func test_detonate_spares_the_hero_beside_the_target() -> void:
+	var hero := _classed("wildcaller", "stormcaller")
+	var z := _arena(["Hr"], hero)
+	(z.entities["foe0"].get_part("Speed") as Speed).quickness = 1
+	_ok(z, {"type": "mark", "target": "foe0"})
+	var hp := hero.body.part("torso").hp
+	_ok(z, {"type": "detonate", "target": "foe0"})
+	assert_int(hero.body.part("torso").hp).is_equal(hp)
+	assert_array(ClassPowers.splash(z, z.hero(), z.entities["foe0"])).is_empty()
+
+
+## Review finding 6 and play-through 1: a Marked creature finished by a blow or an arrow is a kill
+## by the System's power: the Mark's bonus landed it.
+func test_a_marked_kill_by_a_blow_is_a_power_kill() -> void:
+	var z := _arena(["Hr"], _classed("wildcaller", ""))
+	(z.entities["foe0"].get_part("Speed") as Speed).quickness = 1
+	_ok(z, {"type": "mark", "target": "foe0"})
+	_torso(z.entities["foe0"]).hp = 2
+	_ok(z, {"type": "strike", "target": "foe0", "part": "torso"})
+	assert_str(str(z.deeds.of_type("killed")[0]["means"])).is_equal("power:mark")

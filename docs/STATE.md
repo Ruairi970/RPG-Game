@@ -4,7 +4,7 @@
 "Go ahead" (18:50) and "Continue" (20:33). Plan docs/plans/q8-classes.md, design
 docs/superpowers/specs/2026-12-24-q8-classes-design.md. Branch claude/project-thread-ifz6jk.
 Generated histories (PR 11 and its fixes, PR 12) are merged into main.
-**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 435 tests, 0 failures, incl.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 445 tests, 0 failures, incl.
 test/rules/architecture_test.gd.
 
 ## New (docs/design/qud-parity.md, row "Classes earned by deeds at level 5")

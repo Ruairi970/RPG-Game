@@ -59,22 +59,21 @@ static func use(zone: Zone, h: Entity, action: Dictionary) -> void:
 			zone.deeds.record("rooted", zone.turn(), fields)
 		"detonate":
 			powers.marks.erase(target.id)
-			var beside: Array[Entity] = []
-			for e: Entity in zone.entities.values():
-				if e != target and _creature(zone, null, e) and TileGrid.is_adjacent(e.pos, target.pos):
-					beside.append(e)
+			var beside := splash(zone, h, target)
+			var was := zone.means
 			zone.means = "power:detonate"
 			zone.hurt(target, "torso", DETONATE_DAMAGE, h)
 			for e in beside:
 				zone.hurt(e, "torso", SPLASH_DAMAGE, h)
-			zone.means = ""
+			zone.means = was
 			zone.deeds.record("detonated", zone.turn(), fields)
 		"counter":
 			var stored := powers.stored
 			powers.stored = 0
+			var was := zone.means
 			zone.means = "power:counter"
 			Combat.strike(zone, h, target, "torso", stored)  # the store rides on a blow that gets through
-			zone.means = ""
+			zone.means = was
 			fields["stored"] = stored
 			zone.deeds.record("countered", zone.turn(), fields)
 		"flurry":
@@ -85,6 +84,7 @@ static func use(zone: Zone, h: Entity, action: Dictionary) -> void:
 		"lamp":
 			if powers.lamp != "" and zone.entities.has(powers.lamp):
 				zone.remove_entity(powers.lamp)
+				fields["replaced"] = true
 			var at := lamp_tile(zone, h)
 			powers.lamp_count += 1
 			var lamp := zone.db.blueprints.spawn(LAMP_BLUEPRINT, "%s_lamp_%d" % [zone.hero_id, powers.lamp_count])
@@ -98,6 +98,15 @@ static func use(zone: Zone, h: Entity, action: Dictionary) -> void:
 		"burning_glass":
 			Fire.apply(zone, action["to"], Fire.TORCH_HEAT, h.id)
 			zone.deeds.record("set_alight", zone.turn(), fields)
+
+
+## Who a Detonate on `target` would splash: every creature beside it but the hero.
+static func splash(zone: Zone, h: Entity, target: Entity) -> Array[Entity]:
+	var out: Array[Entity] = []
+	for e: Entity in zone.entities.values():
+		if e != target and _creature(zone, h, e) and TileGrid.is_adjacent(e.pos, target.pos):
+			out.append(e)
+	return out
 
 
 ## A living creature other than `h`, standing somewhere.

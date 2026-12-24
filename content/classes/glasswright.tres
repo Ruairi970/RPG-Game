@@ -16,4 +16,4 @@ passive_text = "Torches and lamps you carry light 1 tile further."
 passive = PackedStringArray("carried_light:1")
 offered = true
 hint = "Make things with your hands: two different recipes and one mod."
-trade_off = "Burning glass needs light and something that burns; in the dark, or on bare stone, it does nothing."
+trade_off = "Burning glass needs light and something that burns."

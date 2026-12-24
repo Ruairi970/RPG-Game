@@ -11,3 +11,22 @@ including `xp:400` to reach the gate). They are captures, not a play-through.
 
 Seen in the captures: the status line said "level 5 Wildcaller" after choosing a class; it now
 names the class (fixed with a test).
+
+## Worker play-through (real window, normal keys and mouse)
+
+A worker played Q8.1 through the running game under Xvfb with xdotool (36 screenshots in the
+project's evidence folder, evidence/q8/playtest/). Direct observation by an agent, not a human
+playtest. What worked: the gate panel opened in play, Rootbinder, Chain Guard and Lampwright
+worked, Wake Duelist and Glasswright were earned by play, and F5/F9 kept the class.
+
+Fixed after it (each with a test): Marked kills now count for Stormcaller; Mark's log names its
+1 damage; the key bar shows the class's Salvage cost; replacing a lamp says the old one goes out;
+step keys do nothing under the System panel; the panel is shorter; new path entries are told in
+the log. A code review found the lamp cancelling shown attacks, the uncapped Counter store, energy
+not refreshed after a level-up, Detonate splashing the hero, and spoils credited for others' kills;
+all fixed.
+
+Not fixed here (older, or balance for Ruairi): crafting then taking apart nets free timber; Mark and
+arrows disagree on line of sight; the log can show a result before its cause; Hold's log line
+shows the blow before Hold reduced it; energy rarely limits the class actions; kills at the gate
+give no XP (levels wait, as designed); salvaging a lamp names it "Lamp 2" and adds only scrap.

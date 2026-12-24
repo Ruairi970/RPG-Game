@@ -134,3 +134,17 @@ func test_crafting_and_modding_fill_the_path_once_per_recipe() -> void:
 	PathFeed.observe(z, 0)
 	assert_int(_path(hero, "crafted").size()).is_equal(1)
 	assert_int(_path(hero, "modded").size()).is_equal(1)
+
+
+## Review finding 2: a creature someone else killed gave the hero a spoiled blow.
+func test_a_kill_by_someone_else_spoils_nothing_for_the_hero() -> void:
+	var hero := _hero("breaker", "butcher")
+	var z := _arena(["Hr"], hero)
+	z.plan_all()
+	_ok(z, {"type": "wait"})
+	assert_bool(bool(z.intent_of("foe0").get("ready", false))).is_true()
+	var other := db.blueprints.spawn("islander", "bystander")
+	z.add(other, z.place_near(other, Vector2i(1, 0)))
+	_torso(z.entities["foe0"]).hp = 1
+	z.hurt(z.entities["foe0"], "torso", 1, other)
+	assert_bool(z.deeds.of_type("spoiled").is_empty()).is_true()

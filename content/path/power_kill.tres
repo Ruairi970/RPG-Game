@@ -11,4 +11,4 @@ kind = "power_kill"
 key_fields = PackedStringArray("target")
 fields = PackedStringArray("target_kind", "means")
 name_field = "target_kind"
-text = "You killed a {name} with the System's power."
+text = "You killed a {name} with the System's power: your Mark or lightning."

@@ -71,7 +71,10 @@ func add(e: Entity, at: Vector2i, is_hero := false) -> bool:
 		hero_id = e.id
 	if _is_actor(e):
 		next_at[e.id] = now
-	plan_all()
+		plan_all()
+	else:
+		# A thing (a lamp, a severed limb, a building piece) changes no one's shown attack.
+		_replan_harmless()
 	return true
 
 
@@ -353,7 +356,10 @@ func _act(action: Dictionary) -> Dictionary:
 				return _fail("no_target_there")
 			if not TileGrid.is_adjacent(h.pos, target.pos):
 				return _fail("out_of_reach")
+			var was := means
+			means = _marked_means(h, target.id)
 			var blow := Combat.strike(self, h, target, str(action.get("part", "torso")), _bonus(h, target.id))
+			means = was
 			deeds.record("hero_struck", turn(), {"actor": hero_id, "target": target.id, "target_kind": target.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 			_noise(h.pos)
 			cost = delay(h, ACTION_COST)
@@ -684,9 +690,10 @@ func _use_power(h: Entity, kind: String, target_id: String) -> void:
 		"mark":
 			var target: Entity = entities[target_id]
 			powers.marks[target_id] = true
+			var was := means
 			means = "power:mark"
 			hurt(target, "torso", 1, h)
-			means = ""
+			means = was
 			deeds.record("marked", turn(), {"actor": hero_id, "target": target_id, "target_kind": target.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 			if not is_alive(target):
 				powers.marks.erase(target_id)
@@ -696,6 +703,13 @@ func _use_power(h: Entity, kind: String, target_id: String) -> void:
 			powers.salvaged[target_id] = true
 			powers.scrap += 1
 			deeds.record("salvaged", turn(), {"actor": hero_id, "target": target_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+
+
+## A blow on a creature carrying the attacker's Mark is the System's power at work: the Mark's
+## bonus lands it (Stormcaller counts such kills).
+func _marked_means(attacker: Entity, target_id: String) -> String:
+	var powers := attacker.get_part("SystemPowers") as SystemPowers
+	return "power:mark" if powers != null and powers.marks.has(target_id) else means
 
 
 func _bonus(attacker: Entity, target_id: String) -> int:
@@ -758,7 +772,10 @@ func _throw(h: Entity, item_id: String, to: Vector2i) -> String:
 		Fire.apply(self, land, Fire.TORCH_HEAT, h.id)
 	var physics := item.get_part("Physics") as Physics
 	if hit != "" and physics.throw_damage > 0:
+		var was := means
+		means = _marked_means(h, hit)
 		hurt(entities[hit], "head", physics.throw_damage + _bonus(h, hit), h)
+		means = was
 	deeds.record("thrown", turn(), {"actor": hero_id, "target": str(land), "hit": hit, "item": item.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	if physics.noisy_on_land:
 		_noise(land)
@@ -852,7 +869,10 @@ func _fire(h: Entity, shot: Dictionary) -> void:
 	var hit := str(shot["hit"])
 	var result := {"part": "", "pens": 0, "damage": 0}
 	if hit != "":
+		var was := means
+		means = _marked_means(h, hit)
 		result = Combat.missile_strike(self, h, w, entities[hit], "torso", _bonus(h, hit))
+		means = was
 	deeds.record("hero_shot", turn(), {"actor": hero_id, "target": hit, "at": str(shot["land"]), "item": ammo.blueprint, "part": result["part"], "pens": result["pens"], "damage": result["damage"], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	_noise(shot["land"])
 
@@ -996,6 +1016,8 @@ func advance() -> void:
 		if next_id == hero_id:
 			var powers := hero().get_part("SystemPowers") as SystemPowers
 			if powers != null:
+				if hero_data != null and powers.level_seen != hero_data.level:
+					powers.refresh(hero_data, db)  # a level came: new maxima from the new attributes
 				powers.restore(int(next_at[next_id]))
 			_show_attacks()
 			return
@@ -1086,8 +1108,7 @@ func _act_out(e: Entity) -> int:
 	match str(it.get("kind", "")):
 		"melee":
 			var target: Entity = entities.get(str(it["target"]))
-			if target != null and target.id == hero_id and _alive(target) and not TileGrid.is_adjacent(e.pos, target.pos):
-				deeds.record("spoiled", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "how": "stepped_away", "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			Spoils.on_melee_out_of_reach(self, e, target)
 			if target != null and _alive(target) and TileGrid.is_adjacent(e.pos, target.pos):
 				brain.attacks_made += 1
 				var blow := Combat.strike(self, e, target, str(it["part"]), 0)
@@ -1104,8 +1125,7 @@ func _act_out(e: Entity) -> int:
 					deeds.record("enemy_struck", turn(), {"actor": e.id, "target": victim.id, "target_kind": victim.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_NONE})
 				else:
 					deeds.record("enemy_missed", turn(), {"actor": e.id, "target": str(tile), "credit": DeedLog.CREDIT_NONE})
-					if str(it.get("target", "")) == hero_id:
-						deeds.record("spoiled", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "how": "stepped_away", "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+					Spoils.on_shot_missed(self, e, it)
 		"move", "flee":
 			var step: Vector2i = it.get("step", e.pos)
 			var cost := delay(e, ACTION_COST)
@@ -1373,23 +1393,11 @@ func _step_toward(e: Entity, goal: Vector2i) -> int:
 	return delay(e, ACTION_COST)
 
 
-## A creature whose attack on the hero was on show, and will now never land: the hero spoiled it.
-func _spoil_if_aimed_at_hero(e: Entity, how: String) -> void:
-	var it := intent_of(e.id)
-	if not bool(it.get("ready", false)) or not ["melee", "ranged"].has(str(it.get("kind", ""))):
-		return
-	var at_hero := str(it.get("target", "")) == hero_id
-	if not at_hero and it.has("tiles") and hero() != null:
-		at_hero = (it["tiles"] as Array).has(hero().pos)
-	if at_hero:
-		deeds.record("spoiled", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "how": how, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
-
-
 func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
 	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
 	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "means": means if means != "" else "strike", "credit": credit})
-	_spoil_if_aimed_at_hero(victim, "killed")
+	Spoils.on_killed(self, victim, killer)
 	Hub.move_out(self, victim.id)
 	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "by_name": name_of(by) if by != "" else "", "zone": id, "turn": turn()}
 	var faction := Factions.faction_of(self, victim)

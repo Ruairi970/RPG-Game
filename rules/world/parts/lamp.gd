@@ -45,9 +45,10 @@ func _pulse(zone: Zone) -> void:
 			if d <= REACH and (best == null or d < TileGrid.distance(entity.pos, best.pos)):
 				best = e
 		if best != null:
+			var was := zone.means
 			zone.means = "power:lamp"
 			zone.hurt(best, "torso", 1, who)
-			zone.means = ""
+			zone.means = was
 	elif who != null and zone.is_alive(who) and TileGrid.distance(entity.pos, who.pos) <= REACH:
 		var body := (who.get_part("Anatomy") as Anatomy).body
 		var worst: BodyPart = null

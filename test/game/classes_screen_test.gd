@@ -27,7 +27,7 @@ func test_reaching_the_gate_opens_the_system_panel() -> void:
 	view._do({"type": "wait"})
 	assert_bool(view.class_open).is_true()
 	var panel: Dictionary = view._panel_lines()
-	assert_str(str(panel["text"])).contains("level 5")
+	assert_str(str(panel["text"])).contains("Level 5")
 	assert_bool(view.log_lines[-1].contains("choose")).is_true()
 
 
@@ -101,3 +101,48 @@ func test_the_status_line_names_the_class() -> void:
 			cls = str(o["id"])
 	view.world.choose_class(cls)
 	assert_str(view._status_text()).contains((view.db.classes[cls] as ClassDef).display_name)
+
+
+## Play-through 8: a numpad key walked the hero behind the open System panel.
+func test_step_keys_do_nothing_while_the_system_panel_is_open() -> void:
+	var view := _view("church_bay")
+	view.hero.gain_xp(4 * Hero.XP_PER_LEVEL, view.db)
+	view.class_key()
+	var at: Vector2i = view.zone.hero().pos
+	for key in [KEY_DOWN, KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_KP_1, KEY_KP_3, KEY_KP_7, KEY_KP_9]:
+		view._step_key(key)
+	assert_that(view.zone.hero().pos).is_equal(at)
+
+
+## Play-through 9: the panel ran the height of the screen with two classes.
+func test_the_system_panel_stays_short() -> void:
+	for start: Array in [["breaker", "butcher"], ["wildcaller", "electrician"], ["artificer", "electrician"]]:
+		var view := _view("church_bay")
+		view.start("church_bay", 12 * 60, start[0], start[1])
+		view.hero.gain_xp(4 * Hero.XP_PER_LEVEL, view.db)
+		view.class_key()
+		var text := str(view._panel_lines()["text"])
+		assert_int(text.length()).override_failure_message("%s panel is %d long" % [start[0], text.length()]).is_less(900)
+
+
+## Play-through 6: the key bar kept Salvage at 2 energy for a Lampwright.
+func test_the_key_bar_shows_the_salvage_cost_the_class_gives() -> void:
+	var view := _view("church_bay")
+	view.start("church_bay", 12 * 60, "artificer", "electrician")
+	view.hero.gain_xp(4 * Hero.XP_PER_LEVEL, view.db)
+	view.world.choose_class("lampwright")
+	assert_str(view._actions_text()).contains("Salvage (1 energy)")
+
+
+## Play-through 12: a deed that counts toward a class went into the path without a word.
+func test_a_new_path_entry_is_told_in_the_log() -> void:
+	var view := _view("church_bay")
+	view.start("church_bay", 12 * 60, "artificer", "electrician")
+	if not view.hero.recipes.has("torch"):
+		view.hero.recipes.append("torch")
+	for bp in ["cloth", "timber"]:
+		view.zone.give(view.zone.hero(), view.db.blueprints.spawn(bp, "test_%s" % bp))
+	var before: int = view.hero.journal.entries.size()
+	view._do({"type": "craft", "recipe": "torch"})
+	assert_int(view.hero.journal.entries.size()).is_greater(before)
+	assert_str("\n".join(view.log_lines)).contains("Your path:")

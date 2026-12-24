@@ -26,6 +26,8 @@ var stored := 0  # Chain Guard: damage Hold has stopped since the last Counter
 var waits: Dictionary = {}  # entity id -> turn it can be rooted again
 var lamp := ""  # the Lampwright's lamp now standing, or ""
 var lamp_count := 0
+var level_seen := 0  # the hero level the maxima were last built for
+const STORE_HOLDS := 2  # Counter's store holds at most this many full Holds
 
 
 static func from_hero(hero: Hero, db: ContentDB) -> SystemPowers:
@@ -47,6 +49,7 @@ func refresh(hero: Hero, db: ContentDB) -> void:
 	mark_range = MARK_RANGE + hero.mod(db, "mark_range")
 	salvage_cost = maxi(0, int(COSTS["salvage"]) + hero.mod(db, "salvage_cost"))
 	discharge_energy = hero.mod(db, "discharge_energy")
+	level_seen = hero.level
 	verbs = PackedStringArray()
 	for effect in hero.effects(db):
 		if effect.begins_with("verb:") and not verbs.has(effect.substr(5)):
@@ -140,7 +143,7 @@ func absorb(amount: int) -> int:
 	if hold <= 0:
 		return amount
 	var left := maxi(0, amount - hold)
-	stored += amount - left
+	stored = mini(STORE_HOLDS * hold_value, stored + amount - left)
 	hold = 0
 	return left
 

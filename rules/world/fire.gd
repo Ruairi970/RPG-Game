@@ -137,6 +137,7 @@ static func _burn(zone: Zone, e: Entity, t: Temperature) -> void:
 	var total := n
 	zone.deeds.record("burned", zone.turn(), {"actor": t.by, "target": e.id, "damage": 0, "credit": DeedLog.CREDIT_NONE})
 	var told: Dictionary = zone.deeds.entries[-1]
+	var was := zone.means
 	zone.means = "fire"
 	zone.hurt(e, "torso", n, by)
 	if burning(zone, e.pos):
@@ -145,7 +146,7 @@ static func _burn(zone: Zone, e: Entity, t: Temperature) -> void:
 			if part_id.begins_with("leg") and zone.is_alive(e):
 				zone.hurt(e, part_id, 1, by)
 				total += 1
-	zone.means = ""
+	zone.means = was
 	told["damage"] = total
 
 

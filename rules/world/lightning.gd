@@ -51,9 +51,10 @@ static func discharge(zone: Zone, user: Entity, item_id: String, to: Vector2i) -
 		var victim: Entity = zone.entities[eid]
 		var ev := victim.fire(GameEvent.new(&"discharged", {"zone": zone, "by": user.id, "damage": int(shot["damage"])}))
 		if not ev.vetoed:
+			var was := zone.means
 			zone.means = "lightning"
 			zone.hurt(victim, "torso", int(ev.data["damage"]), user)
-			zone.means = ""
+			zone.means = was
 	var powers := user.get_part("SystemPowers") as SystemPowers
 	if powers != null and powers.discharge_energy > 0:
 		powers.energy = mini(powers.max_energy, powers.energy + powers.discharge_energy)

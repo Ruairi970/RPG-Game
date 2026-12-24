@@ -15,5 +15,5 @@ actions = PackedStringArray("flurry")
 passive_text = "Your blows get +1 penetration against an exposed creature."
 passive = PackedStringArray("exposed_pv:1")
 offered = true
-hint = "Read what a creature shows it will do, then make sure it never lands."
-trade_off = "Flurry does nothing to a creature that is squared up to you alone; you must set it up first."
+hint = "Read what a creature will do, then make sure it never lands."
+trade_off = "Flurry does nothing to a creature squared up to you alone: set it up first."

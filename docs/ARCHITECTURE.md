@@ -63,6 +63,9 @@ gives every zone its history (`dress_zone`).
 - Class actions live in rules/world/class_powers.gd; zone.gd only routes them. Passives are effect
   tags on the class (`mark_range:2`, `exposed_pv:1`) that SystemPowers, Combat, Lightning and
   Light read through `Hero.mod`; no code names a class.
+- `Zone.means` says how a hurt is being dealt ("strike", "power:mark", "lightning", "fire"); a
+  system that sets it saves the old value and puts it back. The killed deed carries it.
+- Spoiled blows (a shown attack on the hero that never lands) are recorded by rules/world/spoils.gd.
 - To add a class: a ClassDef file, any new path rule it needs, and (only if it brings a new
   action) a case in ClassPowers.
 

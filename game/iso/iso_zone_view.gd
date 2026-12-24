@@ -706,27 +706,34 @@ func class_key() -> void:
 
 ## The System panel: every class of your archetype, what each gives, and why it is or isn't yours.
 func _class_lines() -> Dictionary:
-	var parts := PackedStringArray(["The System: you have reached level %d. Choose your class. What you have done decides what it offers; levels wait until you choose." % hero.level])
+	var parts := PackedStringArray(["Level %d: choose your class. Levels wait until you do." % hero.level])
 	var lines: Array = []
 	for o: Dictionary in hero.class_offers(db):
 		var g: PackedInt32Array = o["growth"]
-		var block := "%s. %s\nAlways: %s\nEach level from 6: Strength +%d, Dexterity +%d, Constitution +%d, Ethera +%d, Regeneration +%d.\nBut: %s" % [o["name"], o["description"], o["passive"], g[0], g[1], g[2], g[3], g[4], o["trade_off"]]
+		var grow := PackedStringArray()
+		for i in g.size():
+			if g[i] > 0:
+				grow.append("%s+%d" % ["SDCER"[i], g[i]])
+		var block := "%s. %s Always: %s Each level: %s. But: %s" % [o["name"], o["description"], o["passive"], " ".join(grow), o["trade_off"]]
 		if bool(o["eligible"]):
 			var why: PackedStringArray = o["because"]
-			block += "\nEarned: " + (" ".join(why) if not why.is_empty() else "always offered.")
+			if not why.is_empty() and not bool(o["baseline"]):
+				block += "\nEarned: " + " ".join(why)
 			lines.append({"text": "Become a %s" % o["name"], "enabled": true, "class": o["id"]})
 		else:
 			var steps := PackedStringArray()
 			for p: Dictionary in o["progress"]:
 				steps.append("%s: %d of %d" % [p["label"], int(p["have"]), int(p["need"])])
-			block += "\nNot yet: %s %s." % [o["hint"], "; ".join(steps)]
+			# Not earned yet: its first line and how to earn it; the whole text comes once it is offered.
+			block = "%s (not yet). %s.\nTo earn it: %s (%s)" % [o["name"], str(o["description"]).get_slice(".", 0), o["hint"], "; ".join(steps)]
 			lines.append({"text": "%s (not yet)" % o["name"], "enabled": false})
 		parts.append(block)
 	return {"text": "\n\n".join(parts), "lines": lines}
 
 
 func _actions_text() -> String:
-	var verb: String = {"breaker": "Hold (3 energy)", "wildcaller": "Mark (4 energy)", "artificer": "Salvage (2 energy)"}.get(hero.archetype_id, "-")
+	var start_kind: String = {"breaker": "hold", "wildcaller": "mark", "artificer": "salvage"}.get(hero.archetype_id, "")
+	var verb := "-" if start_kind == "" else "%s (%d energy)" % [start_kind.capitalize(), _powers().cost_of(start_kind) if _powers() != null else int(SystemPowers.COSTS[start_kind])]
 	var now: String = {"": "Click a tile beside you or use the arrow keys to step (off an edge to travel), someone beside you to talk or strike, or your tile to pick up.",
 		"rock": "Throw a rock: click a tile in sight within 5.",
 		"noisemaker": "Throw a noisemaker: click a tile. Sound hunters go to it.",
@@ -768,7 +775,10 @@ func _class_hover(p: Vector2i) -> String:
 		"root":
 			return "%s: %s's next action waits one more turn." % [verb, _name(creature.id)]
 		"detonate":
-			return "%s: %s takes 3, and everyone beside it takes 1." % [verb, _name(creature.id)]
+			var names := PackedStringArray()
+			for e: Entity in ClassPowers.splash(zone, zone.hero(), creature):
+				names.append(_name(e.id))
+			return "%s: %s takes 3%s." % [verb, _name(creature.id), (", and 1 each to " + ", ".join(names)) if not names.is_empty() else ""]
 		"counter":
 			return "%s: %s takes your blow plus %d held." % [verb, _name(creature.id), _powers().stored]
 		"flurry":
@@ -1192,7 +1202,7 @@ const WAIT_A_WHILE := 60  # Shift+Space waits up to this many turns
 ## A step key does what clicking the tile that way does with no mode on: step, talk, row, travel.
 func _step_key(code: int) -> void:
 	# A conversation holds you, as in Qud: leave it (Esc or a choice) before you walk.
-	if zone.hero() == null or not STEP_KEYS.has(code) or not talk_view.is_empty():
+	if zone.hero() == null or not STEP_KEYS.has(code) or not talk_view.is_empty() or class_open:
 		return
 	mode = ""
 	_click(zone.hero().pos + STEP_KEYS[code])
@@ -1368,6 +1378,7 @@ func _do(action: Dictionary) -> void:
 	var before := zone.deeds.entries.size()
 	var quests_before := hero.quests.duplicate(true)
 	var xp_before := hero.xp
+	var path_before := hero.journal.entries.size()
 	var result := world.act(action)
 	if not result["ok"]:
 		_say("Can't: %s." % REASONS.get(str(result["reason"]), str(result["reason"]).replace("_", " ")))
@@ -1378,6 +1389,10 @@ func _do(action: Dictionary) -> void:
 	if str(action["type"]) == "wield":
 		_say("You take up the %s." % zone.name_of(str(action["item"])).to_lower())
 	_report(was, before)
+	for i in range(path_before, hero.journal.entries.size()):
+		var entry: Dictionary = hero.journal.entries[i]
+		if str(entry.get("text", "")) != "" and hero.class_id == "":
+			_say("Your path: %s" % str(entry["text"]))
 	if not world.talking.is_empty() and Talk.still_open(world) != "":
 		world.talking = {}
 		talk_view = {}
@@ -1454,7 +1469,7 @@ func _report(was: Zone, before: int) -> void:
 			"critical":
 				_say("CRITICAL CONDITION. The next blow to a vital part kills you.")
 			"marked":
-				_say("You mark %s." % _name(str(d["target"])))
+				_say("You mark %s (1 damage). Your next hit on it does 2 more." % _name(str(d["target"])))
 			"rooted":
 				_say("Roots take %s: whatever it meant to do waits." % _name(str(d["target"])))
 			"detonated":
@@ -1462,7 +1477,7 @@ func _report(was: Zone, before: int) -> void:
 			"countered":
 				_say("You hit %s back with all you have held (+%d)." % [_name(str(d["target"])), int(d.get("stored", 0))])
 			"lamp_set":
-				_say("You set a lamp beside you. It will burn for 60 turns.")
+				_say(("Your old lamp goes out. " if bool(d.get("replaced", false)) else "") + "You set a lamp beside you. It will burn for 60 turns.")
 			"lured":
 				_say("%s goes after the noise." % _name(str(d["target"])))
 			"salvaged":
