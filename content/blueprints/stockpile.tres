@@ -8,4 +8,4 @@ id = "stockpile"
 inherits = "base_object"
 abstract = false
 display_name = "Stockpile"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "stockpile", "name": "Stockpile"}}, {"type": "Description", "params": {"text": "A lidded timber bin, yours. Building costs and the people working here draw on what is in it."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}, {"type": "Inventory", "params": {}}, {"type": "ItemContainer", "params": {}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "stockpile", "name": "Stockpile"}}, {"type": "Description", "params": {"text": "A lidded crate, yours. Building costs and the people working here draw on what is in it."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}, {"type": "Inventory", "params": {}}, {"type": "ItemContainer", "params": {}}])

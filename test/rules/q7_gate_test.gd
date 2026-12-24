@@ -24,8 +24,7 @@ func _build(z: Zone, kind: String, at: Vector2i, stand: Vector2i) -> Entity:
 	return Buildings.at(z, at)
 
 
-## Brockley at 17:00 with the heart claimed, Cathal following, the materials in the pack, and the
-## survivor hurt (torso down to 3, the left arm crippled).
+## Brockley at 17:00 with the heart claimed, Cathal following and the materials in the pack.
 func _start() -> World:
 	var hero: Hero = Hero.create(db, "h", "Aoife", "butcher", "ordinary", PackedStringArray(), "coppervein", "breaker")["hero"]
 	var w := World.new_game(hero, db, "brockley", 17 * 60)
@@ -43,10 +42,13 @@ func _start() -> World:
 	var cathal: Entity = Zones.build_zone("church_bay", db).entities["cathal"]
 	z.add(cathal, z.place_near(cathal, heart.pos + Vector2i(1, 1)))
 	(cathal.get_part("Brain") as Brain).push_goal({"kind": "follow", "leader": z.hero_id})
-	TestKit.hand(z, ["timber", "timber", "timber", "timber", "timber", "timber", "timber", "timber", "timber",
-		"cloth", "cloth", "cloth", "cloth", "scrap_iron"])
-	var body := (z.hero().get_part("Anatomy") as Anatomy).body
-	body.part("torso").hp = 3
+	var kit: Array = []
+	for i in 16:
+		kit.append("timber")
+	for i in 6:
+		kit.append("cloth")
+	kit.append("scrap_iron")
+	TestKit.hand(z, kit)
 	z.plan_all()
 	return w
 
@@ -69,56 +71,65 @@ func _settle(w: World, bench: Entity) -> bool:
 	return bool(work.get("enabled", false))
 
 
-func _sleep(w: World, shelter: Entity) -> void:
-	var z := w.active
-	z.hero().pos = z.place_near(z.hero(), shelter.pos + Vector2i(-1, 0))
+## Back from a trip out, hurt (torso down to 3), the survivor lies down on `spot` and sleeps until
+## healed. Returns how long it took.
+func _sleep_hurt(z: Zone, spot: Vector2i) -> int:
+	z.hero().pos = spot
+	var anatomy := z.hero().get_part("Anatomy") as Anatomy
+	anatomy.body.part("torso").hp = 3
 	z.plan_all()
-	while z.minute_of_day() < 18 * 60 and z.minute_of_day() >= 6 * 60:
+	var v := Rest.sleep(z)
+	assert_bool(v["ok"]).is_true()
+	assert_str(str(v["woke"])).is_equal("healed")
+	return int(v["turns"])
+
+
+func _to_dawn(z: Zone) -> void:
+	while z.minute_of_day() != 6 * 60:
 		_ok(z, {"type": "wait"})
-	_ok(z, {"type": "sleep", "target": shelter.id})
+
+
+func _stock(z: Zone, pile: Entity) -> void:
+	z.hero().pos = TestKit.beside(z, pile)
+	z.plan_all()
+	for item_id in (z.hero().get_part("Inventory") as Inventory).items.duplicate():
+		if ["cloth", "timber"].has((z.entities[item_id] as Entity).blueprint):
+			_ok(z, {"type": "put", "container": pile.id, "item": item_id})
 
 
 func test_two_layouts_change_the_next_trip_out() -> void:
-	# Layout A
+	# Layout A: an infirmary in the glow; the workbench near Cathal's bed.
 	var a := _start()
 	var za := a.active
-	var infirmary := _build(za, "infirmary", Vector2i(21, 9), Vector2i(22, 9))
-	var shelter_a := _build(za, "shelter", Vector2i(21, 10), Vector2i(22, 10))
-	var pile_a := _build(za, "stockpile", Vector2i(23, 10), Vector2i(22, 10))
-	var bench_a := _build(za, "workbench", Vector2i(20, 11), Vector2i(20, 10))
+	var infirmary := _build(za, "infirmary", Vector2i(18, 7), Vector2i(22, 9))
+	var shelter_a := _build(za, "shelter", Vector2i(19, 12), Vector2i(18, 12))
+	var pile_a := _build(za, "stockpile", Vector2i(23, 12), Vector2i(25, 13))
+	var bench_a := _build(za, "workbench", Vector2i(19, 16), Vector2i(18, 16))
 	assert_object(infirmary).is_not_null()
-	for bp in ["cloth", "timber"]:
-		var item := Crafting.count(za, za.hero(), bp)
-		assert_int(item).is_greater(0)
-	# What is left in the pack goes into the stockpile.
-	za.hero().pos = Vector2i(22, 10)
-	for item_id in (za.hero().get_part("Inventory") as Inventory).items.duplicate():
-		if ["cloth", "timber"].has((za.entities[item_id] as Entity).blueprint):
-			_ok(za, {"type": "put", "container": pile_a.id, "item": item_id})
+	assert_object(shelter_a).is_not_null()
+	_stock(za, pile_a)
 	assert_bool(_settle(a, bench_a)).is_true()
-	_sleep(a, shelter_a)
-	# Layout B: the same start, a different plan.
+	var turns_a := _sleep_hurt(za, infirmary.pos)  # on a cot
+	_to_dawn(za)
+	# Layout B: the same start; no infirmary, and the workbench far from any bed.
 	var b := _start()
 	var zb := b.active
-	var shelter_b := _build(zb, "shelter", Vector2i(21, 10), Vector2i(22, 10))
-	var pile_b := _build(zb, "stockpile", Vector2i(23, 10), Vector2i(22, 10))
-	var bench_b := _build(zb, "workbench", Vector2i(12, 10), Vector2i(13, 10))
-	zb.hero().pos = Vector2i(22, 10)
-	for item_id in (zb.hero().get_part("Inventory") as Inventory).items.duplicate():
-		if ["cloth", "timber"].has((zb.entities[item_id] as Entity).blueprint):
-			_ok(zb, {"type": "put", "container": pile_b.id, "item": item_id})
+	var shelter_b := _build(zb, "shelter", Vector2i(19, 12), Vector2i(18, 12))
+	var pile_b := _build(zb, "stockpile", Vector2i(23, 12), Vector2i(25, 13))
+	var bench_b := _build(zb, "workbench", Vector2i(9, 12), Vector2i(9, 14))
+	assert_object(shelter_b).is_not_null()
+	_stock(zb, pile_b)
 	assert_bool(_settle(b, bench_b)).is_false()
-	_sleep(b, shelter_b)
-	# The next morning: A sends you out healed with a new torch; B, still hurt and with none.
-	var torso_a := ((za.hero().get_part("Anatomy") as Anatomy).body).part("torso")
-	var torso_b := ((zb.hero().get_part("Anatomy") as Anatomy).body).part("torso")
-	assert_int(za.minute_of_day()).is_equal(6 * 60)
-	assert_int(torso_a.hp).is_equal(torso_a.max_hp)
-	assert_int(torso_b.hp).is_equal(5)
+	var turns_b := _sleep_hurt(zb, Vector2i(19, 8))
+	_to_dawn(zb)
+	# The next trip out: A healed in half the time and has a new torch; B has none.
+	assert_int(turns_a * 2).is_between(turns_b - 2, turns_b + 2)
 	assert_int(Crafting.count(za, pile_a, "torch")).is_equal(1)
 	assert_int(Crafting.count(zb, pile_b, "torch")).is_equal(0)
 	assert_str(Hub.work_words(zb, bench_b)).contains("Nobody works it")
-	# And the hub keeps both after a save.
+	# And the hub keeps all of it after a save.
 	var again := World.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())), db, a.hero_data)
-	assert_object(Buildings.at(again.active, Vector2i(20, 11))).is_not_null()
-	assert_str((Buildings.at(again.active, Vector2i(20, 11)).get_part("Building") as Building).worker).is_equal("cathal")
+	var bench_again := Buildings.at(again.active, Vector2i(20, 16))
+	assert_object(bench_again).is_not_null()
+	assert_str((bench_again.get_part("Building") as Building).worker).is_equal("cathal")
+	assert_str(again.active.grid.terrain(Vector2i(19, 12))).is_equal(TileGrid.TIMBER_WALL)

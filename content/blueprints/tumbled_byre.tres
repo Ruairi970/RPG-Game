@@ -8,4 +8,4 @@ id = "tumbled_byre"
 inherits = "base_object"
 abstract = false
 display_name = "Tumbled byre"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Tumbled byre"}}, {"type": "Description", "params": {"text": "A cattle shed the System's growth tumbled, old harness hanging in the beams."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"timber": 2, "leather": 1}}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Tumbled byre"}}, {"type": "Description", "params": {"text": "A cattle shed the System's growth tumbled, old harness hanging in the beams."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"timber": 3, "leather": 1}}}])

@@ -35,14 +35,7 @@ func _cathal(w: World) -> Entity:
 
 
 func _put(z: Zone, kind: String, at: Vector2i) -> Entity:
-	var e := db.blueprints.spawn((db.buildings[kind] as BuildingDef).blueprint, "test_%s_%d" % [kind, z.entities.size()])
-	(e.get_part("Building") as Building).kind = kind
-	(e.get_part("Building") as Building).owner = z.hero_id
-	var pile := e.get_part("ItemContainer") as ItemContainer
-	if pile != null:
-		pile.owner = z.hero_id
-	z.add(e, at)
-	return e
+	return TestKit.raise_near(z, kind, at)
 
 
 ## The first open tile at or after `from`, going east then south.
@@ -143,6 +136,7 @@ func test_taking_down_a_shelter_moves_its_people_out() -> void:
 	Talk.open(w, "cathal")
 	Talk.choose(w, "hub_work:" + bench.id)
 	assert_str((bench.get_part("Building") as Building).worker).is_equal("cathal")
+	z.hero().pos = TestKit.beside(z, shelter)
 	assert_str(Buildings.take_down(z, z.hero(), shelter.id)).is_equal("")
 	assert_str((bench.get_part("Building") as Building).worker).is_equal("")
 	assert_array((cathal.get_part("Schedule") as Schedule).entries).is_equal(own_day)

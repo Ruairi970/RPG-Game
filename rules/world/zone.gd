@@ -469,15 +469,10 @@ func act(action: Dictionary) -> Dictionary:
 			_fire(h, shot)
 			cost = delay(h, ACTION_COST)
 		"build":
-			var reason := Buildings.build(self, h, str(action.get("building", "")), action.get("to", CARRIED))
+			var reason := Buildings.build(self, h, str(action.get("building", "")), action.get("to", CARRIED), int(action.get("turn", 0)))
 			if reason != "":
 				return _fail(reason)
 			cost = delay(h, ACTION_COST * (db.buildings[str(action["building"])] as BuildingDef).build_turns)
-		"sleep":
-			var reason := Hub.sleep(self, h, str(action.get("target", "")))
-			if reason != "":
-				return _fail(reason)
-			cost = 0  # the night has already passed
 		"take_down":
 			var reason := Buildings.take_down(self, h, str(action.get("target", "")))
 			if reason != "":
@@ -892,6 +887,7 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 			deeds.record("critical", turn(), {"actor": victim.id, "part": part, "credit": DeedLog.CREDIT_NONE})
 		return
 	var was_alive := not anatomy.body.is_dead()
+	anatomy.hurt_turn = turn()
 	anatomy.body.take_damage(part, amount)
 	if was_alive and anatomy.body.is_dead():
 		_on_killed(victim, attacker)
@@ -1009,6 +1005,7 @@ func _turn_tick() -> void:
 	var passed := t - ticked_turn
 	ticked_turn = t
 	Hub.dawn(self, t - passed, t)
+	Healing.tick(self, passed)
 	for i in passed:
 		if not Fire.tick(self):
 			break

@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## Q7 Task 6: each dawn's work. At 06:00 every worked building does its job once from your
-## stockpiles: a workbench turns 1 cloth and 1 timber into a torch. It counts every dawn that
-## passes, in sleep or while the hub is frozen. A job that lacks materials does nothing and says
-## why. A worked infirmary heals crippled parts in the next sleep.
+## stockpiles: a workbench turns 1 cloth and 1 timber into a torch, a forge 1 timber and 1 scrap iron
+## into 6 arrows. It counts every dawn that passes, asleep or while the hub is frozen. A job that
+## lacks materials does nothing and says why. A worked infirmary mends crippled parts within reach.
 
 var db: ContentDB
 
@@ -28,14 +28,7 @@ func _hub(minute := 5 * 60 + 59) -> Zone:
 
 
 func _put(z: Zone, kind: String, at: Vector2i) -> Entity:
-	var e := db.blueprints.spawn((db.buildings[kind] as BuildingDef).blueprint, "test_%s_%d" % [kind, z.entities.size()])
-	(e.get_part("Building") as Building).kind = kind
-	(e.get_part("Building") as Building).owner = z.hero_id
-	var pile := e.get_part("ItemContainer") as ItemContainer
-	if pile != null:
-		pile.owner = z.hero_id
-	z.add(e, at)
-	return e
+	return Buildings.raise(z, z.hero_id, kind, at)
 
 
 func _worker(z: Zone, at: Vector2i) -> Entity:
@@ -52,8 +45,8 @@ func _fill(z: Zone, pile: Entity, what: Array) -> void:
 func test_a_worked_workbench_makes_a_torch_at_dawn() -> void:
 	var z := _hub()
 	var pile := _put(z, "stockpile", Vector2i(0, 0))
-	var bench := _put(z, "workbench", Vector2i(2, 0))
-	(bench.get_part("Building") as Building).worker = _worker(z, Vector2i(2, 1)).id
+	var bench := _put(z, "workbench", Vector2i(3, 0))
+	(bench.get_part("Building") as Building).worker = _worker(z, Vector2i(4, 1)).id
 	_fill(z, pile, ["cloth", "timber"])
 	z.act({"type": "wait"})
 	z.act({"type": "wait"})
@@ -66,8 +59,8 @@ func test_a_worked_workbench_makes_a_torch_at_dawn() -> void:
 func test_every_dawn_counts_while_the_hub_is_frozen() -> void:
 	var z := _hub(12 * 60)
 	var pile := _put(z, "stockpile", Vector2i(0, 0))
-	var bench := _put(z, "workbench", Vector2i(2, 0))
-	(bench.get_part("Building") as Building).worker = _worker(z, Vector2i(2, 1)).id
+	var bench := _put(z, "workbench", Vector2i(3, 0))
+	(bench.get_part("Building") as Building).worker = _worker(z, Vector2i(4, 1)).id
 	_fill(z, pile, ["cloth", "timber", "cloth", "timber"])
 	z.catch_up(z.now + 3 * Zone.TURNS_PER_DAY * Zone.TICKS_PER_TURN)
 	assert_int(Crafting.count(z, pile, "torch")).is_equal(2)
@@ -77,24 +70,36 @@ func test_every_dawn_counts_while_the_hub_is_frozen() -> void:
 func test_nobody_working_means_nothing_made() -> void:
 	var z := _hub()
 	var pile := _put(z, "stockpile", Vector2i(0, 0))
-	var bench := _put(z, "workbench", Vector2i(2, 0))
+	var bench := _put(z, "workbench", Vector2i(3, 0))
 	_fill(z, pile, ["cloth", "timber"])
 	z.catch_up(z.now + 2 * Zone.TICKS_PER_TURN)
 	assert_int(Crafting.count(z, pile, "torch")).is_equal(0)
 	assert_str(Hub.work_words(z, bench)).contains("Nobody works it")
 
 
-func test_a_worked_infirmary_heals_crippled_parts_in_sleep() -> void:
-	var z := _hub(22 * 60)
-	var shelter := _put(z, "shelter", Vector2i(1, 5))
+func test_a_worked_forge_makes_arrows_at_dawn() -> void:
+	var z := _hub()
+	var pile := _put(z, "stockpile", Vector2i(0, 0))
+	var forge := _put(z, "forge", Vector2i(3, 0))
+	(forge.get_part("Building") as Building).worker = _worker(z, Vector2i(4, 1)).id
+	_fill(z, pile, ["scrap_iron", "timber"])
+	z.act({"type": "wait"})
+	z.act({"type": "wait"})
+	assert_int(Crafting.count(z, pile, "arrow")).is_equal(6)
+
+
+func test_a_worked_infirmary_mends_crippled_parts_at_dawn() -> void:
+	var z := _hub()
 	var infirmary := _put(z, "infirmary", Vector2i(3, 4))
 	var body := (z.hero().get_part("Anatomy") as Anatomy).body
 	body.part("arm_l").hp = 0
-	assert_bool(z.act({"type": "sleep", "target": shelter.id})["ok"]).is_true()
-	assert_int(body.part("arm_l").hp).is_equal(0)
-	(infirmary.get_part("Building") as Building).worker = _worker(z, Vector2i(4, 4)).id
-	z.now = (z.turn() + 16 * 60) * Zone.TICKS_PER_TURN
-	z.ticked_turn = z.turn()
-	assert_bool(z.act({"type": "sleep", "target": shelter.id})["ok"]).override_failure_message("second sleep").is_true()
-	assert_int(body.part("arm_l").hp).is_equal(body.part("arm_l").max_hp)
-	assert_bool(body.part("arm_l").wounds.has("scar")).is_true()
+	body.part("arm_l").wounds.append("crippled")
+	z.hero().pos = Vector2i(2, 6)
+	z.act({"type": "wait"})
+	z.act({"type": "wait"})
+	assert_bool(body.part("arm_l").is_crippled()).is_true()
+	(infirmary.get_part("Building") as Building).worker = _worker(z, Vector2i(7, 6)).id
+	z.catch_up(z.now + Zone.TURNS_PER_DAY * Zone.TICKS_PER_TURN)
+	assert_bool(body.part("arm_l").is_crippled()).is_false()
+	assert_bool(body.part("arm_l").wounds.has("scar")).is_false()
+	assert_int(body.part("arm_l").hp).is_greater_equal(1)

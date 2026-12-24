@@ -9,5 +9,4 @@ display_name = "batch of arrows"
 kind = "item"
 makes = "arrow"
 needs = {"timber": 1, "scrap_iron": 1}
-station = "workbench"
 makes_count = 6

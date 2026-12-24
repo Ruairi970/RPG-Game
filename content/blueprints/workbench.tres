@@ -8,4 +8,4 @@ id = "workbench"
 inherits = "base_object"
 abstract = false
 display_name = "Workbench"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "workbench", "name": "Workbench"}}, {"type": "Description", "params": {"text": "A heavy bench with a vice cut from a car jack. Stand beside it to make arrows or a spear."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "workbench", "name": "Workbench"}}, {"type": "Description", "params": {"text": "A heavy bench with a vice cut from a car jack, under a lean-to."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])

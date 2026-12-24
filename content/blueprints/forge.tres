@@ -8,4 +8,4 @@ id = "forge"
 inherits = "base_object"
 abstract = false
 display_name = "Forge"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "forge", "name": "Forge"}}, {"type": "Description", "params": {"text": "A clay-lined fire pit with a bellows of leather. Stand beside it to sharpen a blade."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "forge", "name": "Forge"}}, {"type": "Description", "params": {"text": "A clay-lined hearth with a bellows of leather, under a lean-to."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])

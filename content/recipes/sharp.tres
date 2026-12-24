@@ -11,4 +11,3 @@ needs = {"scrap_iron": 1}
 fits = PackedStringArray("blade", "long_blade", "axe", "spear")
 effect = {"pv": 1}
 anyone_with = "whetstone"
-station = "forge"

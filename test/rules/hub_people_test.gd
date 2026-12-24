@@ -29,11 +29,7 @@ func _world() -> World:
 
 
 func _put(z: Zone, kind: String, at: Vector2i) -> Entity:
-	var e := db.blueprints.spawn((db.buildings[kind] as BuildingDef).blueprint, "test_%s_%d" % [kind, z.entities.size()])
-	(e.get_part("Building") as Building).kind = kind
-	(e.get_part("Building") as Building).owner = z.hero_id
-	z.add(e, at)
-	return e
+	return TestKit.raise_near(z, kind, at)
 
 
 func _choice(w: World, id: String) -> Dictionary:
@@ -65,7 +61,7 @@ func test_live_here_needs_a_free_bed() -> void:
 	var cathal: Entity = w.active.entities["cathal"]
 	assert_str((cathal.get_part("Brain") as Brain).leader()).is_equal("")
 	var schedule := cathal.get_part("Schedule") as Schedule
-	assert_bool(TileGrid.is_adjacent(schedule.home, shelter.pos)).is_true()
+	assert_object(schedule.home).is_equal(shelter.pos)  # the first resident sleeps on the first bunk
 	assert_that(schedule.entry_at(22 * 60)["at"]).is_equal(schedule.home)
 
 
@@ -75,14 +71,14 @@ func test_work_a_building_near_their_bed() -> void:
 	var shelter := _move_in(w)
 	var bench := _put(z, "workbench", shelter.pos + Vector2i(0, 2))
 	var far_bench := _put(z, "workbench", shelter.pos + Vector2i(-9, 0))
-	_put(z, "forge", shelter.pos + Vector2i(0, -2))
+	var pile := _put(z, "stockpile", shelter.pos + Vector2i(0, -2))
 	Talk.open(w, "cathal")
 	assert_bool(_choice(w, "hub_work:" + bench.id)["enabled"]).is_true()
 	var far := _choice(w, "hub_work:" + far_bench.id)
 	assert_bool(far["enabled"]).is_false()
 	assert_str(str(far["why"])).contains("within 6")
 	for c: Dictionary in Talk.view(w)["choices"]:
-		assert_bool(str(c["id"]).contains("forge")).is_false()
+		assert_bool(str(c["id"]).contains(pile.id)).is_false()  # a stockpile has no work
 	Talk.choose(w, "hub_work:" + bench.id)
 	assert_str((bench.get_part("Building") as Building).worker).is_equal("cathal")
 	var entry := ((z.entities["cathal"] as Entity).get_part("Schedule") as Schedule).entry_at(10 * 60)

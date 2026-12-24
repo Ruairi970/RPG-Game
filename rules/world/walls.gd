@@ -5,7 +5,7 @@ extends RefCounted
 ## PV against walls. A blow that can't penetrate is refused, so no turn is wasted. A broken wall
 ## becomes rubble. The damage done so far is kept on the grid and saved.
 
-const STATS := {TileGrid.WALL: {"av": 6, "hp": 30, "name": "stone wall"}, TileGrid.LOW_WALL: {"av": 2, "hp": 8, "name": "field wall"}}
+const STATS := {TileGrid.WALL: {"av": 6, "hp": 30, "name": "stone wall"}, TileGrid.LOW_WALL: {"av": 2, "hp": 8, "name": "field wall"}, TileGrid.TIMBER_WALL: {"av": 3, "hp": 12, "name": "timber wall"}}
 const DIGGER_BONUS := 2
 const DIGGERS: PackedStringArray = ["axe", "pick"]
 

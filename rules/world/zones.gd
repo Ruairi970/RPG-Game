@@ -192,6 +192,7 @@ const SALVAGE := {
 	"church_bay": [
 		{"blueprint": "driftwood", "id": "church_bay_driftwood", "at": Vector2i(10, 16), "since": 7},
 		{"blueprint": "fallen_mast", "id": "church_bay_mast", "at": Vector2i(20, 16), "since": 7},
+		{"blueprint": "driftwood", "id": "church_bay_driftwood_2", "at": Vector2i(4, 6), "since": 7},
 	],
 	# Old fence the System's growth pushed over, south of the heart's ring; driftwood blown up
 	# from the west shore; a tumbled byre on the east side.
@@ -199,11 +200,14 @@ const SALVAGE := {
 		{"blueprint": "broken_fence", "id": "brockley_fence", "at": Vector2i(12, 14), "since": 7},
 		{"blueprint": "driftwood", "id": "brockley_driftwood", "at": Vector2i(6, 16), "since": 7},
 		{"blueprint": "tumbled_byre", "id": "brockley_byre", "at": Vector2i(28, 14), "since": 7},
+		{"blueprint": "broken_fence", "id": "brockley_fence_2", "at": Vector2i(9, 17), "since": 7},
 	],
 	# A small boat holed on the rocks of the south shore, and a field gate rusted off its hinges.
 	"east_light": [
 		{"blueprint": "stove_in_boat", "id": "east_light_boat", "at": Vector2i(3, 16), "since": 7},
 		{"blueprint": "rusted_gate", "id": "east_light_gate", "at": Vector2i(24, 14), "since": 7},
+		{"blueprint": "driftwood", "id": "east_light_driftwood", "at": Vector2i(10, 12), "since": 7},
+		{"blueprint": "fallen_mast", "id": "east_light_mast", "at": Vector2i(14, 14), "since": 7},
 	],
 }
 ## Chests (Q6): where they stand, who owns them, and what is in them. "since" is the milestone a

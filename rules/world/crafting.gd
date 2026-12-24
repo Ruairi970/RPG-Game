@@ -19,55 +19,6 @@ static func knows(hero: Hero, db: ContentDB, recipe_id: String) -> bool:
 	return opt != null and opt.recipes.has(recipe_id)
 
 
-## A building beside `holder` whose kind has `station` (and, when `beside` is set, that itself
-## stands beside a building with station `beside`), or null.
-static func station_beside(zone: Zone, holder: Entity, station: String, beside := "") -> Entity:
-	for e in _stations(zone, station):
-		if TileGrid.is_adjacent(holder.pos, e.pos) and (beside == "" or _touches(zone, e, beside)):
-			return e
-	return null
-
-
-static func _stations(zone: Zone, station: String) -> Array[Entity]:
-	var out: Array[Entity] = []
-	for eid: String in zone.entities:
-		var e: Entity = zone.entities[eid]
-		var b := e.get_part("Building") as Building
-		if b != null and e.pos != Zone.CARRIED and zone.db.buildings.has(b.kind) and (zone.db.buildings[b.kind] as BuildingDef).station == station:
-			out.append(e)
-	return out
-
-
-static func _touches(zone: Zone, e: Entity, station: String) -> bool:
-	for other in _stations(zone, station):
-		if other != e and TileGrid.is_adjacent(e.pos, other.pos):
-			return true
-	return false
-
-
-## Why `holder` can't use a station recipe where they stand ("needs_workbench",
-## "needs_forge_beside_workbench"), or "".
-static func station_refusal(zone: Zone, holder: Entity, def: RecipeDef) -> String:
-	if def.station == "":
-		return ""
-	if station_beside(zone, holder, def.station, def.station_beside) != null:
-		return ""
-	if def.station_beside != "":
-		return "needs_%s_beside_%s" % [def.station, def.station_beside]
-	return "needs_" + def.station
-
-
-## Whether `holder` may use the recipe where they stand: they know it, or a building beside them
-## unlocks it.
-static func can_use(zone: Zone, holder: Entity, recipe_id: String) -> bool:
-	var def: RecipeDef = zone.db.recipes.get(recipe_id)
-	if def == null:
-		return false
-	if def.station != "":
-		return station_refusal(zone, holder, def) == ""
-	return knows(zone.hero_data, zone.db, recipe_id)
-
-
 static func recipe_name(db: ContentDB, recipe_id: String) -> String:
 	var def: RecipeDef = db.recipes.get(recipe_id)
 	return def.display_name if def != null else recipe_id.replace("_", " ")
@@ -174,11 +125,7 @@ static func craft(zone: Zone, holder: Entity, recipe_id: String) -> String:
 	var def: RecipeDef = zone.db.recipes.get(recipe_id)
 	if def == null or def.kind != "item":
 		return "unknown_recipe"
-	if def.station != "":
-		var why := station_refusal(zone, holder, def)
-		if why != "":
-			return why
-	elif not knows(zone.hero_data, zone.db, recipe_id):
+	if not knows(zone.hero_data, zone.db, recipe_id):
 		return "unknown_recipe"
 	if not has_all(zone, holder, def.needs):
 		return "missing_materials"
@@ -211,8 +158,7 @@ static func mod_refusal(zone: Zone, holder: Entity, recipe_id: String, item_id: 
 	if def == null or def.kind != "mod":
 		return "unknown_recipe"
 	var by_tool := def.anyone_with != "" and count(zone, holder, def.anyone_with) > 0
-	var by_station := def.station != "" and station_refusal(zone, holder, def) == ""
-	if not knows(zone.hero_data, zone.db, recipe_id) and not by_tool and not by_station:
+	if not knows(zone.hero_data, zone.db, recipe_id) and not by_tool:
 		return "unknown_recipe"
 	if not fits(def, item):
 		return "mod_does_not_fit"

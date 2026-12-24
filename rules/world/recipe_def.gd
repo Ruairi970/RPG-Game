@@ -13,9 +13,3 @@ extends Resource
 @export var effect: Dictionary = {}
 @export var anyone_with: String = ""  # a carried tool that lets anyone use it (a whetstone), or ""
 @export var makes_count: int = 1  # how many it makes at once (arrows come six to a batch)
-## A building that unlocks it (Loop Hero): anyone beside a building whose kind has this station can
-## use it, and item recipes with a station can only be made there. "" for none.
-@export var station: String = ""
-## When set, that station must itself stand beside a building with this station (a pick needs a
-## forge beside a workbench), so the layout decides whether you can make it.
-@export var station_beside: String = ""

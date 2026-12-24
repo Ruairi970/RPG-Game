@@ -46,11 +46,7 @@ func _world() -> World:
 	var cathal: Entity = Zones.build_zone("church_bay", db).entities["cathal"]
 	z.add(cathal, z.place_near(cathal, z.hero().pos + Vector2i(-1, 0)))
 	(cathal.get_part("Brain") as Brain).push_goal({"kind": "follow", "leader": z.hero_id})
-	var shelter := db.blueprints.spawn("shelter", "test_shelter")
-	(shelter.get_part("Building") as Building).kind = "shelter"
-	(shelter.get_part("Building") as Building).owner = z.hero_id
-	z.add(shelter, z.hero().pos + Vector2i(2, 0))
-	z.plan_all()
+	TestKit.raise_near(z, "shelter", z.hero().pos + Vector2i(2, 0))
 	Talk.open(w, "cathal")
 	Talk.choose(w, "hub_live")
 	return w

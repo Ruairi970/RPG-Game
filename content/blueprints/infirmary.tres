@@ -8,4 +8,4 @@ id = "infirmary"
 inherits = "base_object"
 abstract = false
 display_name = "Infirmary"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "infirmary", "name": "Infirmary"}}, {"type": "Description", "params": {"text": "A clean tent of boiled cloth in the heart's glow, with herbs drying on a line."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "infirmary", "name": "Infirmary"}}, {"type": "Description", "params": {"text": "A clean cot of boiled cloth; herbs dry on a line above it."}}, {"type": "Physics", "params": {"solid": false, "weight": 200}}, {"type": "Building", "params": {}}])

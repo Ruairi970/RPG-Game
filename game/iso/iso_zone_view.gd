@@ -40,9 +40,6 @@ const REASONS := {
 	"no_bed_here": "there is no bed there",
 	"no_free_bed": "every bed there is taken",
 	"hostile_in_sight_of_bed": "something hostile is in sight; you can't sleep with it about",
-	"needs_workbench": "it needs a workbench beside you",
-	"needs_forge": "it needs a forge beside you",
-	"needs_forge_beside_workbench": "it needs a forge beside you that stands beside a workbench",
 	"no_hero": "you are dead",
 	"not_lit": "the torch isn't lit (T lights it)",
 	"wont_dent": "your weapon won't dent it (axes and picks add 2 PV against walls)",
@@ -1632,7 +1629,7 @@ func _pack_lines() -> Dictionary:
 		lines.append({"text": label + (" (%s)" % ", ".join(tags) if not tags.is_empty() else ""), "enabled": true, "open": item_id})
 	for recipe_id: String in db.recipes:
 		var def: RecipeDef = db.recipes[recipe_id]
-		if def.kind == "item" and (def.station == "" and Crafting.knows(hero, db, recipe_id) or def.station != "" and Crafting.can_use(zone, h, recipe_id)):
+		if def.kind == "item" and Crafting.knows(hero, db, recipe_id):
 			var ok := Crafting.has_all(zone, h, def.needs)
 			lines.append({"text": "Make a %s (%s)%s" % [def.display_name, _needs_words(def.needs), "" if ok else "  (you lack the materials)"], "enabled": ok, "do": {"type": "craft", "recipe": recipe_id}})
 	return {"text": "Your pack. Carrying %d of %d lb. Pick a thing to see what you can do with it." % [zone.carried_weight(h), zone.carry_capacity(h)], "lines": lines}

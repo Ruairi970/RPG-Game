@@ -8,4 +8,4 @@ id = "shelter"
 inherits = "base_object"
 abstract = false
 display_name = "Shelter"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "shelter", "name": "Shelter"}}, {"type": "Description", "params": {"text": "A low hut of timber and sailcloth, with two bunks."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "shelter", "name": "Shelter"}}, {"type": "Description", "params": {"text": "A timber hut with a doorway and two bunks; this is the first bunk."}}, {"type": "Physics", "params": {"solid": false, "weight": 200}}, {"type": "Building", "params": {}}])

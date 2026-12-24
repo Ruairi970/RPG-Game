@@ -86,6 +86,21 @@ func add_building(def: BuildingDef) -> void:
 			errors.append("building %s: no blueprint %s" % [def.id, bp_id])
 	if not ["anywhere", "in_glow", "not_in_glow"].has(def.placement):
 		errors.append("building %s: unknown placement %s" % [def.id, def.placement])
+	var rows := "".join(def.footprint)
+	if def.footprint.is_empty() or rows.count(def.core) != 1:
+		errors.append("building %s: its footprint needs exactly one core %s" % [def.id, def.core])
+	for row in def.footprint:
+		if row.length() != def.footprint[0].length():
+			errors.append("building %s: footprint rows differ in length" % def.id)
+	for ch in rows:
+		if ch != "#" and ch != "+" and ch != "." and ch != def.core and not def.pieces.has(ch):
+			errors.append("building %s: footprint has unknown %s" % [def.id, ch])
+	for ch: String in def.pieces:
+		if not blueprints.defs.has(str(def.pieces[ch])):
+			errors.append("building %s: no piece blueprint %s" % [def.id, def.pieces[ch]])
+	for bp_id: String in def.job.get("uses", {}):
+		if not blueprints.defs.has(bp_id):
+			errors.append("building %s: its job uses no blueprint %s" % [def.id, bp_id])
 	var makes := str(def.job.get("makes", ""))
 	if makes != "" and not blueprints.defs.has(makes):
 		errors.append("building %s: its job makes no blueprint %s" % [def.id, makes])

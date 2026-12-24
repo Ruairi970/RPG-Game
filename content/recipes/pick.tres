@@ -9,5 +9,3 @@ display_name = "pick"
 kind = "item"
 makes = "pick"
 needs = {"scrap_iron": 2, "timber": 1}
-station = "forge"
-station_beside = "workbench"

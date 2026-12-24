@@ -9,4 +9,3 @@ display_name = "spear"
 kind = "item"
 makes = "spear"
 needs = {"timber": 1, "scrap_iron": 1}
-station = "workbench"
