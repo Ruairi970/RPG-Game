@@ -579,7 +579,7 @@ func _container_move(h: Entity, kind: String, container_id: String, item_id: Str
 	var holder := box.get_part("ItemContainer") as ItemContainer if box != null else null
 	if holder == null or box.pos == CARRIED:
 		return "no_container"
-	if box.pos != h.pos and not TileGrid.is_adjacent(h.pos, box.pos):
+	if not Buildings.within_reach(self, box, h.pos):
 		return "out_of_reach"
 	var from := box if kind == "take" else h
 	var to := h if kind == "take" else box

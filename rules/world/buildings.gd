@@ -73,6 +73,14 @@ static func distance_to(zone: Zone, e: Entity, p: Vector2i) -> int:
 	return best
 
 
+## Whether someone standing on `p` can reach `e`: on it or beside it, or, for a building, beside
+## any of its tiles (a stockpile's crate is reached from beside its log stack).
+static func within_reach(zone: Zone, e: Entity, p: Vector2i) -> bool:
+	if e.pos == p or TileGrid.is_adjacent(e.pos, p):
+		return true
+	return e.has_part("Building") and distance_to(zone, e, p) <= 1
+
+
 static func def_of(zone: Zone, e: Entity) -> BuildingDef:
 	var b := e.get_part("Building") as Building if e != null else null
 	return zone.db.buildings.get(b.kind) as BuildingDef if b != null else null

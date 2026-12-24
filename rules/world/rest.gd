@@ -1,12 +1,12 @@
 class_name Rest
 extends RefCounted
 ## Sleeping anywhere, as in Caves of Qud (Ruairi 2026-12-24): time passes until you are healed, or
-## until dawn when nothing needs healing, at most 12 hours. You wake when something hostile comes
+## until dawn when nothing needs healing, at most a day. You wake when something hostile comes
 ## into sight or you are hurt. You can't fall asleep with anything hostile in sight. With nothing in
 ## the zone hostile to you, the time passes as a frozen zone's does (Qud fast-forwards); otherwise a
 ## turn at a time, so whatever comes can wake you.
 
-const LONGEST := 12 * 60  # turns
+const LONGEST := Zone.TURNS_PER_DAY  # turns: a day at most, so an unhurt sleep always reaches dawn
 const DAWN := 6 * 60
 
 

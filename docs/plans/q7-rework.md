@@ -21,7 +21,7 @@ card (00:23) he chose "Tinker anywhere, like Qud": stations are removed.
    during the build). A part back at full loses "critical".
    Within 2 tiles of an infirmary the rate is doubled. No dice: the rate varies with attributes.
 2. **Sleep anywhere** (`rules/world/rest.gd`, Ctrl+Space): you sleep until healed, or until 06:00 if
-   nothing needs healing, at most 12 hours, a turn at a time (fast-forwarded when nothing in the zone is hostile); you wake when something hostile comes
+   nothing needs healing, at most a day (12 hours at first; the play-through found an afternoon sleep woke at 02:49), a turn at a time (fast-forwarded when nothing in the zone is hostile); you wake when something hostile comes
    into sight or you are hurt. Refused with something hostile in sight. Beds are where islanders live.
 3. **Buildings to scale.** A BuildingDef has a footprint (rows of characters) and a legend of pieces:
    `#` a timber wall (new terrain: blocks movement and sight, AV 3, 12 HP, breakable like any wall),

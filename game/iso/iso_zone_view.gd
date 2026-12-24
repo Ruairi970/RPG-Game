@@ -134,6 +134,7 @@ var pack_item := ""  # the item whose actions the pack panel shows, or "" for th
 var build_open := false  # the build panel (K): every building, its cost and what it unlocks
 var build_kind := ""  # in build mode: the kind chosen, placed by clicking a tile beside you
 var build_turn := 0  # in build mode: quarter turns clockwise (R)
+var _mouse := Vector2(-1, -1)  # where the pointer last was, so the hover follows it when the camera moves
 var aim_part := "torso"
 var hover := Vector2i(-1, -1)
 var log_lines: PackedStringArray = []
@@ -471,6 +472,10 @@ func _label(layer: CanvasLayer, at: Vector2, font_size: int) -> Label:
 
 
 func _refresh() -> void:
+	if _camera != null:
+		_frame_camera()
+		if _mouse.x >= 0:
+			hover = _tile_under(_mouse)
 	_sync_sprites()
 	var powers := _powers()
 	for eid: String in _sprites:
@@ -508,7 +513,7 @@ func _refresh() -> void:
 	if mode == "build" and build_kind != "" and zone.hero() != null and zone.grid.in_bounds(hover):
 		var plan := Buildings.preview(zone, zone.hero(), build_kind, hover, build_turn)
 		for t: Vector2i in plan["tiles"]:
-			_mark_tile(t, Color(0.45, 0.95, 0.45, 0.4) if bool(plan["ok"]) else Color(0.95, 0.35, 0.3, 0.4))
+			_mark_tile(t, Color(0.45, 0.8, 1.0, 0.5) if bool(plan["ok"]) else Color(0.95, 0.35, 0.3, 0.5))
 	var throw := _throw_preview()
 	if bool(throw.get("ok", false)):
 		_mark_tile(throw["land"], Color(0.4, 0.9, 1.0, 0.45))
@@ -528,8 +533,6 @@ func _refresh() -> void:
 	_hover_box.visible = zone.grid.in_bounds(hover)
 	if _hover_box.visible:
 		_hover_box.position = _world(hover) + Vector3(0, 0.02, 0)
-	if _camera != null:
-		_frame_camera()
 
 
 ## Dusk and night (Q6): the sun dims and turns blue, and every tile the hero can't make out
@@ -625,7 +628,7 @@ func _actions_text() -> String:
 		"glass": "Storm glass: click a tile in sight within 6. Point first: it shows who the bolt would hit, you too if you stand in the water.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
-		"build": "Build: point to see where it stands (green fits, red doesn't), R to turn it, click to build. Its edge must be beside you. Esc to stop.",
+		"build": "Build: point to see where it stands (blue fits, red doesn't), R to turn it, click to build. Its edge must be beside you. Esc to stop.",
 		"attack": "Strike: click someone beside you (they will remember it), a wall to break it, or your building to take it down."}[mode]
 	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep\n[Esc] cancel  [F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
@@ -931,10 +934,17 @@ func _say(line: String) -> void:
 	log_lines.append(line)
 
 
+## Keeps a tall panel (the build list) above the key bar once it has been laid out.
+func _process(_delta: float) -> void:
+	if _ui_panel != null and _ui_panel.visible:
+		_ui_panel.position.y = clampf(630.0 - _ui_panel.size.y, 16.0, 250.0)
+
+
 # --- input -------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
+		_mouse = event.position
 		hover = _tile_under(event.position)
 		_refresh()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -1584,11 +1594,14 @@ func _build_words(p: Vector2i) -> String:
 ## A building under the pointer: what it is, what it unlocks, who lives and works there.
 func _building_words(e: Entity) -> String:
 	var def := Buildings.def_of(zone, e)
-	var desc := e.get_part("Description") as Description
-	var out := PackedStringArray(["%s. %s" % [zone.name_of(e.id), desc.text if desc != null else ""]])
 	if def == null:
-		return out[0]
-	out.append("Unlocks: " + def.unlocks)
+		return zone.name_of(e.id)
+	var out := PackedStringArray(["%s. %s" % [def.display_name, def.unlocks]])
+	for eid in zone.at(hover):
+		var thing: Entity = zone.entities[eid]
+		var desc := thing.get_part("Description") as Description
+		if desc != null and (thing == e or (thing.get_part("BuildingPiece") as BuildingPiece) != null):
+			out.append("Here: " + desc.text)
 	if def.beds > 0:
 		var b := e.get_part("Building") as Building
 		var who := PackedStringArray()
@@ -1760,7 +1773,7 @@ func _boxes_beside() -> PackedStringArray:
 	var h := zone.hero()
 	for eid: String in zone.entities:
 		var e: Entity = zone.entities[eid]
-		if e.has_part("ItemContainer") and e.pos != Zone.CARRIED and (e.pos == h.pos or TileGrid.is_adjacent(e.pos, h.pos)):
+		if e.has_part("ItemContainer") and e.pos != Zone.CARRIED and Buildings.within_reach(zone, e, h.pos):
 			out.append(eid)
 	return out
 
@@ -1806,6 +1819,7 @@ func _refresh_panel() -> void:
 	if shown.is_empty():
 		return
 	_ui_panel_text.text = str(shown["text"])
+	_ui_panel.reset_size()  # shrink to the new text; _process lifts it above the key bar
 	var i := 0
 	for line: Dictionary in shown["lines"]:
 		var b := Button.new()
