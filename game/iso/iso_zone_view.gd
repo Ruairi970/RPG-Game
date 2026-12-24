@@ -17,6 +17,7 @@ extends Node3D
 const TILE_TOP := 0.2
 const WALL_H := 1.4
 const LOW_WALL_H := 0.55
+const TIMBER_WALL_H := 0.8
 const VIEW_REACH := 15.0  # tiles framed around the hero
 const TERRAIN_HELP := {
 	TileGrid.FLOOR: "Ground. One move to cross.",
@@ -25,6 +26,8 @@ const TERRAIN_HELP := {
 	TileGrid.WATER: "Flooded tiles. Two moves to wade through.",
 	TileGrid.RUBBLE: "Rubble. Two moves to climb across.",
 	TileGrid.DEEP_WATER: "Deep water. Too deep to wade; you can see and throw across it.",
+	TileGrid.TIMBER_WALL: "Timber wall. Blocks movement and sight; it can be broken.",
+	TileGrid.DOORWAY: "Doorway. An open way through a timber wall.",
 }
 ## Plain words for every refusal the rules can give.
 const REASONS := {
@@ -36,10 +39,8 @@ const REASONS := {
 	"no_such_building": "there is no such building",
 	"not_a_building": "that isn't a building",
 	"not_yours": "it isn't yours",
-	"too_early_to_sleep": "it is too early to sleep; beds are for after 18:00",
 	"no_bed_here": "there is no bed there",
 	"no_free_bed": "every bed there is taken",
-	"hostile_in_sight_of_bed": "something hostile is in sight; you can't sleep with it about",
 	"no_hero": "you are dead",
 	"not_lit": "the torch isn't lit (T lights it)",
 	"wont_dent": "your weapon won't dent it (axes and picks add 2 PV against walls)",
@@ -132,6 +133,7 @@ var pack_open := false  # the pack panel (I): what you carry, what you can make,
 var pack_item := ""  # the item whose actions the pack panel shows, or "" for the list
 var build_open := false  # the build panel (K): every building, its cost and what it unlocks
 var build_kind := ""  # in build mode: the kind chosen, placed by clicking a tile beside you
+var build_turn := 0  # in build mode: quarter turns clockwise (R)
 var aim_part := "torso"
 var hover := Vector2i(-1, -1)
 var log_lines: PackedStringArray = []
@@ -334,6 +336,14 @@ func _add_tile(p: Vector2i) -> void:
 		TileGrid.DEEP_WATER:
 			height = 0.04
 			color = Color("17313f")
+		TileGrid.TIMBER_WALL:
+			height = TIMBER_WALL_H
+			color = Color("6a4a2e")
+			if p.x == zone.grid.width - 1 or p.y == zone.grid.height - 1:
+				height = 0.35
+		TileGrid.DOORWAY:
+			height = TILE_TOP + 0.03
+			color = Color("7a5a3a")
 	if terrain == TileGrid.FLOOR and Buildings.in_glow(zone, p):
 		color = Color("6d7a4e")  # the heart's glow: warm green-gold ground
 	var mesh := BoxMesh.new()
@@ -495,6 +505,10 @@ func _refresh() -> void:
 		if e.pos != Zone.CARRIED and Fire.is_burning(e) and makes_out(e):
 			_mark_tile(e.pos, Color(1.0, 0.3, 0.05, 0.6))
 	_shade_night()
+	if mode == "build" and build_kind != "" and zone.hero() != null and zone.grid.in_bounds(hover):
+		var plan := Buildings.preview(zone, zone.hero(), build_kind, hover, build_turn)
+		for t: Vector2i in plan["tiles"]:
+			_mark_tile(t, Color(0.45, 0.95, 0.45, 0.4) if bool(plan["ok"]) else Color(0.95, 0.35, 0.3, 0.4))
 	var throw := _throw_preview()
 	if bool(throw.get("ok", false)):
 		_mark_tile(throw["land"], Color(0.4, 0.9, 1.0, 0.45))
@@ -611,9 +625,9 @@ func _actions_text() -> String:
 		"glass": "Storm glass: click a tile in sight within 6. Point first: it shows who the bolt would hit, you too if you stand in the water.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
-		"build": "Build: click an open tile beside you. Point first to see what it costs and unlocks. Esc to stop.",
+		"build": "Build: point to see where it stands (green fits, red doesn't), R to turn it, click to build. Its edge must be beside you. Esc to stop.",
 		"attack": "Strike: click someone beside you (they will remember it), a wall to break it, or your building to take it down."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
+	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -639,7 +653,11 @@ func _hover_text() -> String:
 			return text
 		return "Point at a tile, a person, a creature or yourself to see what it is."
 	var lines := PackedStringArray([TERRAIN_HELP.get(zone.grid.terrain(hover), "")])
-	if Walls.is_wall(zone, hover) and zone.hero() != null:
+	var standing := Buildings.at(zone, hover)
+	if standing != null and Buildings.piece_at(zone, hover) == null:
+		lines.append("")
+		lines.append(_building_words(standing))
+	elif Walls.is_wall(zone, hover) and zone.hero() != null:
 		lines.append(Walls.explain(zone, zone.hero(), hover) + (" Strike it (X) to break it." if bool(Walls.preview(zone, zone.hero(), hover)["ok"]) else ""))
 	for d in TileGrid.NEIGHBOURS:
 		var outside: Vector2i = hover + d
@@ -701,9 +719,9 @@ func _hover_text() -> String:
 				var heart := e.get_part("Sanctuary") as Sanctuary
 				if heart != null and heart.claimed_by != "":
 					lines.append("Claimed: it is yours.")
-			elif e.has_part("Building"):
+			elif e.has_part("Building") or e.has_part("BuildingPiece"):
 				lines.append("")
-				lines.append(_building_words(e))
+				lines.append(_building_words(Buildings.piece_at(zone, hover)))
 			elif physics != null and physics.solid:
 				lines.append("")
 				var parts_words := Crafting.yield_words(zone, eid)
@@ -937,7 +955,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				map_open = not map_open
 				talk_view = {}
 			KEY_R:
-				mode = "rock"
+				if mode == "build":
+					build_turn = (build_turn + 1) % 4
+				else:
+					mode = "rock"
 			KEY_N:
 				mode = "noisemaker"
 			KEY_A:
@@ -968,7 +989,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L:
 				reload_key()
 			KEY_SPACE:
-				if event.shift_pressed:
+				if event.ctrl_pressed:
+					sleep_key()
+				elif event.shift_pressed:
 					_wait_a_while()
 				else:
 					_do({"type": "wait"})
@@ -982,6 +1005,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				pack_open = false
 				build_open = false
 				build_kind = ""
+				build_turn = 0
 				world.talking = {}
 			KEY_F5:
 				_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
@@ -1127,16 +1151,17 @@ func _click(p: Vector2i) -> void:
 			var target := creature.id if creature != null else (zone.at(p)[0] if not zone.at(p).is_empty() else "")
 			_do({"type": verb, "target": target})
 		"build":
-			_do({"type": "build", "building": build_kind, "to": p})
+			_do({"type": "build", "building": build_kind, "to": p, "turn": build_turn})
 			if mode == "":
-				build_kind = ""  # built; a refusal keeps build mode on so you can pick another tile
+				build_kind = ""
+				build_turn = 0  # built; a refusal keeps build mode on so you can pick another tile
 		"attack":
 			if creature != null:
 				_do({"type": "strike", "target": creature.id, "part": aim_part})
-			elif Walls.is_wall(zone, p):
-				_do({"type": "smash", "to": p})
 			elif Buildings.at(zone, p) != null:
 				_do({"type": "take_down", "target": Buildings.at(zone, p).id})
+			elif Walls.is_wall(zone, p):
+				_do({"type": "smash", "to": p})
 		_:
 			var item := _loose_item_at(p)
 			var near := p == zone.hero().pos or TileGrid.is_adjacent(p, zone.hero().pos)
@@ -1152,9 +1177,7 @@ func _click(p: Vector2i) -> void:
 					_do({"type": "strike", "target": creature.id, "part": aim_part})
 			elif thing != null and near and thing.has_part("Boat"):
 				_do({"type": "row", "boat": thing.id})
-			elif Buildings.at(zone, p) != null and near and Buildings.def_of(zone, Buildings.at(zone, p)) != null and Buildings.def_of(zone, Buildings.at(zone, p)).beds > 0:
-				_do({"type": "sleep", "target": Buildings.at(zone, p).id})
-			elif Buildings.at(zone, p) != null and near and Buildings.at(zone, p).has_part("ItemContainer"):
+			elif Buildings.piece_at(zone, p) != null and near and Buildings.piece_at(zone, p).has_part("ItemContainer"):
 				pack_open = true
 				pack_item = ""
 			elif thing != null and p == zone.hero().pos and thing.has_part("Sanctuary"):
@@ -1191,8 +1214,8 @@ func _do(action: Dictionary) -> void:
 		talk_view = {}
 	if str(action["type"]) == "row":
 		_say("You row the currach across the Sound. It takes an hour and a half.")
-	if str(action["type"]) == "claim":
-		_rebuild()  # the heart's glow now shows on the ground
+	if str(action["type"]) in ["claim", "build", "take_down"]:
+		_rebuild()  # the heart's glow, or a building's walls and doorway, change the ground
 	if str(action["type"]) == "smash" and zone.grid.terrain(action["to"]) == TileGrid.RUBBLE:
 		_say("The wall gives way to rubble.")
 		_rebuild()
@@ -1280,7 +1303,9 @@ func _report(was: Zone, before: int) -> void:
 				var back: Dictionary = d.get("back", {})
 				_say("You take the %s down: %s%s." % [(db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower(), (_needs_words(back) + " comes back") if not back.is_empty() else "nothing comes back", "; what it held is on the ground" if bool(d.get("spilled", false)) else ""])
 			"slept":
-				_say("You sleep until morning (%d turns)." % int(d["turns"]))
+				var hours := int(d["turns"]) / 60
+				var span := ("%d hour%s %d minutes" % [hours, "" if hours == 1 else "s", int(d["turns"]) % 60]) if hours > 0 else "%d minutes" % int(d["turns"])
+				_say("You sleep for %s and wake %s." % [span, {"healed": "healed", "dawn": "at dawn", "hurt": "hurt", "hostile_in_sight": "to something hostile in sight", "long_enough": "after a long sleep"}.get(str(d["woke"]), "")])
 			"moved_in":
 				_say("%s moves into the shelter." % _name(str(d["target"])))
 			"work_done":
@@ -1494,6 +1519,21 @@ func _toggle_wield() -> void:
 
 ## I: open or close the pack.
 ## K opens the build panel where you claimed a heart; outside one it says why not.
+## Sleep where you stand, as in Qud: until healed, or until dawn when nothing needs healing.
+func sleep_key() -> void:
+	var was := zone
+	var before := zone.deeds.entries.size()
+	var quests_before := hero.quests.duplicate(true)
+	var xp_before := hero.xp
+	mode = ""
+	var v := Rest.sleep(zone)
+	if not bool(v["ok"]):
+		_say("Can't sleep: %s." % {"hostile_in_sight": "something hostile is in sight"}.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
+		return
+	_report(was, before)
+	_after(quests_before, xp_before)
+
+
 func build_key() -> void:
 	if Buildings.heart_of(zone, zone.hero_id) == Zone.NO_LURE:
 		_say("Can't build: %s." % REASONS["not_your_place"])
@@ -1524,7 +1564,7 @@ func _build_lines() -> Dictionary:
 
 ## In build mode, what building the chosen kind on `p` would do, in words.
 func _build_words(p: Vector2i) -> String:
-	var v := Buildings.preview(zone, zone.hero(), build_kind, p)
+	var v := Buildings.preview(zone, zone.hero(), build_kind, p, build_turn)
 	var def: BuildingDef = db.buildings.get(build_kind)
 	if def == null:
 		return ""
@@ -1532,7 +1572,7 @@ func _build_words(p: Vector2i) -> String:
 	for rule: String in v["rules"]:
 		out.append(rule)
 	if bool(v["ok"]):
-		out.append("Click to build it (%d turns)." % def.build_turns)
+		out.append("Click to build it (%d turns). R turns it." % def.build_turns)
 	else:
 		var why := str(REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
 		if str(v["reason"]) == "lacks_materials":
@@ -1555,7 +1595,6 @@ func _building_words(e: Entity) -> String:
 		for r in b.residents:
 			who.append(zone.name_of(r))
 		out.append("Beds: %d of %d free%s." % [Hub.beds_free(zone, e), def.beds, (" (%s lives here)" % ", ".join(who)) if not who.is_empty() else ""])
-		out.append("Click it from beside it to sleep (from 18:00, with nothing hostile in sight).")
 	var work := Hub.work_words(zone, e)
 	if work != "":
 		out.append(work)
@@ -1567,7 +1606,7 @@ func _building_words(e: Entity) -> String:
 			var stack := item.get_part("Stack") as Stack
 			counts[item.blueprint] = int(counts.get(item.blueprint, 0)) + (stack.count if stack != null else 1)
 		out.append(("Holds: %s." % _needs_words(counts)) if not counts.is_empty() else "Holds nothing yet.")
-	out.append("Strike it (X) to take it down: half its materials come back.")
+	out.append("Strike any part of it (X) from beside it to take it down: half its materials come back.")
 	return "\n".join(out)
 
 

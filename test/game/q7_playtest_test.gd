@@ -23,11 +23,13 @@ func _hub() -> Node:
 	return view
 
 
-func _build(view: Node, kind: String, at: Vector2i) -> Entity:
+## Raises `kind` at the first place near the hero where it fits, and stands the hero beside it.
+func _build(view: Node, kind: String) -> Entity:
 	var zone: Zone = view.zone
-	TestKit.hand(zone, [] if kind == "" else _cost(zone, kind))
-	assert_str(Buildings.build(zone, zone.hero(), kind, at)).is_equal("")
-	return Buildings.at(zone, at)
+	var e := TestKit.raise_near(zone, kind, zone.hero().pos)
+	zone.hero().pos = TestKit.beside(zone, e)
+	zone.plan_all()
+	return e
 
 
 func _cost(zone: Zone, kind: String) -> Array:
@@ -42,7 +44,7 @@ func _cost(zone: Zone, kind: String) -> Array:
 func test_a_stockpile_hover_says_what_it_holds() -> void:
 	var view := _hub()
 	var zone: Zone = view.zone
-	var pile := _build(view, "stockpile", zone.hero().pos + Vector2i(1, 0))
+	var pile := _build(view, "stockpile")
 	view.hover = pile.pos
 	assert_str(view._hover_text()).contains("Holds nothing yet.")
 	zone.give(pile, zone.db.blueprints.spawn("cloth", "test_cloth"))
@@ -52,7 +54,7 @@ func test_a_stockpile_hover_says_what_it_holds() -> void:
 func test_taking_down_says_what_came_back() -> void:
 	var view := _hub()
 	var zone: Zone = view.zone
-	var pile := _build(view, "stockpile", zone.hero().pos + Vector2i(1, 0))
+	var pile := _build(view, "stockpile")
 	zone.give(pile, zone.db.blueprints.spawn("cloth", "test_cloth"))
 	view.mode = "attack"
 	view._click(pile.pos)
@@ -64,7 +66,7 @@ func test_taking_down_says_what_came_back() -> void:
 func test_moving_in_is_told() -> void:
 	var view := _hub()
 	var zone: Zone = view.zone
-	_build(view, "shelter", zone.hero().pos + Vector2i(1, 0))
+	_build(view, "shelter")
 	var cathal: Entity = Zones.build_zone("church_bay", zone.db).entities["cathal"]
 	zone.add(cathal, zone.place_near(cathal, zone.hero().pos + Vector2i(-1, 0)))
 	(cathal.get_part("Brain") as Brain).push_goal({"kind": "follow", "leader": zone.hero_id})
