@@ -289,8 +289,6 @@ static func work_words(zone: Zone, e: Entity) -> String:
 		var n := int(def.job.get("count", 1))
 		var made := str(zone.db.blueprints.defs[str(def.job["makes"])].display_name).to_lower()
 		out.append("Each dawn its worker makes %s from %s in a stockpile." % [("a " + made) if n == 1 else ("%d %ss" % [n, made]), _amounts(zone, def.job.get("uses", {}))])
-	if bool(def.job.get("tends", false)):
-		out.append("Each dawn its worker mends the crippled parts of anyone within %d steps, so they heal without a scar." % def.heal_reach)
 	if b.note != "" and worker != null:
 		out.append("Last dawn: " + b.note[0].to_lower() + b.note.substr(1))
 	return " ".join(out)

@@ -3,28 +3,32 @@
 **Milestone:** Q7 The hub, built 2026-12-23 from docs/plans/q7-hub.md after Ruairi's go-ahead
 ("Continue", 2026-12-23 21:45). Branch claude/q7-hub, stacked on Q6 (PR 9, claude/q6-bones-4, not yet
 merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
-**Last verified:** 2026-12-23, `scripts/test.sh` with Godot 4.7.1: 318 tests, 0 failures (scope report
-docs/plans/q7-scope-report.md), incl. test/rules/architecture_test.gd.
+**Reworked 2026-12-24** after Ruairi overruled the Q7 calls (00:19): Qud healing, sleep anywhere,
+buildings to scale; and his card (00:23): tinker anywhere. Plan docs/plans/q7-rework.md.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 329 tests, 0 failures, incl.
+test/rules/architecture_test.gd.
 
 ## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)
-- **Building** (`buildings.gd`, `parts/building.gd`, content/buildings): K opens the panel in a zone
-  whose heart you claimed. Shelter, stockpile, workbench, forge, infirmary; one tile each; costs come
-  from the pack, then stockpiles; the heart's glow (3 tiles) is tinted and bounds the infirmary (in)
-  and the forge (out). Striking a building takes it down for half its materials.
-- **Salvage:** driftwood, fences, wrecks, a byre and a gate on the island; take them apart from the pack (I) beside them.
-- **Stations** (`crafting.gd`): arrows and spear at a workbench, sharp at a forge, the pick at a forge
-  beside a workbench.
-- **Sleep** (`hub.gd`): click a shelter from beside it from 18:00; sleep to 06:00, +2 a part, every
-  part fully within 2 of an infirmary, crippled parts too if someone works it.
-- **People:** ask a follower to live here (a free bed) and work a building within 6 steps; their day
-  moves to the hub. Each dawn a worker does the job (a torch from a stockpile at the workbench).
-- Saves keep buildings, residents and workers; a Q6 save loads.
+- **Building** (`buildings.gd`, `parts/building.gd`, `parts/building_piece.gd`, content/buildings): K
+  opens the panel in a zone whose heart you claimed. Buildings to scale with timber walls, a doorway
+  and furniture: shelter 4x4 (two bunks), stockpile 2x2, workbench and forge 3x2, infirmary 4x3 (two
+  cots). Pointing shows the footprint green or red; R turns it. The glow (4 tiles) bounds the
+  infirmary (in) and the forge (out). Striking any tile takes it down for half its materials.
+- **Healing** (`healing.gd`): Qud's regeneration, (20 + 2 x (Con-4 + Reg-4)) hundredths a turn, paused
+  5 turns after a hurt and while anything hostile is in sight; twice as fast within 2 of an infirmary;
+  crippled parts heal with a scar.
+- **Sleep** (`rest.gd`): Ctrl+Space anywhere, until healed or dawn, woken by a hurt or a hostile.
+- **Tinker anywhere:** no crafting stations. Workers make a torch (workbench) or 6 arrows (forge) at dawn.
+- **Salvage:** 19 timber, 6 cloth, 4 scrap iron, 1 leather on the island; take apart from the pack (I).
+- **People:** ask a follower to live here (a free bunk) and work a building within 6 steps; their
+  day moves to the hub; they can move out. An infirmary worker mends crippled parts at dawn.
+- Saves keep buildings, walls, residents and workers; a Q6 save loads.
 
 ## Gates
 - [x] Q3 to Q6 gates still pass
-- [x] Q7 gate as an automated run (test/rules/q7_gate_test.gd): two layouts at Brockley, one with an
-      infirmary, a worked workbench and a stockpile near the shelter; next morning one survivor is
-      fully healed with a torch made, the other is still hurt with nothing made
+- [x] Q7 gate as an automated run (test/rules/q7_gate_test.gd): two layouts at Brockley; the one
+      with an infirmary and a workbench near Cathal's bunk heals the survivor in half the time and has
+      a torch at dawn; the other has none
 - [ ] Ruairi looks at Q6 (PR 9) and Q7 (stills: docs/evidence/q7, /mnt/project-files/evidence/q7/)
 
 ## Next action

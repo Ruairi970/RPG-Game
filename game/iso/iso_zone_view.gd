@@ -627,7 +627,7 @@ func _actions_text() -> String:
 		"archetype": "%s: click a target." % verb,
 		"build": "Build: point to see where it stands (green fits, red doesn't), R to turn it, click to build. Its edge must be beside you. Esc to stop.",
 		"attack": "Strike: click someone beside you (they will remember it), a wall to break it, or your building to take it down."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
+	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep\n[Esc] cancel  [F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -1559,7 +1559,7 @@ func _build_lines() -> Dictionary:
 		if not short.is_empty():
 			text += "  (you lack %s)" % _needs_words(short)
 		lines.append({"text": text, "enabled": short.is_empty(), "kind": kind})
-	return {"text": "Build: pick one, then click a tile beside you. Pack and stockpiles pay; take apart driftwood and wrecks for more (I).", "lines": lines}
+	return {"text": "Build: pick one, point to see where it stands, R to turn it, click to build from beside it. Pack and stockpiles pay; take apart driftwood and wrecks for more (I).", "lines": lines}
 
 
 ## In build mode, what building the chosen kind on `p` would do, in words.
@@ -1846,7 +1846,8 @@ func _thing_at(p: Vector2i) -> Entity:
 
 ## Dev only: "step:3,2;strike:system_ram;wait:30;throw:noisemaker:4,5;mark:seal_bull;hold;
 ## part:leg_l;hover:6,11;hover_on:cathal;place:system_ram:9,11;give:storm_glass;key:torch;click:5,6;click_on:seal_bull;
-## mode:attack;key:build;pick:3;remove:stone_warden" (place, give and remove are staging for captures only).
+## mode:attack;key:build;key:turn;key:sleep;pick:3;remove:stone_warden;wound:torso:3" (place, give, remove
+## and wound are staging for captures only).
 func _apply_dev_actions(spec: String) -> void:
 	for raw in spec.split(";", false):
 		var bits := raw.split(":")
@@ -1911,6 +1912,10 @@ func _apply_dev_actions(spec: String) -> void:
 					"sneak": sneak_key()
 					"pour": pour_key()
 					"build": build_key()
+					"turn": build_turn = (build_turn + 1) % 4
+					"sleep": sleep_key()
+			"wound":  # staging for captures: set one of the hero's parts to this many points
+				(zone.hero().get_part("Anatomy") as Anatomy).body.part(bits[1]).hp = int(bits[2])
 			"pick":
 				_pick(int(bits[1]) - 1)
 			"remove":

@@ -31,10 +31,12 @@ stay as places in the world; Bruce's Cave is a good candidate for a secret.
 **Currency: aetherium** (Ruairi, 2026-12-20 10:05), a spin on the Path of Dragons name that avoids the real cryptocurrency. Nothing spends it yet;
 trade arrives in Q4 Bones 2.
 
-**Q7, the first hub (built 2026-12-23, docs/plans/q7-hub.md).** Claim the heart at Brockley and its
-glow (3 tiles) shows on the ground. Press K to build one-tile buildings from timber, cloth, scrap iron
-and leather, salvaged from driftwood, a broken fence and a stove-in boat or carried in your pack:
-shelter (2 beds), stockpile, workbench (arrows, spear), forge (pick, sharp mod; outside the glow) and
-infirmary (inside the glow; full healing for sleepers within 2 tiles). Sleep in a shelter from 18:00.
-Ask an islander who follows you to live here and work a building; work happens at dawn. Cultivation
-at the heart is in Q8.
+**Q7, the first hub (built 2026-12-23, reworked 2026-12-24 for Ruairi, docs/plans/q7-rework.md).**
+Claim the heart at Brockley and its glow (4 tiles) shows on the ground. Press K to build from timber,
+cloth, scrap iron and leather, salvaged on the island or carried in your pack. Buildings are to scale,
+with timber walls, a doorway and furniture: a 4x4 shelter (two bunks), a 2x2 stockpile, 3x2 workbench
+and forge lean-tos (the forge outside the glow) and a 4x3 infirmary (inside the glow; heal twice as
+fast within 2 tiles). Point to see the footprint, R to turn it. You heal over time, as in Qud, and can
+sleep anywhere (Ctrl+Space). Crafting works anywhere. Ask an islander who follows you to live here and
+work a building; at dawn the workbench's worker makes a torch, the forge's 6 arrows, and the
+infirmary's mends crippled parts. Cultivation at the heart is in Q8.

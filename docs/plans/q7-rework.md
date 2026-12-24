@@ -2,8 +2,8 @@
 
 Ruairi, 2026-12-24 00:19: "Overrule all of your calls, healing should follow caves of Qud where you
 regenerate outside of battle at a variable rate, you can sleep anywhere just like in Qud, and
-buildings should be more complex and to scale than just requiring one tile." Whether crafting
-stations stay is on a card (recommended: keep); this plan keeps them until he answers.
+buildings should be more complex and to scale than just requiring one tile." On the stations
+card (00:23) he chose "Tinker anywhere, like Qud": stations are removed.
 
 ## Qud's rules (wiki.cavesofqud.com/wiki/HP, /Regeneration)
 - Natural regeneration each turn: (20 + 2 x (Willpower modifier + Toughness modifier)) / 100 HP.
@@ -17,10 +17,11 @@ stations stay is on a card (recommended: keep); this plan keeps them until he an
    at least 5 (our Toughness and Willpower; a creature without attributes uses 20). Progress builds
    up; each whole point heals the most hurt part (lowest share of its maximum, ties in body order).
    Paused for 5 turns after taking damage and while anything hostile to it is in its sight ("outside
-   of battle"). A crippled or bleeding part does not regenerate. A part back at full loses "critical".
+   of battle"). A bleeding part does not regenerate; a crippled part does, and comes back with a scar (ruled
+   during the build). A part back at full loses "critical".
    Within 2 tiles of an infirmary the rate is doubled. No dice: the rate varies with attributes.
 2. **Sleep anywhere** (`rules/world/rest.gd`, Ctrl+Space): you sleep until healed, or until 06:00 if
-   nothing needs healing, at most 12 hours, a turn at a time; you wake when something hostile comes
+   nothing needs healing, at most 12 hours, a turn at a time (fast-forwarded when nothing in the zone is hostile); you wake when something hostile comes
    into sight or you are hurt. Refused with something hostile in sight. Beds are where islanders live.
 3. **Buildings to scale.** A BuildingDef has a footprint (rows of characters) and a legend of pieces:
    `#` a timber wall (new terrain: blocks movement and sight, AV 3, 12 HP, breakable like any wall),
@@ -48,3 +49,14 @@ Ctrl+Space, drawing. 6. Salvage, gate, docs, captures, review, play-through.
 3. Breaking one wall of a shelter, then taking the shelter down.
 4. A resident whose bunk is blocked; a worker whose front tile is blocked.
 5. Saves: footprint tiles, the ground they replaced, pieces and regeneration progress.
+
+## Rulings made during the build
+- Crippled parts regenerate and heal with a scar; a worked infirmary mends them at dawn without one.
+  Costs if wrong: crippling stops being lasting without a hub.
+- The glow went from 3 to 4 tiles so the 4x3 infirmary fits wholly inside it beside the heart.
+- Sleep fast-forwards with the frozen-zone catch-up when nothing in the zone is hostile; otherwise a
+  turn at a time so whatever comes can wake you. Costs if wrong: none in rules; only speed.
+- Striking any tile of your own building takes it down (it is not smashed as a wall); you cannot see
+  through your own timber walls.
+- The Healing tests were written just before the code, so their failing run showed only the missing
+  class: a weak RED.

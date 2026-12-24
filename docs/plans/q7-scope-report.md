@@ -48,29 +48,37 @@ whole-branch review. The gate is an automated test, not a playtest: Ruairi has n
 | A stockpile's hover lists what it holds; take-down says what came back | Play-through | 5 | Keep |
 | The build panel says where materials come from | Play-through | 5 | Keep |
 
-## Qud calls Ruairi may overrule
+## Rework after Ruairi's overrule (2026-12-24)
+Ruairi overruled the calls below at 00:19 ("Overrule all of your calls...") and chose "Tinker
+anywhere, like Qud" on the stations card at 00:23. Done on the same branch (docs/plans/q7-rework.md):
+Qud's regeneration outside battle (healing.gd), sleep anywhere with Ctrl+Space (rest.gd), buildings to
+scale with timber walls, doorways and furniture, turnable (buildings.gd, building_piece.gd), no
+crafting stations, the forge's worker makes arrows, and more salvage to pay for the bigger buildings.
+329 tests pass. The calls he overruled were: wounds heal only in a hub bed from 18:00; some recipes
+need a station; one-tile buildings.
+
+## Qud calls Ruairi may overrule (after the rework)
 - Qud has no base building; the hub is an addition (Different on purpose).
-- Wounds heal only by sleeping in a shelter at the hub, from 18:00; Qud heals over time anywhere.
-  Sleep also ends bleeding and critical condition.
-- Some recipes need a workbench or forge beside you; Qud tinkers anywhere.
+- A crippled part regenerates back with a scar, unless an infirmary's worker mends it at dawn.
+- The infirmary doubles regeneration within 2 tiles; NPCs regenerate at the base rate.
+- Sleep fast-forwards when nothing in the zone is hostile, a turn at a time otherwise.
 - Followers can live and work at the hub; Qud's followers only travel and fight.
-- Values to tune in play: glow 3, infirmary reach 2, work reach 6, sleep +2 a part, build 10 turns,
-  half the materials back on taking down.
+- Values to tune in play: glow 4, infirmary reach 2, work reach 6, build 20 to 60 turns, timber walls
+  AV 3 and 12 HP, half the materials back on taking down.
 
 ## Debt carried forward
 - Deferred minors from the review: the heart and a person on a tile share one refusal; no test of a
   stack split between pack and stockpile; no Q6 save fixture (the Q5 fixture still loads); salvage
   added to an old save is skipped if something stands on its tile; a job with no materials and no
   stockpile would fail; residents' tiles are chosen once at move-in.
-- Healing over time outside a bed is Not yet.
 - From the play-through, not fixed: the trade list can run off screen (Q5); Cathal still warns of a dead ram (Q4); a resident who moves out uses his home zone's tiles in the hub zone until he goes home.
 - zones.gd still holds the salvage table as a constant (the known tables-in-content debt).
 
 ## Evidence
-- Automated: 318 of 318 tests (scripts/test.sh), including test/rules/q7_gate_test.gd and
+- Automated: 329 of 329 tests after the rework (318 before it) (scripts/test.sh), including test/rules/q7_gate_test.gd and
   test/rules/q7_review_test.gd.
-- Direct observation of captures: docs/evidence/q7 (build panel, a refused tile, the built hub, the
-  morning after sleep). The captures use staged materials and remove the stone warden.
+- Direct observation of captures: docs/evidence/q7 (retaken after the rework: the build panel, a
+  footprint that fits, one refused outside the glow, the built hub, sleeping healed in the infirmary). The captures use staged materials and remove the stone warden.
 - Human feedback: none yet. Agents cannot judge fun; Ruairi should build a hub and sleep in it.
 
 ## Agent consults
