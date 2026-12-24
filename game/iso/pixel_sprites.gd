@@ -210,6 +210,59 @@ const MAPS := {
 		"kGGGGGGGGk",
 		"kkkkkkkkkk",
 	],
+	# Q7 hub buildings (graybox until Q9). A timber hut roofed with sailcloth.
+	"shelter": [
+		"....kkkk....",
+		"...kWWWWk...",
+		"..kWWWWWWk..",
+		".kWWWWWWWWk.",
+		"kkkkkkkkkkkk",
+		".krRrkkrRrk.",
+		".kRrRkkRrRk.",
+		".krRrkkrRrk.",
+		".kkkkkkkkkk.",
+	],
+	# A lidded timber bin.
+	"stockpile": [
+		"kkkkkkkkkk",
+		"kRRRRRRRRk",
+		"kkkkkkkkkk",
+		"krRrRrRrRk",
+		"kRrRrRrRrk",
+		"krRrRrRrRk",
+		"kkkkkkkkkk",
+	],
+	# A heavy bench with a vice.
+	"workbench": [
+		"..kk......",
+		"..kak.....",
+		"kkkkkkkkkk",
+		"kRRRRRRRRk",
+		"kkkkkkkkkk",
+		".kr....rk.",
+		".kr....rk.",
+		".kk....kk.",
+	],
+	# A clay fire pit glowing under a leather bellows.
+	"forge": [
+		"...kkkk...",
+		"..kfffFk..",
+		".kfyttyfk.",
+		".kfttttfk.",
+		"kffffffffk",
+		"kfFfFfFfFk",
+		"kkkkkkkkkk",
+	],
+	# A clean cloth tent with a red mark.
+	"infirmary": [
+		".....kk.....",
+		"....kWWk....",
+		"...kWWWWk...",
+		"..kWWttWWk..",
+		".kWWttttWWk.",
+		"kWWWWttWWWWk",
+		"kkkkkkkkkkkk",
+	],
 	# A wooden trapdoor set in the floor, with an iron ring.
 	"cellar_hatch": [
 		"kkkkkkkkkk",

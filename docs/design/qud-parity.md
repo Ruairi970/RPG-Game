@@ -21,7 +21,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Procedurally generated zones, villages and quests | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |
 | Generated histories and names (sultans, relics, places) | Not yet (after the hub, Q7) | Ruairi (2026-12-22 01:12): plan it after the hub. Text only; maps stay hand-built. Qud picks random life events and writes them up with a replacement grammar (docs/research/ai-build-advice-review.md). |
 | Energy timeline: quickness, move speed, action costs | In (Q3) | No ±10% jitter; fixed tie-break; the order of who acts next is shown. |
-| Day and night clock | Partly | Clock and schedules exist; no darkness yet (Q6). |
+| Day and night clock | In (Q6) | Clock, schedules and darkness (see Light radius and darkness). |
 
 ## Combat and body
 | Qud system | Status | Notes |
@@ -84,6 +84,19 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Cooking and meal effects | Not yet | Unplanned. |
 | Hunger and thirst | Different on purpose | Not now (CLAUDE.md non-goal, Ruairi 2026-12-20); possibly later. |
 | Water as currency | Different on purpose | Aetherium (Ruairi 10:05). |
+
+## The hub (Q7)
+Qud has no base building: its villages are found, not made. The hub is an addition Ruairi asked for
+(Loop Hero's camp and city builders, 2026-12-20 02:27), built on Qud's parts and rules.
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Building on tiles | Different on purpose (Q7, reworked 2026-12-24) | K opens the build panel in a zone whose heart you claimed. Five buildings to scale (Ruairi 2026-12-24): a 4x4 shelter with two bunks, a 2x2 stockpile (crate and log stack), a 3x2 workbench and forge lean-to, and a 4x3 infirmary with two cots. Their footprints are content (`#` timber wall, `+` doorway, `.` floor, letters for the furniture); pointing shows the whole footprint green or red, R turns it. Every tile must be open floor; the infirmary must stand wholly in the heart's glow (4 tiles), the forge wholly outside it. Timber walls block movement and sight and can be broken. Your pack and your stockpiles pay. Striking any tile of your building takes it down, gives half back and restores the ground. |
+| Healing over time and resting | In (Q7, reworked 2026-12-24) | Qud's regeneration (Ruairi 2026-12-24): every body heals (20 + 2 x (Con - 4 + Reg - 4)) hundredths of a point a turn, at least 5, into its most hurt part that is not bleeding, paused for 5 turns after being hurt and while anything hostile is in sight. Ctrl+Space sleeps anywhere, as Qud's rest: until healed, or until dawn when nothing needs healing, at most a day; you wake if hurt or if something hostile comes into sight, and can't fall asleep with one in sight, while burning, or unhurt in the morning. [diff] A crippled part comes back slowly, about a day of calm at the base rate (Ruairi's card, 2026-12-24), at 1 point with a scar; within 2 steps of an infirmary you heal twice as fast. NPCs regenerate at the base rate. |
+| Crafting stations | In (Q7, reworked 2026-12-24) | Tinker anywhere, as in Qud (Ruairi's card, 2026-12-24): recipes need only knowing them and the materials. Buildings unlock jobs instead: a worked workbench makes a torch and a worked forge 6 arrows each dawn from a stockpile. |
+| Salvage for building | In (Q7) | Driftwood, broken fences, a stove-in boat, fallen masts, a tumbled byre and a rusted gate lie on the island: 19 timber, 6 cloth, 4 scrap iron and 1 leather in all, exactly enough for every building and both jobs' first dawn. Standing beside one, the pack (I) offers to take it apart, as Qud's disassembly gives bits. |
+| Followers living and working at the hub | Different on purpose (Q7) | Qud followers only travel and fight. Here an islander you ask can move into a free bunk and work one building within 6 steps of it; their schedule moves to the hub. Asked to come along, or if their shelter comes down, they follow you again. Work reach is counted to the building's nearest tile. A workbench worker makes a torch and a forge worker 6 arrows each dawn from a stockpile; an infirmary worker mends crippled parts within 2 steps, without a scar. |
+| Cultivation at the place of power | Not yet (Q8) | The heart's glow does nothing yet but bound where buildings stand. |
+| Hub tiers, lookout, jetty, raids | Not yet | Raids are a possible future goal (Ruairi 2026-12-20). |
 
 ## Engine and presentation
 | Qud system | Status | Notes |

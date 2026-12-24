@@ -12,3 +12,4 @@ extends Resource
 @export var fits: PackedStringArray = []
 @export var effect: Dictionary = {}
 @export var anyone_with: String = ""  # a carried tool that lets anyone use it (a whetstone), or ""
+@export var makes_count: int = 1  # how many it makes at once (arrows come six to a batch)

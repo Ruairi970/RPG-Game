@@ -162,9 +162,10 @@ static func _base_choices(w: World, npc: Entity) -> Array:
 		out.append({"id": "base_go_home", "text": "Go home; thanks for coming.", "enabled": true, "why": ""})
 	elif brain != null:
 		var feeling := Factions.feeling(z, npc, z.hero())
-		var allowed := feeling >= FOLLOW_FEELING or w.hero_data.flags.has("will_follow:" + npc.id)
+		var allowed := feeling >= FOLLOW_FEELING or w.hero_data.flags.has("will_follow:" + npc.id) or Hub.home_of(z, npc.id) != null
 		out.append({"id": "base_follow", "text": "Will you come with me?", "enabled": allowed,
 			"why": "" if allowed else "They need to like you more first (%d of %d)." % [feeling, FOLLOW_FEELING]})
+	out.append_array(Hub.choices(w, npc))
 	out.append({"id": "base_bye", "text": "Goodbye.", "enabled": true, "why": ""})
 	return out
 
@@ -173,6 +174,8 @@ static func _base_choices(w: World, npc: Entity) -> Array:
 static func _do(w: World, npc: Entity, choice_id: String) -> String:
 	var z := w.active
 	var brain := npc.get_part("Brain") as Brain
+	if Hub.choose(w, npc, choice_id):
+		return "start"
 	match choice_id:
 		"base_bye":
 			return "end"
@@ -188,6 +191,9 @@ static func _do(w: World, npc: Entity, choice_id: String) -> String:
 		"base_rite_again":
 			return Rite.NODE
 		"base_follow":
+			if Hub.home_of(z, npc.id) != null:
+				z.deeds.record("moved_out", z.turn(), {"actor": z.hero_id, "target": npc.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			Hub.move_out(z, npc.id)
 			brain.push_goal({"kind": "follow", "leader": z.hero_id})
 			z.deeds.record("recruited", z.turn(), {"actor": z.hero_id, "target": npc.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 			z.plan_all()

@@ -89,16 +89,30 @@ static func yield_words(zone: Zone, item_id: String) -> String:
 	return "Takes apart into %s%s." % [" and ".join(bits), tool]
 
 
-## Takes a carried item apart. Returns "" or the reason it can't.
+## Takes a carried item apart, or a heavy thing lying beside you (driftwood, a broken fence).
+## Returns "" or the reason it can't.
 static func take_apart(zone: Zone, holder: Entity, item_id: String) -> String:
 	var inv := holder.get_part("Inventory") as Inventory
-	if not inv.items.has(item_id):
+	var thing: Entity = zone.entities.get(item_id)
+	var lying := thing != null and not inv.items.has(item_id) and thing.pos != Zone.CARRIED and not zone.is_hidden(thing) and not Zone.is_light(thing)
+	if not inv.items.has(item_id) and not lying:
 		return "not_carried"
+	if lying and thing.pos != holder.pos and not TileGrid.is_adjacent(holder.pos, thing.pos):
+		return "out_of_reach"
+	var box := thing.get_part("ItemContainer") as ItemContainer if thing != null else null
+	if lying and box != null and box.owner != "" and box.owner != holder.id:
+		return "not_yours"
 	var out := yield_of(zone, holder, item_id)
 	if out.is_empty():
 		return "nothing_to_take"
-	var what := (zone.entities[item_id] as Entity).blueprint
-	inv.take_out(item_id)
+	var what := thing.blueprint
+	var held := thing.get_part("Inventory") as Inventory
+	if lying and held != null:
+		for inside in held.items.duplicate():
+			held.take_out(inside)
+			(zone.entities[inside] as Entity).pos = thing.pos
+	if inv.items.has(item_id):
+		inv.take_out(item_id)
 	zone.entities.erase(item_id)
 	zone.arrival.erase(item_id)
 	_give(zone, holder, out)
@@ -109,12 +123,14 @@ static func take_apart(zone: Zone, holder: Entity, item_id: String) -> String:
 ## Makes an item from a known recipe. Returns "" or the reason it can't.
 static func craft(zone: Zone, holder: Entity, recipe_id: String) -> String:
 	var def: RecipeDef = zone.db.recipes.get(recipe_id)
-	if def == null or def.kind != "item" or not knows(zone.hero_data, zone.db, recipe_id):
+	if def == null or def.kind != "item":
+		return "unknown_recipe"
+	if not knows(zone.hero_data, zone.db, recipe_id):
 		return "unknown_recipe"
 	if not has_all(zone, holder, def.needs):
 		return "missing_materials"
 	use_up(zone, holder, def.needs)
-	_give(zone, holder, {def.makes: 1})
+	_give(zone, holder, {def.makes: def.makes_count})
 	zone.deeds.record("crafted", zone.turn(), {"actor": holder.id, "recipe": recipe_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	return ""
 
@@ -141,7 +157,8 @@ static func mod_refusal(zone: Zone, holder: Entity, recipe_id: String, item_id: 
 		return "not_carried"
 	if def == null or def.kind != "mod":
 		return "unknown_recipe"
-	if not knows(zone.hero_data, zone.db, recipe_id) and (def.anyone_with == "" or count(zone, holder, def.anyone_with) == 0):
+	var by_tool := def.anyone_with != "" and count(zone, holder, def.anyone_with) > 0
+	if not knows(zone.hero_data, zone.db, recipe_id) and not by_tool:
 		return "unknown_recipe"
 	if not fits(def, item):
 		return "mod_does_not_fit"
@@ -183,6 +200,11 @@ static func mod(zone: Zone, holder: Entity, recipe_id: String, item_id: String) 
 		render.name = "%s (%s)" % [m.base_name, ", ".join(names)]
 	zone.deeds.record("modded", zone.turn(), {"actor": holder.id, "item": item.blueprint, "mod": recipe_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	return ""
+
+
+## Makes new things and gives them to `holder`: {blueprint: count}.
+static func give_made(zone: Zone, holder: Entity, what: Dictionary) -> void:
+	_give(zone, holder, what)
 
 
 static func _give(zone: Zone, holder: Entity, what: Dictionary) -> void:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "forge"
+display_name = "Forge"
+blueprint = "forge"
+cost = {"scrap_iron": 2, "timber": 2, "leather": 1}
+build_turns = 30
+unlocks = "A lean-to, 3 by 2, with a hearth. Someone working it makes 6 arrows each dawn from the stockpile."
+placement = "not_in_glow"
+footprint = PackedStringArray("#F#", "...")
+core = "F"
+pieces = {}
+job = {"makes": "arrow", "count": 6, "uses": {"timber": 1, "scrap_iron": 1}}

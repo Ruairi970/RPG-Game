@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Layout legend: "#" wall, "." floor, "=" low wall (blocks movement, not sight),
 ## "~" water (costs 2 to enter), ":" rubble (costs 2 to enter), "%" deep water (blocks
-## movement, not sight). Any other character
+## movement, not sight), "|" a built timber wall, "'" a built doorway. Any other character
 ## is floor; sites use letters to mark where actors and props start.
 
 const FLOOR := "floor"
@@ -13,8 +13,10 @@ const LOW_WALL := "low_wall"
 const WATER := "water"
 const RUBBLE := "rubble"
 const DEEP_WATER := "deep_water"
+const TIMBER_WALL := "timber_wall"  # a built wall (blocks movement and sight; breaks like any wall)
+const DOORWAY := "doorway"  # a built doorway (open: walk and see through)
 
-const LEGEND := {"#": WALL, ".": FLOOR, "=": LOW_WALL, "~": WATER, ":": RUBBLE, "%": DEEP_WATER}
+const LEGEND := {"#": WALL, ".": FLOOR, "=": LOW_WALL, "~": WATER, ":": RUBBLE, "%": DEEP_WATER, "|": TIMBER_WALL, "'": DOORWAY}
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
@@ -74,11 +76,11 @@ func terrain(p: Vector2i) -> String:
 
 func blocks_move(p: Vector2i) -> bool:
 	var t := terrain(p)
-	return t == WALL or t == LOW_WALL or t == DEEP_WATER
+	return t == WALL or t == LOW_WALL or t == DEEP_WATER or t == TIMBER_WALL
 
 
 func blocks_sight(p: Vector2i) -> bool:
-	return terrain(p) == WALL
+	return terrain(p) == WALL or terrain(p) == TIMBER_WALL
 
 
 func enter_cost(p: Vector2i) -> int:

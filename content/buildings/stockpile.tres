@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stockpile"
+display_name = "Stockpile"
+blueprint = "stockpile"
+cost = {"timber": 3}
+build_turns = 20
+unlocks = "A crate and a log stack, 2 by 2, that are yours. Building costs and workers draw on the crate."
+placement = "anywhere"
+footprint = PackedStringArray("Sl", "..")
+core = "S"
+pieces = {"l": "log_stack"}
+holds = true

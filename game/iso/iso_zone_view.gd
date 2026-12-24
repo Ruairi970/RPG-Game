@@ -17,6 +17,8 @@ extends Node3D
 const TILE_TOP := 0.2
 const WALL_H := 1.4
 const LOW_WALL_H := 0.55
+const TIMBER_WALL_H := 0.8
+const HOVER_REASONS := 3  # reasons for a feeling shown on hover; the rest are counted
 const VIEW_REACH := 15.0  # tiles framed around the hero
 const TERRAIN_HELP := {
 	TileGrid.FLOOR: "Ground. One move to cross.",
@@ -25,9 +27,21 @@ const TERRAIN_HELP := {
 	TileGrid.WATER: "Flooded tiles. Two moves to wade through.",
 	TileGrid.RUBBLE: "Rubble. Two moves to climb across.",
 	TileGrid.DEEP_WATER: "Deep water. Too deep to wade; you can see and throw across it.",
+	TileGrid.TIMBER_WALL: "Timber wall. Blocks movement and sight; it can be broken.",
+	TileGrid.DOORWAY: "Doorway. An open way through a timber wall.",
 }
 ## Plain words for every refusal the rules can give.
 const REASONS := {
+	"not_your_place": "you can build only where you claimed a place of power's heart",
+	"occupied": "something is already there",
+	"needs_glow": "it must stand in the heart's glow",
+	"not_in_glow": "it must stand outside the heart's glow",
+	"lacks_materials": "you lack the materials",
+	"no_such_building": "there is no such building",
+	"not_a_building": "that isn't a building",
+	"not_yours": "it isn't yours",
+	"no_bed_here": "there is no bed there",
+	"no_free_bed": "every bed there is taken",
 	"no_hero": "you are dead",
 	"not_lit": "the torch isn't lit (T lights it)",
 	"wont_dent": "your weapon won't dent it (axes and picks add 2 PV against walls)",
@@ -118,6 +132,10 @@ var talk_view: Dictionary = {}  # the open conversation (Talk.view), or {}
 var map_open := false
 var pack_open := false  # the pack panel (I): what you carry, what you can make, a chest beside you
 var pack_item := ""  # the item whose actions the pack panel shows, or "" for the list
+var build_open := false  # the build panel (K): every building, its cost and what it unlocks
+var build_kind := ""  # in build mode: the kind chosen, placed by clicking a tile beside you
+var build_turn := 0  # in build mode: quarter turns clockwise (R)
+var _mouse := Vector2(-1, -1)  # where the pointer last was, so the hover follows it when the camera moves
 var aim_part := "torso"
 var hover := Vector2i(-1, -1)
 var log_lines: PackedStringArray = []
@@ -320,6 +338,16 @@ func _add_tile(p: Vector2i) -> void:
 		TileGrid.DEEP_WATER:
 			height = 0.04
 			color = Color("17313f")
+		TileGrid.TIMBER_WALL:
+			height = TIMBER_WALL_H
+			color = Color("6a4a2e")
+			if p.x == zone.grid.width - 1 or p.y == zone.grid.height - 1:
+				height = 0.35
+		TileGrid.DOORWAY:
+			height = TILE_TOP + 0.03
+			color = Color("7a5a3a")
+	if terrain == TileGrid.FLOOR and Buildings.in_glow(zone, p):
+		color = Color("6d7a4e")  # the heart's glow: warm green-gold ground
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.98, height, 0.98)
 	var mat := StandardMaterial3D.new()
@@ -445,6 +473,10 @@ func _label(layer: CanvasLayer, at: Vector2, font_size: int) -> Label:
 
 
 func _refresh() -> void:
+	if _camera != null:
+		_frame_camera()
+		if _mouse.x >= 0:
+			hover = _tile_under(_mouse)
 	_sync_sprites()
 	var powers := _powers()
 	for eid: String in _sprites:
@@ -479,6 +511,10 @@ func _refresh() -> void:
 		if e.pos != Zone.CARRIED and Fire.is_burning(e) and makes_out(e):
 			_mark_tile(e.pos, Color(1.0, 0.3, 0.05, 0.6))
 	_shade_night()
+	if mode == "build" and build_kind != "" and zone.hero() != null and zone.grid.in_bounds(hover):
+		var plan := Buildings.preview(zone, zone.hero(), build_kind, hover, build_turn)
+		for t: Vector2i in plan["tiles"]:
+			_mark_tile(t, Color(0.45, 0.8, 1.0, 0.5) if bool(plan["ok"]) else Color(0.95, 0.35, 0.3, 0.5))
 	var throw := _throw_preview()
 	if bool(throw.get("ok", false)):
 		_mark_tile(throw["land"], Color(0.4, 0.9, 1.0, 0.45))
@@ -498,8 +534,6 @@ func _refresh() -> void:
 	_hover_box.visible = zone.grid.in_bounds(hover)
 	if _hover_box.visible:
 		_hover_box.position = _world(hover) + Vector3(0, 0.02, 0)
-	if _camera != null:
-		_frame_camera()
 
 
 ## Dusk and night (Q6): the sun dims and turns blue, and every tile the hero can't make out
@@ -547,13 +581,28 @@ func _carried_count(blueprint: String) -> int:
 	return n
 
 
+## " (crippled)", " (scarred)" or "" after a body part's points.
+func _wound_words(part: BodyPart) -> String:
+	if part.is_crippled():
+		return " (crippled)"
+	return " (scarred)" if part.wounds.has("scar") else ""
+
+
+## A compass word for `to` seen from `from` on the grid (north is up the map's left side).
+func _direction(from: Vector2i, to: Vector2i) -> String:
+	var d := to - from
+	var ns := "north" if d.y < 0 else ("south" if d.y > 0 else "")
+	var ew := "west" if d.x < 0 else ("east" if d.x > 0 else "")
+	return "to the " + (ns + "-" + ew if ns != "" and ew != "" else ns + ew) if ns != "" or ew != "" else "beside you"
+
+
 func _status_text() -> String:
 	var h := zone.hero()
 	var body := (h.get_part("Anatomy") as Anatomy).body
 	var parts := PackedStringArray()
 	for part_id: String in body.parts:
 		var part: BodyPart = body.parts[part_id]
-		parts.append("%s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, " (crippled)" if part.is_crippled() else ""])
+		parts.append("%s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, _wound_words(part)])
 	var powers := _powers()
 	var lines := PackedStringArray([
 		"%s    %s, level %d %s    XP %d (next level at %d)" % [_clock(), hero.display_name, hero.level, db.options[hero.archetype_id].display_name, hero.xp, hero.level * Hero.XP_PER_LEVEL],
@@ -595,8 +644,9 @@ func _actions_text() -> String:
 		"glass": "Storm glass: click a tile in sight within 6. Point first: it shows who the bolt would hit, you too if you stand in the water.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
-		"attack": "Strike: click someone beside you (they will remember it), or a wall to break it."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Esc] cancel\n[F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
+		"build": "Build: point to see where it stands (blue fits, red doesn't), R to turn it, click to build. Its edge must be beside you. Esc to stop.",
+		"attack": "Strike: click someone beside you (they will remember it), a wall to break it, or your building to take it down."}[mode]
+	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep\n[Esc] cancel  [F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -622,7 +672,11 @@ func _hover_text() -> String:
 			return text
 		return "Point at a tile, a person, a creature or yourself to see what it is."
 	var lines := PackedStringArray([TERRAIN_HELP.get(zone.grid.terrain(hover), "")])
-	if Walls.is_wall(zone, hover) and zone.hero() != null:
+	var standing := Buildings.at(zone, hover)
+	if standing != null and Buildings.piece_at(zone, hover) == null:
+		lines.append("")
+		lines.append(_building_words(standing))
+	elif Walls.is_wall(zone, hover) and zone.hero() != null:
 		lines.append(Walls.explain(zone, zone.hero(), hover) + (" Strike it (X) to break it." if bool(Walls.preview(zone, zone.hero(), hover)["ok"]) else ""))
 	for d in TileGrid.NEIGHBOURS:
 		var outside: Vector2i = hover + d
@@ -642,6 +696,10 @@ func _hover_text() -> String:
 				lines.append("Your %s would hit %s in the %s for %d%s." % [ammo, _name(str(shot["hit"])), str(shot["part"]).replace("_", " "), int(shot["damage"]), crit])
 			else:
 				lines.append("Your %s would land at %d,%d and hit no one." % [ammo, shot["land"].x, shot["land"].y])
+	if mode == "build" and zone.hero() != null:
+		lines.append(_build_words(hover))
+	elif Buildings.in_glow(zone, hover):
+		lines.append("In the heart's glow: the good ground near the place of power.")
 	var bolt := _bolt_preview()
 	if not bolt.is_empty():
 		lines.append(_bolt_words(bolt))
@@ -680,9 +738,13 @@ func _hover_text() -> String:
 				var heart := e.get_part("Sanctuary") as Sanctuary
 				if heart != null and heart.claimed_by != "":
 					lines.append("Claimed: it is yours.")
+			elif e.has_part("Building") or e.has_part("BuildingPiece"):
+				lines.append("")
+				lines.append(_building_words(Buildings.piece_at(zone, hover)))
 			elif physics != null and physics.solid:
 				lines.append("")
-				lines.append("%s. Blocks the way. An Artificer can salvage it." % zone.name_of(eid))
+				var parts_words := Crafting.yield_words(zone, eid)
+				lines.append("%s. %s%s" % [zone.name_of(eid), desc_text, (" " + parts_words + " Stand beside it, open the pack (I) and take it apart.") if parts_words != "" else " Blocks the way. An Artificer can salvage it."])
 			else:
 				var stack := e.get_part("Stack") as Stack
 				items.append(zone.name_of(eid) + (" (%d)" % stack.count if stack != null else ""))
@@ -700,14 +762,17 @@ func _hover_text() -> String:
 			var faction := Factions.faction_of(zone, e)
 			lines.append("%s: %s (feeling %d)" % [FACTION_NAMES.get(faction, faction.capitalize()), _attitude(e), Factions.feeling(zone, e, zone.hero())])
 			if Factions.REPUTATION_FACTIONS.has(faction) or not (e.get_part("Brain") as Brain).opinions.is_empty():
-				for why in Factions.reasons(zone, e, zone.hero()):
+				var whys := Factions.reasons(zone, e, zone.hero())
+				for why in whys.slice(0, HOVER_REASONS):
 					lines.append("  " + why)
+				if whys.size() > HOVER_REASONS:
+					lines.append("  and %d more" % (whys.size() - HOVER_REASONS))
 			if Talk.can_talk(zone, e):
 				lines.append("Click them from beside them to talk; press X first to strike.")
 		for part_id: String in anatomy.body.parts:
 			var part: BodyPart = anatomy.body.parts[part_id]
 			var av := Combat.armor_value(e, part_id, zone)
-			lines.append("  %s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, "  AV %d" % av if av > 0 else ""])
+			lines.append("  %s %d/%d%s%s" % [part_id.replace("_", " "), part.hp, part.max_hp, _wound_words(part), "  AV %d" % av if av > 0 else ""])
 		if not anatomy.body.severed.is_empty():
 			var lost := PackedStringArray()
 			for part_id in anatomy.body.severed:
@@ -716,8 +781,8 @@ func _hover_text() -> String:
 		var fx := e.get_part("Effects") as Effects
 		if fx != null:
 			lines.append_array(fx.describe())
-		if Fire.describe(e) != "":
-			lines.append(Fire.describe(e) + ". Step into water to put it out.")
+		if Fire.describe(e, zone) != "":
+			lines.append(Fire.describe(e, zone) + ". Step into water to put it out.")
 		if eid == zone.hero_id:
 			continue
 		lines.append("Next: " + zone.describe_intent(eid))
@@ -888,17 +953,28 @@ func _say(line: String) -> void:
 	log_lines.append(line)
 
 
+## Keeps a tall panel (the build list) above the key bar once it has been laid out.
+func _process(_delta: float) -> void:
+	if _ui_panel != null and _ui_panel.visible:
+		_ui_panel.position.y = clampf(630.0 - _ui_panel.size.y, 16.0, 250.0)
+	if _ui_hover != null:
+		var box := _ui_hover.get_parent() as Control
+		box.reset_size()
+		box.position.y = clampf(624.0 - box.size.y, 16.0, 120.0)
+
+
 # --- input -------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
+		_mouse = event.position
 		hover = _tile_under(event.position)
 		_refresh()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(_tile_under(event.position))
 	elif event is InputEventKey and event.pressed:
-		if _ui_panel.visible and event.keycode >= KEY_1 and event.keycode <= KEY_9:
-			_pick(event.keycode - KEY_1)
+		if _ui_panel.visible and ((event.keycode >= KEY_1 and event.keycode <= KEY_9) or event.keycode == KEY_0):
+			_pick(9 if event.keycode == KEY_0 else event.keycode - KEY_1)
 			_refresh()
 			return
 		match event.keycode:
@@ -912,7 +988,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				map_open = not map_open
 				talk_view = {}
 			KEY_R:
-				mode = "rock"
+				if mode == "build":
+					build_turn = (build_turn + 1) % 4
+				else:
+					mode = "rock"
 			KEY_N:
 				mode = "noisemaker"
 			KEY_A:
@@ -932,6 +1011,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				torch_key()
 			KEY_Z:
 				glass_key()
+			KEY_K:
+				build_key()
 			KEY_I:
 				pack_key()
 			KEY_B:
@@ -941,7 +1022,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L:
 				reload_key()
 			KEY_SPACE:
-				if event.shift_pressed:
+				if event.ctrl_pressed:
+					sleep_key()
+				elif event.shift_pressed:
 					_wait_a_while()
 				else:
 					_do({"type": "wait"})
@@ -953,9 +1036,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				talk_view = {}
 				map_open = false
 				pack_open = false
+				build_open = false
+				build_kind = ""
+				build_turn = 0
 				world.talking = {}
 			KEY_F5:
-				_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
+				if zone.hero() == null or not zone.is_alive(zone.hero()):
+					_say("Can't save: you have died. The last save is untouched; F9 loads it.")
+				else:
+					_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
 			KEY_F9:
 				if not load_game(save_path):
 					_say("Can't: there is no save to load, or it is damaged.")
@@ -1097,9 +1186,16 @@ func _click(p: Vector2i) -> void:
 			var verb: String = {"wildcaller": "mark", "artificer": "salvage"}.get(hero.archetype_id, "")
 			var target := creature.id if creature != null else (zone.at(p)[0] if not zone.at(p).is_empty() else "")
 			_do({"type": verb, "target": target})
+		"build":
+			_do({"type": "build", "building": build_kind, "to": p, "turn": build_turn})
+			if mode == "":
+				build_kind = ""
+				build_turn = 0  # built; a refusal keeps build mode on so you can pick another tile
 		"attack":
 			if creature != null:
 				_do({"type": "strike", "target": creature.id, "part": aim_part})
+			elif Buildings.at(zone, p) != null:
+				_do({"type": "take_down", "target": Buildings.at(zone, p).id})
 			elif Walls.is_wall(zone, p):
 				_do({"type": "smash", "to": p})
 		_:
@@ -1117,6 +1213,9 @@ func _click(p: Vector2i) -> void:
 					_do({"type": "strike", "target": creature.id, "part": aim_part})
 			elif thing != null and near and thing.has_part("Boat"):
 				_do({"type": "row", "boat": thing.id})
+			elif Buildings.piece_at(zone, p) != null and near and Buildings.piece_at(zone, p).has_part("ItemContainer"):
+				pack_open = true
+				pack_item = ""
 			elif thing != null and p == zone.hero().pos and thing.has_part("Sanctuary"):
 				_do({"type": "claim"})
 			elif thing != null and near and thing.has_part("Secret"):
@@ -1151,6 +1250,8 @@ func _do(action: Dictionary) -> void:
 		talk_view = {}
 	if str(action["type"]) == "row":
 		_say("You row the currach across the Sound. It takes an hour and a half.")
+	if str(action["type"]) in ["claim", "build", "take_down"]:
+		_rebuild()  # the heart's glow, or a building's walls and doorway, change the ground
 	if str(action["type"]) == "smash" and zone.grid.terrain(action["to"]) == TileGrid.RUBBLE:
 		_say("The wall gives way to rubble.")
 		_rebuild()
@@ -1186,7 +1287,12 @@ func _report(was: Zone, before: int) -> void:
 	var order: Array = []
 	var deaths: Array = []
 	for i in range(before, was.deeds.entries.size()):
-		(deaths if str(was.deeds.entries[i]["type"]) == "killed" else order).append(i)
+		if str(was.deeds.entries[i]["type"]) == "killed":
+			deaths.append(i)
+		else:
+			order.append(i)
+			order.append_array(deaths)
+			deaths.clear()
 	order.append_array(deaths)
 	for i: int in order:
 		var d: Dictionary = was.deeds.entries[i]
@@ -1201,6 +1307,9 @@ func _report(was: Zone, before: int) -> void:
 				_say("%s hits %s in the %s for %d." % [_name(str(d["actor"])), whom, str(d["part"]).replace("_", " "), int(d["damage"])])
 			"enemy_missed":
 				_say("%s strikes at an empty tile." % _name(str(d["actor"])))
+			"burned":
+				if int(d["damage"]) > 0:
+					_say("%s for %d." % ["You burn" if str(d["target"]) == zone.hero_id else "%s burns" % _name(str(d["target"])), int(d["damage"])])
 			"killed":
 				_say("%s %s." % [whom.capitalize() if whom == "you" else whom, "die" if whom == "you" else "falls"])
 			"critical":
@@ -1232,6 +1341,28 @@ func _report(was: Zone, before: int) -> void:
 				_say("You fill the %s with %s (%d drams)." % [zone.name_of(str(d["target"])).to_lower(), str(Liquids.KINDS.get(str(d["item"]), {}).get("name", str(d["item"]))), int(d["drams"])])
 			"poured":
 				_say("You pour out the %s." % str(Liquids.KINDS.get(str(d["item"]), {}).get("name", str(d["item"]))))
+			"built":
+				_say("You build %s." % _a((db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower()))
+			"taken_down":
+				var back: Dictionary = d.get("back", {})
+				_say("You take the %s down: %s%s." % [(db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower(), (_needs_words(back) + " comes back") if not back.is_empty() else "nothing comes back", "; what it held is on the ground" if bool(d.get("spilled", false)) else ""])
+				var homeless := PackedStringArray()
+				for person: String in d.get("moved_out", []):
+					homeless.append(_name(person))
+				if not homeless.is_empty():
+					_say("%s %s their bed%s and %s with you again." % [" and ".join(homeless), "loses" if homeless.size() == 1 else "lose", "" if homeless.size() == 1 else "s", "comes" if homeless.size() == 1 else "come"])
+			"slept":
+				var hours := int(d["turns"]) / 60
+				var span := ("%d hour%s %d minutes" % [hours, "" if hours == 1 else "s", int(d["turns"]) % 60]) if hours > 0 else "%d minutes" % int(d["turns"])
+				var woke: String = {"healed": "healed", "dawn": "at dawn", "hurt": "hurt", "hostile_in_sight": "to something hostile in sight", "long_enough": "after a long sleep"}.get(str(d["woke"]), "")
+				var seen := str(d.get("by", ""))
+				if seen != "" and zone.entities.has(seen):
+					woke = "to see %s %s" % [_a(zone.name_of(seen)), _direction(zone.hero().pos, (zone.entities[seen] as Entity).pos)]
+				_say("You sleep for %s and wake %s." % [span, woke])
+			"moved_in":
+				_say("%s moves into the shelter." % _name(str(d["target"])))
+			"work_done":
+				_say("%s makes a %s at the %s." % [_name(str(d["actor"])), str(db.blueprints.defs[str(d["makes"])].display_name).to_lower(), zone.name_of(str(d["target"])).to_lower()])
 			"crafted":
 				_say("You make a %s." % Crafting.recipe_name(db, str(d["recipe"])))
 			"took_apart":
@@ -1266,6 +1397,8 @@ func _report(was: Zone, before: int) -> void:
 ## Saves the hero and the world (a folder: hero.json and world.json). Returns OK or the
 ## error; a failed write keeps the old save.
 func save_game(path: String) -> Error:
+	if world == null or zone.hero() == null or not zone.is_alive(zone.hero()):
+		return ERR_UNAVAILABLE  # a dead survivor is not saved over the last good save
 	return SaveStore.save_world(path, hero, streams, world)
 
 
@@ -1301,6 +1434,13 @@ func _open_talk(npc_id: String) -> void:
 
 ## Picks the n-th line of the open panel (talk choices or map places).
 func _pick(n: int) -> void:
+	if build_open:
+		var choices: Array = _build_lines()["lines"]
+		if n < choices.size() and bool(choices[n]["enabled"]):
+			build_kind = str(choices[n]["kind"])
+			mode = "build"
+			build_open = false
+		return
 	if pack_open:
 		var lines: Array = _pack_lines()["lines"]
 		if n >= lines.size() or not bool(lines[n]["enabled"]):
@@ -1352,6 +1492,10 @@ func _choose(choice_id: String) -> void:
 				_say("You give %s a %s." % [_name(str(d["target"])), db.blueprints.defs[str(d["item"])].display_name.to_lower()])
 			"recruited":
 				_say("%s comes with you." % _name(str(d["target"])))
+			"moved_in":
+				_say("%s moves into the shelter." % _name(str(d["target"])))
+			"moved_out":
+				_say("%s moves out of the shelter and goes back to their own day." % _name(str(d["target"])))
 	talk_view = {} if bool(v.get("closed", false)) else v
 	if bool(v.get("closed", false)) and str(v["reason"]) != "":
 		_say("The talk ends: %s." % REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
@@ -1429,7 +1573,103 @@ func _toggle_wield() -> void:
 
 
 ## I: open or close the pack.
+## K opens the build panel where you claimed a heart; outside one it says why not.
+## Sleep where you stand, as in Qud: until healed, or until dawn when nothing needs healing.
+func sleep_key() -> void:
+	var was := zone
+	var before := zone.deeds.entries.size()
+	var quests_before := hero.quests.duplicate(true)
+	var xp_before := hero.xp
+	mode = ""
+	var v := Rest.sleep(zone)
+	if not bool(v["ok"]):
+		_say("Can't sleep: %s." % {"hostile_in_sight": "something hostile is in sight", "on_fire": "you are burning; step into water to put it out", "rested": "you are rested, and it is still morning"}.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
+		return
+	_report(was, before)
+	_after(quests_before, xp_before)
+
+
+func build_key() -> void:
+	if Buildings.heart_of(zone, zone.hero_id) == Zone.NO_LURE:
+		_say("Can't build: %s." % REASONS["not_your_place"])
+		return
+	build_open = not build_open
+	build_kind = ""
+	pack_open = false
+	map_open = false
+	talk_view = {}
+
+
+## The build panel: each kind of building, what it costs, what you have, what it unlocks.
+func _build_lines() -> Dictionary:
+	var h := zone.hero()
+	var lines: Array = []
+	var ids := PackedStringArray(db.buildings.keys())
+	ids.sort()
+	for kind in ids:
+		var def: BuildingDef = db.buildings[kind]
+		var short := Buildings.missing(zone, h, def.cost)
+		var where: String = {"in_glow": " Must stand in the heart's glow.", "not_in_glow": " Must stand outside the heart's glow."}.get(def.placement, "")
+		var text := "%s (%s): %s%s" % [def.display_name, _needs_words(def.cost), def.unlocks, where]
+		if not short.is_empty():
+			text += "  (you lack %s)" % _needs_words(short)
+		lines.append({"text": text, "enabled": short.is_empty(), "kind": kind})
+	return {"text": "Build: pick one, point to see where it stands, R to turn it, click to build from beside it. Pack and stockpiles pay; take apart driftwood and wrecks for more (I).", "lines": lines}
+
+
+## In build mode, what building the chosen kind on `p` would do, in words.
+func _build_words(p: Vector2i) -> String:
+	var v := Buildings.preview(zone, zone.hero(), build_kind, p, build_turn)
+	var def: BuildingDef = db.buildings.get(build_kind)
+	if def == null:
+		return ""
+	var out := PackedStringArray(["%s here: costs %s. %s" % [def.display_name, _needs_words(def.cost), def.unlocks]])
+	for rule: String in v["rules"]:
+		out.append(rule)
+	if bool(v["ok"]):
+		out.append("Click to build it (%d turns). R turns it." % def.build_turns)
+	else:
+		var why := str(REASONS.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
+		if str(v["reason"]) == "lacks_materials":
+			why = "you lack %s" % _needs_words(v["missing"])
+		out.append("Can't build here: %s." % why)
+	return "\n".join(out)
+
+
+## A building under the pointer: what it is, what it unlocks, who lives and works there.
+func _building_words(e: Entity) -> String:
+	var def := Buildings.def_of(zone, e)
+	if def == null:
+		return zone.name_of(e.id)
+	var out := PackedStringArray(["%s. %s" % [def.display_name, def.unlocks]])
+	for eid in zone.at(hover):
+		var thing: Entity = zone.entities[eid]
+		var desc := thing.get_part("Description") as Description
+		if desc != null and (thing == e or (thing.get_part("BuildingPiece") as BuildingPiece) != null):
+			out.append("Here: " + desc.text)
+	if def.beds > 0:
+		var b := e.get_part("Building") as Building
+		var who := PackedStringArray()
+		for r in b.residents:
+			who.append(zone.name_of(r))
+		out.append("Beds: %d of %d free%s." % [Hub.beds_free(zone, e), def.beds, (" (%s lives here)" % ", ".join(who)) if not who.is_empty() else ""])
+	var work := Hub.work_words(zone, e)
+	if work != "":
+		out.append(work)
+	var held := e.get_part("Inventory") as Inventory
+	if held != null:
+		var counts := {}
+		for item_id in held.items:
+			var item: Entity = zone.entities[item_id]
+			var stack := item.get_part("Stack") as Stack
+			counts[item.blueprint] = int(counts.get(item.blueprint, 0)) + (stack.count if stack != null else 1)
+		out.append(("Holds: %s." % _needs_words(counts)) if not counts.is_empty() else "Holds nothing yet.")
+	out.append("Strike any part of it (X) from beside it to take it down: half its materials come back.")
+	return "\n".join(out)
+
+
 func pack_key() -> void:
+	build_open = false
 	pack_open = not pack_open
 	pack_item = ""
 	map_open = false
@@ -1449,8 +1689,11 @@ func _pack_lines() -> Dictionary:
 		var box: Entity = zone.entities[box_id]
 		var owner := (box.get_part("ItemContainer") as ItemContainer).owner
 		for item_id in (box.get_part("Inventory") as Inventory).items:
-			var warn := "  (%s owns it: if they see you take it, it is theft)" % zone.name_of(owner) if owner != "" and zone.entities.has(owner) else ""
+			var warn := "  (%s owns it: if they see you take it, it is theft)" % zone.name_of(owner) if owner != "" and owner != zone.hero_id and zone.entities.has(owner) else ""
 			lines.append({"text": "Take the %s from the %s%s" % [zone.name_of(item_id).to_lower(), zone.name_of(box_id).to_lower(), warn], "enabled": true, "do": {"type": "take", "container": box_id, "item": item_id}})
+	# Heavy things lying beside you that come apart (driftwood, a broken fence).
+	for eid in _salvage_beside():
+		lines.append({"text": "Take apart the %s beside you (%s)" % [zone.name_of(eid).to_lower(), _needs_words(Crafting.yield_of(zone, zone.hero(), eid))], "enabled": true, "do": {"type": "take_apart", "item": eid}})
 	# Loose things of one kind (twelve arrows) share a line; what is in hand or worn has its own.
 	var counted := {}
 	var first := {}
@@ -1551,18 +1794,39 @@ func _needs_words(needs: Dictionary) -> String:
 
 
 ## Chests on or beside the hero's tile.
+## Things lying on or beside you that come apart and aren't someone else's chest, in id order.
+func _salvage_beside() -> PackedStringArray:
+	var h := zone.hero()
+	var out := PackedStringArray()
+	var ids := PackedStringArray(zone.entities.keys())
+	ids.sort()
+	for eid in ids:
+		var e: Entity = zone.entities[eid]
+		if e.pos == Zone.CARRIED or e.has_part("Building") or (e.pos != h.pos and not TileGrid.is_adjacent(h.pos, e.pos)):
+			continue
+		if zone.is_hidden(e) or Zone.is_light(e) or Crafting.yield_words(zone, eid) == "":
+			continue
+		var box := e.get_part("ItemContainer") as ItemContainer
+		if box != null and box.owner != "" and box.owner != h.id:
+			continue
+		out.append(eid)
+	return out
+
+
 func _boxes_beside() -> PackedStringArray:
 	var out := PackedStringArray()
 	var h := zone.hero()
 	for eid: String in zone.entities:
 		var e: Entity = zone.entities[eid]
-		if e.has_part("ItemContainer") and e.pos != Zone.CARRIED and (e.pos == h.pos or TileGrid.is_adjacent(e.pos, h.pos)):
+		if e.has_part("ItemContainer") and e.pos != Zone.CARRIED and Buildings.within_reach(zone, e, h.pos):
 			out.append(eid)
 	return out
 
 
 ## The talk or map panel's text and numbered choices.
 func _panel_lines() -> Dictionary:
+	if build_open:
+		return _build_lines()
 	if pack_open:
 		return _pack_lines()
 	if map_open:
@@ -1600,6 +1864,7 @@ func _refresh_panel() -> void:
 	if shown.is_empty():
 		return
 	_ui_panel_text.text = str(shown["text"])
+	_ui_panel.reset_size()  # shrink to the new text; _process lifts it above the key bar
 	var i := 0
 	for line: Dictionary in shown["lines"]:
 		var b := Button.new()
@@ -1640,7 +1905,8 @@ func _thing_at(p: Vector2i) -> Entity:
 
 ## Dev only: "step:3,2;strike:system_ram;wait:30;throw:noisemaker:4,5;mark:seal_bull;hold;
 ## part:leg_l;hover:6,11;hover_on:cathal;place:system_ram:9,11;give:storm_glass;key:torch;click:5,6;click_on:seal_bull;
-## mode:attack" (place and give are staging for captures only).
+## mode:attack;key:build;key:turn;key:sleep;pick:3;remove:stone_warden;wound:torso:3" (place, give, remove
+## and wound are staging for captures only).
 func _apply_dev_actions(spec: String) -> void:
 	for raw in spec.split(";", false):
 		var bits := raw.split(":")
@@ -1704,6 +1970,16 @@ func _apply_dev_actions(spec: String) -> void:
 					"pack": pack_key()
 					"sneak": sneak_key()
 					"pour": pour_key()
+					"build": build_key()
+					"turn": build_turn = (build_turn + 1) % 4
+					"sleep": sleep_key()
+			"wound":  # staging for captures: set one of the hero's parts to this many points
+				(zone.hero().get_part("Anatomy") as Anatomy).body.part(bits[1]).hp = int(bits[2])
+			"pick":
+				_pick(int(bits[1]) - 1)
+			"remove":
+				zone.entities.erase(bits[1])
+				zone.plan_all()
 			"click":
 				var xy := bits[1].split(",")
 				_click(Vector2i(int(xy[0]), int(xy[1])))

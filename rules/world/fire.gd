@@ -37,9 +37,13 @@ static func burn_damage(e: Entity) -> int:
 	return 1 + (t.temperature - t.flame_point) / 200
 
 
-## "Burning: 2 a turn", or "".
-static func describe(e: Entity) -> String:
+## "Burning: 2 a turn", or "". With the zone, a creature standing in fire counts its legs too.
+static func describe(e: Entity, zone: Zone = null) -> String:
 	var n := burn_damage(e)
+	if n > 0 and zone != null and burning(zone, e.pos):
+		for part_id: String in (e.get_part("Anatomy") as Anatomy).body.parts.keys():
+			if part_id.begins_with("leg"):
+				n += 1
 	return "Burning: %d a turn" % n if n > 0 else ""
 
 
@@ -130,12 +134,17 @@ static func _burn(zone: Zone, e: Entity, t: Temperature) -> void:
 	if n <= 0:
 		return
 	var by: Entity = zone.entities.get(t.by)
+	var total := n
+	zone.deeds.record("burned", zone.turn(), {"actor": t.by, "target": e.id, "damage": 0, "credit": DeedLog.CREDIT_NONE})
+	var told: Dictionary = zone.deeds.entries[-1]
 	zone.hurt(e, "torso", n, by)
 	if burning(zone, e.pos):
 		var body := (e.get_part("Anatomy") as Anatomy).body
 		for part_id: String in body.parts.keys():
 			if part_id.begins_with("leg") and zone.is_alive(e):
 				zone.hurt(e, part_id, 1, by)
+				total += 1
+	told["damage"] = total
 
 
 static func _cooled(t: int) -> int:

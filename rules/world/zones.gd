@@ -142,7 +142,7 @@ const LAYOUTS := {
 }
 
 ## The milestone the zone tables below are written for; saved zones older than it are upgraded.
-const BUILT_FOR := 6
+const BUILT_FOR := 7
 const MARKERS := {
 	"H": "survivor", "h": "rail_hound", "s": "seal_bull", "f": "foghorn",
 	"i": "islander", "r": "system_ram", "o": "rock", "c": "currach", "b": "islander",
@@ -185,6 +185,30 @@ const HIDDEN := {
 	"ballycastle_seafront": [{"blueprint": "cellar_hatch", "id": "cellar_hatch", "at": Vector2i(3, 8), "difficulty": 8}],
 	# A storm glass on the lighthouse store's back shelf, behind the paraffin (Q6).
 	"east_light": [{"blueprint": "storm_glass", "id": "lighthouse_storm_glass", "at": Vector2i(22, 7), "difficulty": 10, "since": 6}],
+}
+## Heavy things to take apart where they lie (Q7): timber, cloth and scrap for building.
+const SALVAGE := {
+	# Driftwood the tide left on the shore below the cottages, and a mast down on the slip.
+	"church_bay": [
+		{"blueprint": "driftwood", "id": "church_bay_driftwood", "at": Vector2i(10, 16), "since": 7},
+		{"blueprint": "fallen_mast", "id": "church_bay_mast", "at": Vector2i(20, 16), "since": 7},
+		{"blueprint": "driftwood", "id": "church_bay_driftwood_2", "at": Vector2i(4, 6), "since": 7},
+	],
+	# Old fence the System's growth pushed over, south of the heart's ring; driftwood blown up
+	# from the west shore; a tumbled byre on the east side.
+	"brockley": [
+		{"blueprint": "broken_fence", "id": "brockley_fence", "at": Vector2i(12, 14), "since": 7},
+		{"blueprint": "driftwood", "id": "brockley_driftwood", "at": Vector2i(6, 16), "since": 7},
+		{"blueprint": "tumbled_byre", "id": "brockley_byre", "at": Vector2i(28, 14), "since": 7},
+		{"blueprint": "broken_fence", "id": "brockley_fence_2", "at": Vector2i(9, 17), "since": 7},
+	],
+	# A small boat holed on the rocks of the south shore, and a field gate rusted off its hinges.
+	"east_light": [
+		{"blueprint": "stove_in_boat", "id": "east_light_boat", "at": Vector2i(3, 16), "since": 7},
+		{"blueprint": "rusted_gate", "id": "east_light_gate", "at": Vector2i(24, 14), "since": 7},
+		{"blueprint": "driftwood", "id": "east_light_driftwood", "at": Vector2i(10, 12), "since": 7},
+		{"blueprint": "fallen_mast", "id": "east_light_mast", "at": Vector2i(14, 14), "since": 7},
+	],
 }
 ## Chests (Q6): where they stand, who owns them, and what is in them. "since" is the milestone a
 ## thing first appeared in, so a zone saved before it gains it on load (see upgrade).
@@ -358,6 +382,9 @@ static func _place_things(z: Zone, zone_id: String, db: ContentDB, after: int) -
 		var e := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
 		Zone.hide_thing(e, int(thing["difficulty"]), str(thing.get("secret", "")))
 		z.add(e, thing["at"])
+	for thing: Dictionary in SALVAGE.get(zone_id, []):
+		if int(thing.get("since", 0)) > after and not z.entities.has(str(thing["id"])):
+			z.add(db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"])), thing["at"])
 	for box: Dictionary in CONTAINERS.get(zone_id, []):
 		if int(box.get("since", 0)) <= after or z.entities.has(str(box["id"])):
 			continue

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "workbench"
+display_name = "Workbench"
+blueprint = "workbench"
+cost = {"timber": 3, "scrap_iron": 1}
+build_turns = 30
+unlocks = "A lean-to, 3 by 2, with a bench. Someone working it makes a torch each dawn from the stockpile."
+placement = "anywhere"
+footprint = PackedStringArray("#W#", "...")
+core = "W"
+pieces = {}
+job = {"makes": "torch", "uses": {"cloth": 1, "timber": 1}}

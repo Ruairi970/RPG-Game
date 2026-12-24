@@ -468,6 +468,16 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail(str(shot["reason"]))
 			_fire(h, shot)
 			cost = delay(h, ACTION_COST)
+		"build":
+			var reason := Buildings.build(self, h, str(action.get("building", "")), action.get("to", CARRIED), int(action.get("turn", 0)))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST * (db.buildings[str(action["building"])] as BuildingDef).build_turns)
+		"take_down":
+			var reason := Buildings.take_down(self, h, str(action.get("target", "")))
+			if reason != "":
+				return _fail(reason)
+			cost = delay(h, ACTION_COST * 2)
 		"take_apart":
 			var reason := Crafting.take_apart(self, h, str(action.get("item", "")))
 			if reason != "":
@@ -569,7 +579,7 @@ func _container_move(h: Entity, kind: String, container_id: String, item_id: Str
 	var holder := box.get_part("ItemContainer") as ItemContainer if box != null else null
 	if holder == null or box.pos == CARRIED:
 		return "no_container"
-	if box.pos != h.pos and not TileGrid.is_adjacent(h.pos, box.pos):
+	if not Buildings.within_reach(self, box, h.pos):
 		return "out_of_reach"
 	var from := box if kind == "take" else h
 	var to := h if kind == "take" else box
@@ -877,6 +887,7 @@ func hurt(victim: Entity, part: String, amount: int, attacker: Entity) -> void:
 			deeds.record("critical", turn(), {"actor": victim.id, "part": part, "credit": DeedLog.CREDIT_NONE})
 		return
 	var was_alive := not anatomy.body.is_dead()
+	anatomy.hurt_turn = turn()
 	anatomy.body.take_damage(part, amount)
 	if was_alive and anatomy.body.is_dead():
 		_on_killed(victim, attacker)
@@ -993,6 +1004,8 @@ func _turn_tick() -> void:
 		return
 	var passed := t - ticked_turn
 	ticked_turn = t
+	Hub.dawn(self, t - passed, t)
+	Healing.tick(self, passed)
 	for i in passed:
 		if not Fire.tick(self):
 			break
@@ -1348,6 +1361,7 @@ func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
 	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
 	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
+	Hub.move_out(self, victim.id)
 	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "by_name": name_of(by) if by != "" else "", "zone": id, "turn": turn()}
 	var faction := Factions.faction_of(self, victim)
 	if credit == DeedLog.CREDIT_PLAYER:
@@ -1437,6 +1451,8 @@ func place_near(e: Entity, at: Vector2i) -> Vector2i:
 ## schedule stand where it puts them now (the nearest free tile if theirs is taken),
 ## everyone acts from now, old noises are forgotten, and intents are shown afresh.
 func catch_up(to_ticks: int) -> void:
+	if ticked_turn < 0:
+		ticked_turn = turn()  # the clock starts where the zone was left, so the time away counts
 	now = maxi(now, to_ticks)
 	lure = NO_LURE
 	_turn_tick()  # the time away passes here, before anyone arrives carrying their own clock
