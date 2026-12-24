@@ -8,6 +8,7 @@ including `xp:400` to reach the gate). They are captures, not a play-through.
 - 02_root_hover.png: after choosing Rootbinder, V and pointing at the System ram: "Root (5 energy):
   System ram's next action waits one more turn."
 - 03_lamp_at_night.png: a Lampwright sets a lamp at 22:34; it lights the tiles around it.
+- 04_gate_panel_after_fixes.png: the shorter panel (an Artificer at the gate) now ends above the key bar.
 
 Seen in the captures: the status line said "level 5 Wildcaller" after choosing a class; it now
 names the class (fixed with a test).
