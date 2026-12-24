@@ -363,6 +363,7 @@ func act(action: Dictionary) -> Dictionary:
 			if not is_light(item):
 				return _fail("too_heavy")
 			give(h, item)
+			Lore.read_relic(self, h, item)
 			cost = delay(h, ACTION_COST)
 		"wield":
 			var inv := h.get_part("Inventory") as Inventory

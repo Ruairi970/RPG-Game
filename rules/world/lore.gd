@@ -25,13 +25,48 @@ static func examine(zone: Zone, h: Entity, thing: Entity) -> void:
 		return
 	if thing.has_part("HistoryMark"):
 		var e := next_carving(zone, thing)
-		if not e.is_empty():
-			Rite.learn_secret(zone, hero, secret_id(e, "carving"), fragment(zone.history, e, "carving"), thing.id)
-			zone.deeds.record("carving_read", zone.turn(), {"actor": h.id, "target": thing.id, "event": str(e["id"]), "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+		if e.is_empty():
+			var people := people_of(zone.history, thing)
+			zone.deeds.record("carving_known", zone.turn(), {"actor": h.id, "target": thing.id, "people": str(zone.history.peoples.get(people, {}).get("name", "")), "credit": DeedLog.CREDIT_PLAYER})
+		else:
+			var sid := secret_id(e, "carving")
+			Rite.learn_secret(zone, hero, sid, fragment(zone.history, e, "carving"), thing.id)
+			zone.deeds.record("carving_read", zone.turn(), {"actor": h.id, "target": thing.id, "event": str(e["id"]), "told": [sid], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	read_relic(zone, h, thing)
+
+
+## Learns what a relic's story holds that the hero doesn't know yet: on examining it, and on
+## picking it up (zone.gd), so nobody carries one without knowing what it is.
+static func read_relic(zone: Zone, h: Entity, thing: Entity) -> void:
 	var relic := thing.get_part("Relic") as Relic
-	if relic != null and zone.history.artifacts.has(relic.artifact):
-		for e: Dictionary in artifact_events(zone.history, relic.artifact):
-			Rite.learn_secret(zone, hero, secret_id(e, "chronicle"), fragment(zone.history, e, "chronicle"), thing.id)
+	if relic == null or zone.history == null or zone.hero_data == null or not zone.history.artifacts.has(relic.artifact):
+		return
+	var told: Array = []
+	for e: Dictionary in artifact_events(zone.history, relic.artifact):
+		var sid := secret_id(e, "chronicle")
+		if not zone.hero_data.secrets.has(sid):
+			Rite.learn_secret(zone, zone.hero_data, sid, fragment(zone.history, e, "chronicle"), thing.id)
+			told.append(sid)
+	if not told.is_empty():
+		zone.deeds.record("relic_read", zone.turn(), {"actor": h.id, "target": thing.id, "told": told, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+
+
+## What the journal shows: the history fragments the hero knows, oldest first (a carving before a
+## chronicle of the same event), then other secrets in the order learned. [{year, text}]
+static func journal(history: History, hero: Hero) -> Array:
+	var old: Array = []
+	var other: Array = []
+	for sid: String in hero.secrets:
+		var text := str(hero.secrets[sid].get("text", ""))
+		if sid.begins_with(PREFIX) and history != null:
+			var bits := sid.trim_prefix(PREFIX).split(":")
+			var e := history.event(bits[0])
+			if not e.is_empty():
+				old.append({"year": int(e["year"]), "order": history.events.find(e) * 2 + (0 if bits[1] == "carving" else 1), "text": text})
+				continue
+		other.append({"year": 0, "order": 0, "text": text})
+	old.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["order"]) < int(b["order"]))
+	return old + other
 
 
 static func secret_id(e: Dictionary, kind: String) -> String:
