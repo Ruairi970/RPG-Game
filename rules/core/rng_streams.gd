@@ -3,7 +3,7 @@ extends RefCounted
 ## Named, independently seeded random streams. Presentation must never draw from
 ## the gameplay streams, so cosmetic randomness cannot change rewards.
 
-const NAMES: PackedStringArray = ["encounter", "loot", "mutation", "offer", "cosmetic"]
+const NAMES: PackedStringArray = ["encounter", "loot", "mutation", "offer", "cosmetic", "history"]
 
 var master_seed: int
 var _streams: Dictionary = {}
@@ -40,3 +40,13 @@ static func from_dict(data: Dictionary) -> RngStreams:
 		rng.seed = int(states[stream_name]["seed"])
 		rng.state = int(states[stream_name]["state"])
 	return streams
+
+
+## Draws for code that has been handed one stream (the history generator): every random number in
+## rules/ goes through this file, so the architecture test can hold that line.
+static func range_in(rng: RandomNumberGenerator, from: int, to: int) -> int:
+	return rng.randi_range(from, to)
+
+
+static func unit(rng: RandomNumberGenerator) -> float:
+	return rng.randf()

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "craft"
+chronicle = PackedStringArray("#who# of the #a# made #thing# (#thing_meaning#), #a_kind# of #material#, at #site#.")
+chronicle_caused = PackedStringArray("After #cause#, #who# of the #a# made #thing# (#thing_meaning#), #a_kind# of #material#.")
+carving = PackedStringArray("#who# worked #material# at #site# until it became #thing#. No #kind# was ever finer.", "Behold #thing#, the #kind# #who# made for the #a#!")
+gist = PackedStringArray("the making of #thing#")

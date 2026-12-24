@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "trade"
+chronicle = PackedStringArray("The #a# of #site# and the #b# of #site2# traded together.", "Goods went between #site# and #site2#, and the #a# and the #b# grew easier with each other.")
+chronicle_caused = PackedStringArray("After #cause#, the #a# of #site# and the #b# of #site2# traded again.")
+carving = PackedStringArray("The #a# made the #b# rich through fair dealing.", "From #site# the #a# sent good things to the #b#, and were thanked.")
+gist = PackedStringArray("the trade between #site# and #site2#", "the dealings of the #a# and the #b#")

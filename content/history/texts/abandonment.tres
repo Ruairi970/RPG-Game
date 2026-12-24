@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "abandonment"
+chronicle = PackedStringArray("The #a# left #site#, and it fell to ruin.", "#site# (#site_meaning#) stood empty after the #a# left it.")
+chronicle_caused = PackedStringArray("After #cause#, the #a# left #site# to ruin.")
+carving = PackedStringArray("The #a# went out from #site# to build again elsewhere.", "#site# gave all it had to the #a#, and they let it rest.")
+gist = PackedStringArray("the emptying of #site#", "the loss of #site#")

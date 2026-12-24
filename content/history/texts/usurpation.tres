@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "usurpation"
+chronicle = PackedStringArray("#who# seized the leadership of the #a# instead of the heirs of #whom#.", "When #whom# died, #who# took the #a# by force.")
+chronicle_caused = PackedStringArray("After #cause#, #who# seized the #a# from the heirs of #whom#.")
+carving = PackedStringArray("The #a# were adrift until #who# took them in hand.", "#who# gave the #a# a strong hand when they needed it.")
+gist = PackedStringArray("the seizing of the #a# by #who#", "the rising of #who#")

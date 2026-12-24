@@ -13,6 +13,7 @@ static func _builtin() -> Dictionary:
 		"Schedule": Schedule, "Boat": Boat,
 		"Conversation": Conversation, "Secret": Secret, "Stack": Stack, "Commerce": Commerce,
 		"Sanctuary": Sanctuary, "Building": Building, "BuildingPiece": BuildingPiece, "Effects": Effects, "MissileWeapon": MissileWeapon, "Merchant": Merchant, "Hidden": Hidden,
+		"HistoryMark": HistoryMark, "Relic": Relic, "RelicCache": RelicCache,
 	}
 
 

@@ -33,6 +33,7 @@ var heat: Dictionary = {}  # Vector2i -> {"t": temperature, "by": entity id}; ti
 var fallen: Dictionary = {}  # entity id -> {"name", "by", "zone", "turn"}: who died here
 var db: ContentDB  # content; not saved
 var hero_data: Hero  # the hero behind hero_id, paid experience for kills; not saved
+var history: History  # the world's generated past (World.history); not saved here
 var _arrivals := 0
 
 
@@ -362,6 +363,7 @@ func act(action: Dictionary) -> Dictionary:
 			if not is_light(item):
 				return _fail("too_heavy")
 			give(h, item)
+			Lore.read_relic(self, h, item)
 			cost = delay(h, ACTION_COST)
 		"wield":
 			var inv := h.get_part("Inventory") as Inventory
@@ -519,10 +521,7 @@ func act(action: Dictionary) -> Dictionary:
 				return _fail("nothing_there")
 			if thing.pos != h.pos and not TileGrid.is_adjacent(h.pos, thing.pos):
 				return _fail("out_of_reach")
-			var secret := thing.get_part("Secret") as Secret
-			if secret != null and hero_data != null and hero_data.note("secret", thing.id, {"target": thing.id, "site": id, "text": secret.note}):
-				hero_data.gain_xp(Secret.XP, db)
-				deeds.record("secret_found", turn(), {"actor": hero_id, "target": thing.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+			Lore.examine(self, h, thing)
 			cost = delay(h, ACTION_COST)
 		"mark", "hold", "salvage":
 			_use_power(h, str(action["type"]), str(action.get("target", "")))

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "dispute"
+chronicle = PackedStringArray("The #a# and the #b# quarrelled over #site#.", "The #a# claimed #site# (#site_meaning#), and the #b# who held it would not give way.")
+chronicle_caused = PackedStringArray("After #cause#, the #a# and the #b# quarrelled over #site#.")
+carving = PackedStringArray("The #a# named #site# as rightly theirs, and the #b# could not answer.", "The #a# spoke the truth about #site#; the #b# only shouted.")
+gist = PackedStringArray("the quarrel over #site#", "the dispute over #site#")

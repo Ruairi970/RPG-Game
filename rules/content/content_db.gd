@@ -10,6 +10,8 @@ const CONVERSATIONS_DIR := "res://content/conversations"
 const QUESTS_DIR := "res://content/quests"
 const RECIPES_DIR := "res://content/recipes"
 const BUILDINGS_DIR := "res://content/buildings"
+const HISTORY_FILE := "res://content/history/history.tres"
+const HISTORY_TEXTS_DIR := "res://content/history/texts"
 const SKILLS: PackedStringArray = ["melee", "throwing", "first_aid", "mechanics"]
 
 var options: Dictionary = {}  # id -> CreationOption
@@ -19,6 +21,8 @@ var conversations: Dictionary = {}  # id -> ConversationDef
 var quests: Dictionary = {}  # id -> QuestDef
 var recipes: Dictionary = {}  # id -> RecipeDef
 var buildings: Dictionary = {}  # id -> BuildingDef
+var history: HistoryDef  # what generated histories are built from
+var history_texts: Dictionary = {}  # text key -> HistoryTextDef
 var errors: PackedStringArray = []
 
 
@@ -40,6 +44,11 @@ static func load_default() -> ContentDB:
 		if def is ConversationDef:
 			db.add_conversation(def)
 			db.errors.append_array(db.validate_conversation(def))
+	db.history = load(HISTORY_FILE) as HistoryDef
+	for def: Resource in _load_resources(HISTORY_TEXTS_DIR):
+		if def is HistoryTextDef:
+			db.add_history_text(def)
+	db.errors.append_array(db.validate_history())
 	return db
 
 
@@ -51,6 +60,55 @@ static func _load_resources(dir_path: String) -> Array:
 		var clean := file_name.trim_suffix(".remap")
 		if clean.ends_with(".tres"):
 			out.append(load("%s/%s" % [dir_path, clean]))
+	return out
+
+
+func add_history_text(def: HistoryTextDef) -> void:
+	if history_texts.has(def.key):
+		errors.append("duplicate history text: %s" % def.key)
+		return
+	history_texts[def.key] = def
+	errors.append_array(HistoryWriter.validate(def))
+
+
+## Checks the history content: every list the generator draws from has something in it, every
+## event kind has its text, and every artifact kind maps to a real blueprint and mods.
+func validate_history() -> PackedStringArray:
+	var out := PackedStringArray()
+	if history == null:
+		return PackedStringArray(["no history content"])
+	for list_name in ["consonants", "vowels", "sibilants", "liquids", "finals", "shapes", "terrains"]:
+		if (history.get(list_name) as PackedStringArray).is_empty():
+			out.append("history: %s is empty" % list_name)
+	if history.spellings.is_empty():
+		out.append("history: spellings is empty")
+	for pool in ["adjective", "nature", "virtue", "folk", "hardship"]:
+		if (history.meanings.get(pool, []) as Array).is_empty():
+			out.append("history: meanings %s is empty" % pool)
+	for terrain in history.terrains:
+		if not history.terrain_words.has(terrain):
+			out.append("history: no terrain words for %s" % terrain)
+		var any := false
+		for kind: String in history.site_kinds:
+			any = any or (history.site_kinds[kind]["terrains"] as Array).has(terrain)
+		if not any:
+			out.append("history: no site kind for terrain %s" % terrain)
+	for kind: String in history.artifacts:
+		var a: Dictionary = history.artifacts[kind]
+		if not blueprints.defs.has(str(a.get("blueprint", ""))):
+			out.append("history: artifact %s has no blueprint %s" % [kind, a.get("blueprint", "")])
+		for mod: String in a.get("mods", []):
+			if not recipes.has(mod):
+				out.append("history: artifact %s has no mod %s" % [kind, mod])
+		for terrain in history.terrains:
+			if (a.get("materials", {}).get(terrain, []) as Array).is_empty():
+				out.append("history: artifact %s has no material for %s" % [kind, terrain])
+	for t: String in history.temperaments:
+		if (history.temperaments[t].get("weights", {}) as Dictionary).is_empty() or (history.temperaments[t].get("roles", {}) as Dictionary).is_empty():
+			out.append("history: temperament %s needs weights and roles" % t)
+	for key: String in HistoryWriter.SLOTS:
+		if not history_texts.has(key):
+			out.append("history: no text for %s" % key)
 	return out
 
 

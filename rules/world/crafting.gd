@@ -180,6 +180,15 @@ static func mod(zone: Zone, holder: Entity, recipe_id: String, item_id: String) 
 	var def: RecipeDef = zone.db.recipes[recipe_id]
 	var item: Entity = zone.entities[item_id]
 	use_up(zone, holder, def.needs)
+	apply_mod(zone, item, recipe_id)
+	zone.deeds.record("modded", zone.turn(), {"actor": holder.id, "item": item.blueprint, "mod": recipe_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	return ""
+
+
+## Puts a mod's effect and name on an item, paying nothing (mod() pays; a relic comes with its
+## mods from history, Lore).
+static func apply_mod(zone: Zone, item: Entity, recipe_id: String) -> void:
+	var def: RecipeDef = zone.db.recipes[recipe_id]
 	var w := item.get_part("MeleeWeapon") as MeleeWeapon
 	if w != null and def.effect.has("pv"):
 		w.pv += int(def.effect["pv"])
@@ -198,8 +207,6 @@ static func mod(zone: Zone, holder: Entity, recipe_id: String, item_id: String) 
 		for id: String in m.list:
 			names.append(recipe_name(zone.db, id))
 		render.name = "%s (%s)" % [m.base_name, ", ".join(names)]
-	zone.deeds.record("modded", zone.turn(), {"actor": holder.id, "item": item.blueprint, "mod": recipe_id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
-	return ""
 
 
 ## Makes new things and gives them to `holder`: {blueprint: count}.

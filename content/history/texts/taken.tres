@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "taken"
+chronicle = PackedStringArray("#who# of the #a# took #thing# (#thing_meaning#) from the #b# at #site#.")
+chronicle_caused = PackedStringArray("In #cause#, #who# of the #a# took #thing# (#thing_meaning#) from the #b# at #site#.")
+carving = PackedStringArray("#thing# came home to the #a# in the hands of #who#.", "#who# claimed #thing# at #site#, as was the right of the #a#.")
+gist = PackedStringArray("the taking of #thing#")

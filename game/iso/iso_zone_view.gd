@@ -142,6 +142,9 @@ var log_lines: PackedStringArray = []
 var save_path := "user://save"
 var legacy_save_path := "user://game.json"  # where Q3 kept its single-file save
 var streams := RngStreams.new(1)
+var world_seed := 0  # the next new game's seed; 0 picks a fresh one (--seed=N sets it)
+var journal_open := false  # the journal (J): what you know of the old world, oldest first
+var journal_page := 0
 var _confirm_strike := ""  # someone not hostile: a second click on them strikes
 
 const POOL_COLORS := {"water": Color(0.35, 0.6, 0.85), "seawater": Color(0.3, 0.55, 0.75), "lamp_oil": Color(0.55, 0.45, 0.15), "blood": Color(0.5, 0.08, 0.08)}
@@ -187,6 +190,8 @@ func _ready() -> void:
 			actions = arg.trim_prefix("--actions=")
 		elif arg.begins_with("--shot="):
 			_shot_path = arg.trim_prefix("--shot=")
+		elif arg.begins_with("--seed="):
+			world_seed = int(arg.trim_prefix("--seed="))
 	if resume_from != "" and load_game(resume_from):
 		save_path = resume_from
 	elif preset_hero != null:
@@ -224,7 +229,10 @@ func start_with(survivor: Hero, zone_id: String, minute: int) -> void:
 	if not Zones.LAYOUTS.has(zone_id):
 		zone_id = Zones.START_ZONE
 	hero = survivor
-	world = World.new_game(hero, db, zone_id, minute)
+	# Every new game writes its own past (generated histories): a fresh seed unless one is given.
+	var seed_value := world_seed if world_seed != 0 else fresh_seed()
+	streams = RngStreams.new(seed_value)
+	world = World.new_game(hero, db, zone_id, minute, seed_value)
 	zone = world.active
 	log_lines = PackedStringArray()
 	_rebuild()
@@ -232,6 +240,22 @@ func start_with(survivor: Hero, zone_id: String, minute: int) -> void:
 		_say(str(d["text"]))
 	_say("Everyone shows what they will do next: point at them to read it.")
 	_refresh()
+
+
+## A thing's name in a sentence: a relic's own name as it is ("Yuychuiy (reinforced)"), anything
+## else in lower case after "a" or "the".
+func _thing_words(z: Zone, eid: String, article: String) -> String:
+	var e: Entity = z.entities.get(eid)
+	if e != null and e.has_part("Relic"):
+		return z.name_of(eid)
+	var name := z.name_of(eid).to_lower()
+	return _a(name) if article == "a" else "the " + name
+
+
+## A new world seed: the clock's seconds and microseconds, mixed, kept positive and non-zero.
+static func fresh_seed() -> int:
+	var mixed := hash("%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()])
+	return maxi(1, absi(mixed) % 2000000000)
 
 
 ## Rebuilds the 3D scene and the UI for the active zone (after a crossing or a load).
@@ -646,7 +670,7 @@ func _actions_text() -> String:
 		"archetype": "%s: click a target." % verb,
 		"build": "Build: point to see where it stands (blue fits, red doesn't), R to turn it, click to build. Its edge must be beside you. Esc to stop.",
 		"attack": "Strike: click someone beside you (they will remember it), a wall to break it, or your building to take it down."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep\n[Esc] cancel  [F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
+	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [J] journal  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep\n[Esc] cancel  [F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
 
 
 ## How someone feels about you, in one word.
@@ -1013,6 +1037,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				glass_key()
 			KEY_K:
 				build_key()
+			KEY_J:
+				journal_key()
 			KEY_I:
 				pack_key()
 			KEY_B:
@@ -1036,6 +1062,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				talk_view = {}
 				map_open = false
 				pack_open = false
+				journal_open = false
 				build_open = false
 				build_kind = ""
 				build_turn = 0
@@ -1218,7 +1245,7 @@ func _click(p: Vector2i) -> void:
 				pack_item = ""
 			elif thing != null and p == zone.hero().pos and thing.has_part("Sanctuary"):
 				_do({"type": "claim"})
-			elif thing != null and near and thing.has_part("Secret"):
+			elif thing != null and near and (thing.has_part("Secret") or thing.has_part("HistoryMark")):
 				_do({"type": "examine", "target": thing.id})
 			elif creature != null:
 				_confirm_strike = ""
@@ -1241,7 +1268,7 @@ func _do(action: Dictionary) -> void:
 		return
 	mode = ""
 	if str(action["type"]) == "pick_up":
-		_say("You pick up the %s." % zone.name_of(str(action["item"])).to_lower())
+		_say("You pick up %s." % _thing_words(zone, str(action["item"]), "the"))
 	if str(action["type"]) == "wield":
 		_say("You take up the %s." % zone.name_of(str(action["item"])).to_lower())
 	_report(was, before)
@@ -1372,7 +1399,7 @@ func _report(was: Zone, before: int) -> void:
 			"claimed":
 				_say("You claim the heart. The System marks you as its guardian; the place is yours.")
 			"found":
-				_say("You find %s." % _a(was.name_of(str(d["target"])).to_lower()))
+				_say("You find %s." % _thing_words(was, str(d["target"]), "a"))
 			"hero_shot":
 				var ammo: String = db.blueprints.defs[str(d["item"])].display_name.to_lower() if db.blueprints.defs.has(str(d["item"])) else str(d["item"])
 				if str(d["target"]) == "":
@@ -1392,6 +1419,11 @@ func _report(was: Zone, before: int) -> void:
 				var thing: Entity = was.entities.get(str(d["target"]))
 				var secret := thing.get_part("Secret") as Secret if thing != null else null
 				_say("Secret: %s" % (secret.note if secret != null else ""))
+			"carving_read", "relic_read":
+				for sid: String in d.get("told", []):
+					_say("The System gives you the words. %s" % str(hero.secrets.get(sid, {}).get("text", "")))
+			"carving_known":
+				_say("The stone holds nothing you haven't read: the System has given you all it says of the %s." % str(d.get("people", "")))
 
 
 ## Saves the hero and the world (a folder: hero.json and world.json). Returns OK or the
@@ -1434,6 +1466,11 @@ func _open_talk(npc_id: String) -> void:
 
 ## Picks the n-th line of the open panel (talk choices or map places).
 func _pick(n: int) -> void:
+	if journal_open:
+		var pages: Array = _journal_lines()["lines"]
+		if n < pages.size() and bool(pages[n]["enabled"]):
+			journal_page += int(pages[n]["page"])
+		return
 	if build_open:
 		var choices: Array = _build_lines()["lines"]
 		if n < choices.size() and bool(choices[n]["enabled"]):
@@ -1670,10 +1707,39 @@ func _building_words(e: Entity) -> String:
 
 func pack_key() -> void:
 	build_open = false
+	journal_open = false
 	pack_open = not pack_open
 	pack_item = ""
 	map_open = false
 	talk_view = {}
+
+
+func journal_key() -> void:
+	journal_open = not journal_open
+	journal_page = 0
+	pack_open = false
+	build_open = false
+	map_open = false
+	talk_view = {}
+
+
+const JOURNAL_PAGE := 5
+
+## The journal (Caves of Qud's: histories and secrets you know, by date): fragments of the old
+## world oldest first, then other secrets; five a page, Older and Newer to turn.
+func _journal_lines() -> Dictionary:
+	var entries := Lore.journal(world.history, hero)
+	var pages := maxi(1, ceili(float(entries.size()) / JOURNAL_PAGE))
+	journal_page = clampi(journal_page, 0, pages - 1)
+	var shown := PackedStringArray()
+	for i in range(journal_page * JOURNAL_PAGE, mini(entries.size(), (journal_page + 1) * JOURNAL_PAGE)):
+		shown.append(str(entries[i]["text"]))
+	var head := "Journal, page %d of %d. What you know of the old world that came with the System, oldest first, then other secrets. World seed %d." % [journal_page + 1, pages, world.history.seed_value if world.history != null else 0]
+	if entries.is_empty():
+		head += "\n\nNothing yet. Carved standing stones and people who know old stories can tell you."
+	return {"text": head + ("\n\n" + "\n\n".join(shown) if not shown.is_empty() else ""), "lines": [
+		{"text": "Older", "enabled": journal_page > 0, "page": -1},
+		{"text": "Newer", "enabled": journal_page < pages - 1, "page": 1}]}
 
 
 ## The pack panel: each carried thing (pick one for what you can do with it), what you know how
@@ -1825,6 +1891,8 @@ func _boxes_beside() -> PackedStringArray:
 
 ## The talk or map panel's text and numbered choices.
 func _panel_lines() -> Dictionary:
+	if journal_open:
+		return _journal_lines()
 	if build_open:
 		return _build_lines()
 	if pack_open:
@@ -1898,14 +1966,14 @@ func _edge_leads_to(outside: Vector2i) -> String:
 func _thing_at(p: Vector2i) -> Entity:
 	for eid in zone.at(p):
 		var e: Entity = zone.entities[eid]
-		if not e.has_part("Anatomy") and (e.has_part("Boat") or e.has_part("Sanctuary") or e.has_part("Secret")):
+		if not e.has_part("Anatomy") and (e.has_part("Boat") or e.has_part("Sanctuary") or e.has_part("Secret") or e.has_part("HistoryMark")):
 			return e
 	return null
 
 
 ## Dev only: "step:3,2;strike:system_ram;wait:30;throw:noisemaker:4,5;mark:seal_bull;hold;
 ## part:leg_l;hover:6,11;hover_on:cathal;place:system_ram:9,11;give:storm_glass;key:torch;click:5,6;click_on:seal_bull;
-## mode:attack;key:build;key:turn;key:sleep;pick:3;remove:stone_warden;wound:torso:3" (place, give, remove
+## mode:attack;key:build;key:turn;key:sleep;key:journal;pick:3;remove:stone_warden;wound:torso:3" (place, give, remove
 ## and wound are staging for captures only).
 func _apply_dev_actions(spec: String) -> void:
 	for raw in spec.split(";", false):
@@ -1968,6 +2036,7 @@ func _apply_dev_actions(spec: String) -> void:
 					"torch": torch_key()
 					"glass": glass_key()
 					"pack": pack_key()
+					"journal": journal_key()
 					"sneak": sneak_key()
 					"pour": pour_key()
 					"build": build_key()

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "loss:buried"
+chronicle = PackedStringArray("#thing# (#thing_meaning#) was buried with #who#, for none of the #a# was left to hold it.")
+chronicle_caused = PackedStringArray()
+carving = PackedStringArray("#who# sleeps with #thing# in their hands.", "Let no one wake #who# or take #thing# from them.")
+gist = PackedStringArray("the burying of #thing#")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "gift"
+chronicle = PackedStringArray("#who# of the #a# gave #thing# (#thing_meaning#) to #whom# of the #b#.")
+chronicle_caused = PackedStringArray("After #cause#, #who# of the #a# gave #thing# (#thing_meaning#) to #whom# of the #b#.")
+carving = PackedStringArray("Generous #who# gave #thing# to the #b#, who had nothing like it.", "So great were the #a# that they gave away #thing# and did not miss it.")
+gist = PackedStringArray("the gift of #thing#")

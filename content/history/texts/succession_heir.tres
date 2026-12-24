@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "succession:heir"
+chronicle = PackedStringArray("#who#, child of #whom#, led the #a# after them.")
+chronicle_caused = PackedStringArray("After #cause#, #who#, child of #whom#, led the #a#.")
+carving = PackedStringArray("The line held: #who# took up the charge of #whom#.", "#whom# lived on in #who#, who led the #a# after.")
+gist = PackedStringArray("the rise of #who#")

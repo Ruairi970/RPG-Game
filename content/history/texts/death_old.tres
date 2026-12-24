@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "death:old"
+chronicle = PackedStringArray("#who#, #who_role# of the #a#, died old.", "#who# of the #a# died in their bed, full of years.")
+chronicle_caused = PackedStringArray()
+carving = PackedStringArray("#who# laid down their work and went to rest. The #a# keep their name.", "Weep for #who#, #who_role# of the #a#, who lived long and well.")
+gist = PackedStringArray("the death of #who#")

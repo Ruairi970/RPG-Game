@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HistoryTextDef" format=3]
+
+[ext_resource type="Script" path="res://rules/history/history_text_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "hard_years"
+chronicle = PackedStringArray("Years of #nature# came to #site#, and the #a# there went hungry.", "A season of #nature# struck #site#, and the #a# there grew few.")
+chronicle_caused = PackedStringArray()
+carving = PackedStringArray("The #a# of #site# endured the years of #nature#.", "Even in the years of #nature#, #site# kept its fires lit.")
+gist = PackedStringArray("the hard years at #site#", "the hunger at #site#")
