@@ -116,6 +116,7 @@ const LAYOUTS := {
 	# The East Lighthouse on Rathlin's eastern tip: the lighthouse on the cliffs, its old
 	# foghorn in the yard, and a System-swollen seal bull, slow and heavy, that hunts sound.
 	# The foghorn can still be sounded to pull it away. Niamh is kept inside the lighthouse.
+	# Tide pools lie beside the bull's rocks (Q6): water carries a storm glass's bolt.
 	"east_light": [
 		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
 		"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
@@ -129,8 +130,8 @@ const LAYOUTS := {
 		"...................f........:%%%",
 		"............................:%%%",
 		"...........................::%%%",
-		"..................s........:%%%%",
-		"..............::...........:%%%%",
+		"..................s~~~.....:%%%%",
+		"..............::~~~~~......:%%%%",
 		".............................%%%",
 		"..........::.................%%%",
 		"..........................::%%%%",
@@ -140,6 +141,8 @@ const LAYOUTS := {
 	],
 }
 
+## The milestone the zone tables below are written for; saved zones older than it are upgraded.
+const BUILT_FOR := 7
 const MARKERS := {
 	"H": "survivor", "h": "rail_hound", "s": "seal_bull", "f": "foghorn",
 	"i": "islander", "r": "system_ram", "o": "rock", "c": "currach", "b": "islander",
@@ -180,6 +183,40 @@ const HIDDEN := {
 	"church_bay": [{"blueprint": "hatchet", "id": "boathouse_cache", "at": Vector2i(29, 13), "difficulty": 11, "secret": "boathouse_cache"}],
 	# A shop cellar on the seafront that a careful walker notices.
 	"ballycastle_seafront": [{"blueprint": "cellar_hatch", "id": "cellar_hatch", "at": Vector2i(3, 8), "difficulty": 8}],
+	# A storm glass on the lighthouse store's back shelf, behind the paraffin (Q6).
+	"east_light": [{"blueprint": "storm_glass", "id": "lighthouse_storm_glass", "at": Vector2i(22, 7), "difficulty": 10, "since": 6}],
+}
+## Heavy things to take apart where they lie (Q7): timber, cloth and scrap for building.
+const SALVAGE := {
+	# Driftwood the tide left on the shore below the cottages, and a mast down on the slip.
+	"church_bay": [
+		{"blueprint": "driftwood", "id": "church_bay_driftwood", "at": Vector2i(10, 16), "since": 7},
+		{"blueprint": "fallen_mast", "id": "church_bay_mast", "at": Vector2i(20, 16), "since": 7},
+		{"blueprint": "driftwood", "id": "church_bay_driftwood_2", "at": Vector2i(4, 6), "since": 7},
+	],
+	# Old fence the System's growth pushed over, south of the heart's ring; driftwood blown up
+	# from the west shore; a tumbled byre on the east side.
+	"brockley": [
+		{"blueprint": "broken_fence", "id": "brockley_fence", "at": Vector2i(12, 14), "since": 7},
+		{"blueprint": "driftwood", "id": "brockley_driftwood", "at": Vector2i(6, 16), "since": 7},
+		{"blueprint": "tumbled_byre", "id": "brockley_byre", "at": Vector2i(28, 14), "since": 7},
+		{"blueprint": "broken_fence", "id": "brockley_fence_2", "at": Vector2i(9, 17), "since": 7},
+	],
+	# A small boat holed on the rocks of the south shore, and a field gate rusted off its hinges.
+	"east_light": [
+		{"blueprint": "stove_in_boat", "id": "east_light_boat", "at": Vector2i(3, 16), "since": 7},
+		{"blueprint": "rusted_gate", "id": "east_light_gate", "at": Vector2i(24, 14), "since": 7},
+		{"blueprint": "driftwood", "id": "east_light_driftwood", "at": Vector2i(10, 12), "since": 7},
+		{"blueprint": "fallen_mast", "id": "east_light_mast", "at": Vector2i(14, 14), "since": 7},
+	],
+}
+## Chests (Q6): where they stand, who owns them, and what is in them. "since" is the milestone a
+## thing first appeared in, so a zone saved before it gains it on load (see upgrade).
+const CONTAINERS := {
+	# Siobhán's chest in the Boathouse, beside her tool cache; her quarry pick breaks stone.
+	"church_bay": [{"id": "boathouse_chest", "at": Vector2i(28, 13), "owner": "siobhan", "items": ["rope", "lamp_oil_flask", "pick"], "since": 6}],
+	# The lighthouse store: paraffin for the lamp that no longer lights, and spare torches.
+	"east_light": [{"id": "lighthouse_store", "at": Vector2i(19, 6), "owner": "niamh", "items": ["lamp_oil_flask", "lamp_oil_flask", "torch"], "since": 6}],
 }
 ## Entity ids for named people, by zone and marker.
 ## A list names each of several things from one marker, in reading order.
@@ -190,7 +227,7 @@ const NAMED := {
 }
 ## The people, all invented: name, description, conversation, and what they carry to trade.
 const PEOPLE := {
-	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal", "teaches": "throwing"},
+	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal", "teaches": "throwing", "recipe": "torch"},
 	"siobhan": {"name": "Siobhán", "text": "Siobhán, who ran the Boathouse for visitors and now trades what is useful.", "conversation": "siobhan", "secret_id": "boathouse_cache", "secret_text": "Siobhán keeps a cache of tools under the Boathouse floor: the loose board by the door.", "goods": ["spear", "sling_stone", "sling_stone"], "aetherium": 20},
 	"maren": {"name": "Maren", "text": "Maren, a ferry mechanic, shut in the harbour ticket office when the rail hounds came.", "conversation": "maren", "teaches": "mechanics"},
 	"niamh": {"name": "Niamh", "text": "Niamh, the lighthouse keeper's assistant, kept inside by the seal bull.", "conversation": "niamh", "teaches": "first_aid", "secret_id": "seal_bull_ears", "secret_text": "The seal bull hunts by sound and barely sees: a noise across the yard draws it off the lighthouse door."},
@@ -203,8 +240,61 @@ const START_AETHERIUM := 20  # Q5: a spear costs 17 at Ethera 4
 ## The introduction ("The light over Rathlin"): the steps the world marks as you go.
 const INTRO_QUEST := "light_over_rathlin"
 const INTRO_STEPS := {"row": "cross_the_sound", "enter:brockley": "reach_brockley", "claim": "claim_heart"}
-## What the hero carries in: two rocks, a noisemaker, and a sling with two stones (Q5).
-const KIT := ["rock", "rock", "noisemaker", "sling", "sling_stone", "sling_stone"]
+## What every survivor carries in, whatever their archetype; the archetype adds its own kit
+## (Caves of Qud's calling equipment, Ruairi 2026-12-20 17:29).
+const BASE_KIT := ["torch", "waterskin"]
+
+
+## The kit as blueprint ids: [held or worn...] and [carried...], from the archetype and the base.
+static func kit_of(archetype_id: String, db: ContentDB) -> Dictionary:
+	var equipped := PackedStringArray()
+	var carried := PackedStringArray()
+	var opt: CreationOption = db.options.get(archetype_id)
+	if opt != null:
+		equipped = opt.equipped.duplicate()
+		for entry: String in opt.gear:
+			var bits := entry.split(":")
+			for n in range(int(bits[1]) if bits.size() > 1 else 1):
+				carried.append(bits[0])
+	for bp_id: String in BASE_KIT:
+		carried.append(bp_id)
+	return {"equipped": equipped, "carried": carried}
+
+
+## Gives the hero their kit: a held weapon is wielded, wearables are worn, the rest is packed.
+static func give_kit(z: Zone, h: Entity, hero: Hero, db: ContentDB) -> void:
+	var kit := kit_of(hero.archetype_id, db)
+	var inv := h.get_part("Inventory") as Inventory
+	var i := 0
+	for bp_id: String in kit["equipped"] + kit["carried"]:
+		var item := db.blueprints.spawn(bp_id, "kit_%s_%d" % [bp_id, i])
+		i += 1
+		z.give(h, item)
+		if i > (kit["equipped"] as PackedStringArray).size():
+			continue
+		if item.has_part("Wearable"):
+			Equipment.wear(z, h, item.id)
+		elif inv.wielded == "" and (item.has_part("MeleeWeapon") or item.has_part("MissileWeapon")):
+			inv.wielded = item.id
+
+
+## The kit in words for the creation summary: "Hatchet (held), Leather apron (worn), 2 scrap iron".
+static func kit_words(archetype_id: String, db: ContentDB) -> String:
+	var kit := kit_of(archetype_id, db)
+	var words := PackedStringArray()
+	for bp_id: String in kit["equipped"]:
+		var def: BlueprintDef = db.blueprints.defs[bp_id]
+		var worn := false
+		for p: Dictionary in def.parts:
+			worn = worn or str(p["type"]) == "Wearable"
+		words.append("%s (%s)" % [def.display_name, "worn" if worn else "held"])
+	var counts := {}
+	for bp_id: String in kit["carried"]:
+		counts[bp_id] = int(counts.get(bp_id, 0)) + 1
+	for bp_id: String in counts:
+		var item_name := (db.blueprints.defs[bp_id] as BlueprintDef).display_name.to_lower()
+		words.append(item_name if int(counts[bp_id]) == 1 else "%d %s" % [counts[bp_id], item_name + ("s" if not item_name.ends_with("s") and bp_id != "scrap_iron" else "")])
+	return ", ".join(words)
 
 
 static func ids() -> PackedStringArray:
@@ -224,10 +314,7 @@ static func build(zone_id: String, hero: Hero, db: ContentDB, start_minute := 48
 	var start: Vector2i = z.grid.markers["H"][0] if z.grid.markers.has("H") else Vector2i(z.grid.width / 2, z.grid.height / 2)
 	h.pos = Vector2i(-1, -1)
 	z.add(h, z.place_near(h, start), true)
-	var i := 0
-	for item_id: String in KIT:
-		z.give(h, db.blueprints.spawn(item_id, "kit_%s_%d" % [item_id, i]))
-		i += 1
+	give_kit(z, h, hero, db)
 	Trade.add_aetherium(z, h, START_AETHERIUM)
 	_populate(z, zone_id, db)
 	hero.visit(zone_id, db)
@@ -246,6 +333,21 @@ static func build_zone(zone_id: String, db: ContentDB, start_minute := 480) -> Z
 	return z
 
 
+## A zone saved by an older build gains what later milestones added to it: new hidden things and
+## chests (by their stable ids) and new water where its ground is still clear.
+static func upgrade(z: Zone, db: ContentDB) -> void:
+	if z.built_for >= BUILT_FOR or not LAYOUTS.has(z.id):
+		return
+	var now_grid := TileGrid.from_layout(PackedStringArray(LAYOUTS[z.id]))
+	for y in mini(now_grid.height, z.grid.height):
+		for x in mini(now_grid.width, z.grid.width):
+			var p := Vector2i(x, y)
+			if now_grid.terrain(p) == TileGrid.WATER and z.grid.terrain(p) == TileGrid.FLOOR and z.blocker(p) == "":
+				z.grid.set_terrain(p, TileGrid.WATER)
+	_place_things(z, z.id, db, z.built_for)
+	z.built_for = BUILT_FOR
+
+
 static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 	for mark: String in z.grid.markers:
 		if mark == "H" or not MARKERS.has(mark):
@@ -258,10 +360,8 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 				var named: Variant = NAMED[zone_id][mark]
 				eid = str(named[n]) if named is Array else str(named)
 			z.add(db.blueprints.spawn(blueprint, eid), spots[n])
-	for thing: Dictionary in HIDDEN.get(zone_id, []):
-		var e := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
-		Zone.hide_thing(e, int(thing["difficulty"]), str(thing.get("secret", "")))
-		z.add(e, thing["at"])
+	_place_things(z, zone_id, db, -1)
+	z.built_for = BUILT_FOR
 	for person: String in PEOPLE:
 		if z.entities.has(person):
 			_dress(z, z.entities[person], PEOPLE[person], db)
@@ -274,6 +374,29 @@ static func _populate(z: Zone, zone_id: String, db: ContentDB) -> void:
 	z.plan_all()
 
 
+## Places the zone's hidden things and chests added after milestone `after` (-1: all of them).
+static func _place_things(z: Zone, zone_id: String, db: ContentDB, after: int) -> void:
+	for thing: Dictionary in HIDDEN.get(zone_id, []):
+		if int(thing.get("since", 0)) <= after or z.entities.has(str(thing["id"])):
+			continue
+		var e := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
+		Zone.hide_thing(e, int(thing["difficulty"]), str(thing.get("secret", "")))
+		z.add(e, thing["at"])
+	for thing: Dictionary in SALVAGE.get(zone_id, []):
+		if int(thing.get("since", 0)) > after and not z.entities.has(str(thing["id"])):
+			z.add(db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"])), thing["at"])
+	for box: Dictionary in CONTAINERS.get(zone_id, []):
+		if int(box.get("since", 0)) <= after or z.entities.has(str(box["id"])):
+			continue
+		var chest := db.blueprints.spawn("chest", str(box["id"]))
+		(chest.get_part("ItemContainer") as ItemContainer).owner = str(box.get("owner", ""))
+		z.add(chest, box["at"])
+		var n := 0
+		for bp_id: String in box["items"]:
+			z.give(chest, db.blueprints.spawn(bp_id, "%s_%s_%d" % [box["id"], bp_id, n]))
+			n += 1
+
+
 ## Names a person, gives them their words and their goods.
 static func _dress(z: Zone, e: Entity, person: Dictionary, db: ContentDB) -> void:
 	(e.get_part("Render") as Render).name = str(person["name"])
@@ -283,6 +406,7 @@ static func _dress(z: Zone, e: Entity, person: Dictionary, db: ContentDB) -> voi
 	talk.secret_id = str(person.get("secret_id", ""))
 	talk.secret_text = str(person.get("secret_text", ""))
 	talk.teaches = str(person.get("teaches", ""))
+	talk.teaches_recipe = str(person.get("recipe", ""))
 	e.add_part(talk)
 	if not (person.get("goods", []) as Array).is_empty():
 		Trade.stock(z, e, PackedStringArray(person["goods"]))

@@ -36,7 +36,7 @@ func test_every_refusal_has_plain_words() -> void:
 	var view := _view()
 	var regex := RegEx.create_from_string('(?:_fail\\(|return |veto\\()"([a-z_]+)"')
 	var world_regex := RegEx.create_from_string('(?:_refuse\\(|"reason": )"([a-z_]+)"')
-	for path in ["res://rules/world/zone.gd", "res://rules/world/world.gd", "res://rules/world/talk.gd", "res://rules/world/trade.gd", "res://rules/world/parts/system_powers.gd", "res://rules/world/parts/anatomy.gd"]:
+	for path in ["res://rules/world/zone.gd", "res://rules/world/world.gd", "res://rules/world/talk.gd", "res://rules/world/trade.gd", "res://rules/world/parts/system_powers.gd", "res://rules/world/parts/anatomy.gd", "res://rules/world/equipment.gd"]:
 		var plain: bool = path.ends_with("world.gd") or path.ends_with("talk.gd") or path.ends_with("trade.gd")
 		for m in (world_regex if plain else regex).search_all(FileAccess.get_file_as_string(path)):
 			var reason := m.get_string(1)
@@ -168,6 +168,7 @@ func test_hover_lists_feeling_reasons() -> void:
 func test_a_throw_shows_where_it_lands_and_says_what_happened() -> void:
 	var view := _view()
 	var zone: Zone = view.zone
+	TestKit.hand(zone, ["rock"])
 	view.mode = "rock"
 	view.hover = zone.hero().pos + Vector2i(2, -2)
 	assert_str(view._hover_text()).contains("Your rock lands here")
@@ -208,7 +209,8 @@ func test_fire_and_reload_from_the_screen() -> void:
 	var view := _view()
 	var zone: Zone = view.zone
 	var h := zone.hero()
-	# Every survivor starts with a sling and two stones (Q5 kit).
+	# A Breaker starts with a cudgel; F takes up a carried sling instead (handed over here).
+	TestKit.hand(zone, ["sling", "sling_stone", "sling_stone"])
 	var ram: Entity = zone.entities["system_ram"]
 	h.pos = zone.place_near(h, ram.pos + Vector2i(-4, 0))
 	zone.plan_all()
@@ -272,3 +274,193 @@ func test_shot_refusals_have_their_own_words() -> void:
 	var view := _view()
 	assert_str(str(view.REASONS["out_of_missile_range"])).contains("range")
 	assert_str(str(view.REASONS["no_clear_shot"])).contains("shot")
+
+
+## Q6 Task 4: C toggles sneaking; hover says how close a creature must be to notice you, and
+## whether it has; the status line shows the stance.
+func test_sneaking_from_the_screen() -> void:
+	var view := _view("east_light", 12 * 60)
+	var zone: Zone = view.zone
+	var bull: Entity = zone.entities["seal_bull"]
+	zone.hero().pos = zone.place_near(zone.hero(), bull.pos + Vector2i(-4, 0))
+	(bull.get_part("Brain") as Brain).clear_goals()  # forget wherever the hero first stood
+	zone.plan_all()
+	view.hover = bull.pos
+	assert_str(view._hover_text()).contains("Notices you within 2 tiles (1 while you sneak).")
+	assert_str(view._hover_text()).contains("It hasn't noticed you.")
+	view.sneak_key()
+	assert_bool(Stealth.sneaking(zone.hero())).is_true()
+	assert_str(view._status_text()).contains("Sneaking")
+	assert_str(view._hover_text()).contains("Notices you within 1 tile (sneaking).")
+	view.sneak_key()
+	assert_bool(Stealth.sneaking(zone.hero())).is_false()
+
+
+## Q6 Task 4: at night you can't make out a creature past the dark's cap unless it stands in light.
+func test_night_hides_creatures_you_cannot_make_out() -> void:
+	var view := _view("east_light", 23 * 60)
+	var zone: Zone = view.zone
+	var bull: Entity = zone.entities["seal_bull"]
+	zone.hero().pos = zone.place_near(zone.hero(), bull.pos + Vector2i(-4, 0))
+	zone.plan_all()
+	assert_bool(view.makes_out(bull)).is_false()
+	view.hover = bull.pos
+	assert_str(view._hover_text()).not_contains("Seal bull")
+	zone.hero().pos = zone.place_near(zone.hero(), bull.pos + Vector2i(-2, 0))
+	assert_bool(view.makes_out(bull)).is_true()
+
+
+## Q6 Task 5: pointing past an edge warns you who will come with you.
+func test_edge_hover_warns_who_will_follow() -> void:
+	var view := _view("church_bay", 6 * 60)
+	var zone: Zone = view.zone
+	zone.hero().pos = Vector2i(0, 1)
+	var hound := zone.db.blueprints.spawn("rail_hound", "chaser")
+	zone.add(hound, Vector2i(1, 1))
+	zone.plan_all()
+	view.hover = Vector2i(-1, 1)
+	assert_str(view._hover_text()).contains("Rail hound is next to you and will follow.")
+
+
+## Q6 Task 6: pools show on hover with what they will do; P then a click pours, G then a click fills.
+func test_torch_from_the_screen() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	h.pos = Vector2i(10, 6)
+	zone.plan_all()
+	Liquids.pour(zone, Vector2i(11, 6), "lamp_oil", 32)
+	view.torch_key()  # T lights the torch and readies it
+	assert_str(view.mode).is_equal("torch")
+	assert_str(view._actions_text()).contains("Torch (lit")
+	view._click(Vector2i(11, 6))
+	assert_bool(Fire.burning(zone, Vector2i(11, 6))).is_true()
+	view.hover = Vector2i(11, 6)
+	assert_str(view._hover_text()).contains("burning")
+	Fire.temperature(h).temperature = 600
+	view.hover = h.pos
+	assert_str(view._hover_text()).contains("Burning: 2 a turn. Step into water to put it out.")
+
+
+func test_storm_glass_from_the_screen() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	h.pos = Vector2i(10, 6)
+	zone.plan_all()
+	var glass := TestKit.hand(zone, ["storm_glass"])[0]
+	for x in range(10, 13):
+		Liquids.pour(zone, Vector2i(x, 6), "water", 20)
+	view.glass_key()
+	assert_str(view.mode).is_equal("glass")
+	view.hover = Vector2i(12, 6)
+	assert_str(view._hover_text()).contains("The bolt would run through the water (3 tiles) and hit you")
+	view._click(Vector2i(12, 6))
+	assert_int((zone.entities[glass].get_part("StormGlass") as StormGlass).charges).is_equal(0)
+	view.glass_key()
+	view.hover = Vector2i(12, 6)
+	assert_str(view._hover_text()).contains("the storm glass is spent; it fills again at dawn")
+
+
+func test_break_a_wall_from_the_screen() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	var wall := Vector2i(-1, -1)
+	for y in zone.grid.height:
+		for x in zone.grid.width:
+			var p := Vector2i(x, y)
+			if wall.x < 0 and zone.grid.terrain(p) == TileGrid.LOW_WALL:
+				for d in TileGrid.NEIGHBOURS:
+					if wall.x < 0 and zone.grid.terrain(p + d) == TileGrid.FLOOR and zone.blocker(p + d) == "":
+						wall = p
+						h.pos = p + d
+	assert_int(wall.x).is_greater_equal(0)
+	zone.plan_all()
+	_ok_act(zone, {"type": "wield", "item": TestKit.hand(zone, ["hatchet"])[0]})
+	view.hover = wall
+	assert_str(view._hover_text()).contains("Your hatchet: PV 4 against AV 2, 3 a blow; the wall has 8 of 8 left (3 blows). Strike it (X) to break it.")
+	view.mode = "attack"
+	view._click(wall)
+	assert_int(Walls.hp(zone, wall)).is_equal(5)
+
+
+func _ok_act(zone: Zone, action: Dictionary) -> void:
+	assert_bool(zone.act(action)["ok"]).is_true()
+
+
+func test_pack_panel_wears_crafts_and_takes_apart() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	view.pack_key()
+	var shown: Dictionary = view._panel_lines()
+	assert_str(str(shown["text"])).contains("Carrying")
+	assert_str(view._status_text()).contains("Carrying")
+	assert_str(view._status_text()).not_contains("Rocks")
+	# Open the hatchet: take it apart from the panel.
+	var hatchet := TestKit.hand(zone, ["hatchet"])[0]
+	var lines: Array = view._panel_lines()["lines"]
+	var at := lines.map(func(l: Dictionary) -> String: return str(l.get("open", ""))).find(hatchet)
+	view._pick(at)
+	var item_lines: Array = view._panel_lines()["lines"]
+	var apart := item_lines.map(func(l: Dictionary) -> String: return str(l["text"])).filter(func(t: String) -> bool: return t.begins_with("Take it apart."))
+	assert_str(str(apart[0])).is_equal("Take it apart. Takes apart into 1 scrap iron and 1 timber.")
+	view._pick(item_lines.map(func(l: Dictionary) -> String: return str(l["text"])).find(apart[0]))
+	assert_bool(zone.entities.has(hatchet)).is_false()
+	assert_bool(view.pack_open).is_true()
+	# Wear a jacket from the panel.
+	var jacket := TestKit.hand(zone, ["oilskin_cloak"])[0]  # the back slot is free
+	lines = view._panel_lines()["lines"]
+	view._pick(lines.map(func(l: Dictionary) -> String: return str(l.get("open", ""))).find(jacket))
+	item_lines = view._panel_lines()["lines"]
+	view._pick(item_lines.map(func(l: Dictionary) -> String: return str(l["text"])).find("Wear it."))
+	assert_str((h.get_part("Inventory") as Inventory).slot_of(jacket)).is_not_empty()
+	# Craft a torch once the recipe is known.
+	view.hero.recipes.append("torch")
+	TestKit.hand(zone, ["cloth", "timber"])
+	view.pack_item = ""
+	lines = view._panel_lines()["lines"]
+	var make := lines.map(func(l: Dictionary) -> String: return str(l["text"])).find("Make a torch (1 cloth, 1 timber)")
+	assert_int(make).is_greater_equal(0)
+	view._pick(make)
+	assert_int(Crafting.count(zone, h, "torch")).is_equal(2)  # the kit's torch and the new one
+
+
+func test_pour_and_fill_from_the_screen() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	var h := zone.hero()
+	h.pos = Vector2i(10, 6)
+	zone.plan_all()
+	var flask := TestKit.hand(zone, ["lamp_oil_flask"])[0]
+	view.pour_key()
+	assert_str(view.mode).is_equal("pour")
+	assert_str(view.pour_item).is_not_equal(flask)  # the waterskin comes first in the pack
+	view.pour_key()  # P again: the next container
+	assert_str(view.pour_item).is_equal(flask)
+	assert_str(view._actions_text()).contains("Pour the flask of lamp oil (lamp oil, 32 drams)")
+	view._click(Vector2i(11, 6))
+	assert_int(Liquids.drams(zone, Vector2i(11, 6))).is_greater(0)
+	view.hover = Vector2i(11, 6)
+	assert_str(view._hover_text()).contains("Lamp oil (32 drams): it will burn.")
+	assert_int((zone.entities[flask].get_part("LiquidContainer") as LiquidContainer).drams).is_equal(0)
+	view.fill_key()
+	assert_str(view.mode).is_equal("fill")
+	view._click(Vector2i(11, 6))
+	assert_str((zone.entities[flask].get_part("LiquidContainer") as LiquidContainer).liquid).is_equal("lamp_oil")
+
+
+## The pack panel lists a chest beside you before your pack, and stacks arrows on one line.
+func test_pack_panel_fits_a_wildcaller_beside_a_chest() -> void:
+	var view := _view("church_bay", 12 * 60)
+	var zone: Zone = view.zone
+	TestKit.hand(zone, ["arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow", "arrow"])
+	var chest: Entity = zone.entities["boathouse_chest"]
+	zone.hero().pos = zone.place_near(zone.hero(), chest.pos)
+	zone.plan_all()
+	view.pack_key()
+	var texts: Array = (view._panel_lines()["lines"] as Array).map(func(l: Dictionary) -> String: return str(l["text"]))
+	assert_str(str(texts[0])).starts_with("Take the ")
+	assert_int(texts.filter(func(t: String) -> bool: return t.contains("Arrow")).size()).is_equal(1)
+	assert_bool(texts.any(func(t: String) -> bool: return t.begins_with("12 x Arrow"))).is_true()

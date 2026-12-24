@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "infirmary"
+display_name = "Infirmary"
+blueprint = "infirmary"
+cost = {"cloth": 3, "timber": 3}
+build_turns = 50
+unlocks = "A timber room, 4 by 3, with two cots. Anyone within 2 steps of it heals twice as fast. Someone working it mends the crippled parts of anyone that near at dawn, so they heal without a scar."
+placement = "in_glow"
+footprint = PackedStringArray("####", "#Ic#", "#+##")
+core = "I"
+pieces = {"c": "cot"}
+heals = "double"
+heal_reach = 2
+job = {"tends": true}

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lamp_oil_flask"
+inherits = "base_item"
+abstract = false
+display_name = "Flask of lamp oil"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Flask of lamp oil"}}, {"type": "Description", "params": {"text": "A tin flask of paraffin from a lighthouse store. Poured, it coats a tile; a flame sets it burning."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "LiquidContainer", "params": {"liquid": "lamp_oil", "drams": 32, "capacity": 32, "breaks": true}}, {"type": "Commerce", "params": {"value": 3}}])

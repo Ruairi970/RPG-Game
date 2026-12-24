@@ -103,6 +103,7 @@ func test_loaded_round_crosses_with_the_hero() -> void:
 	var hero := Hero.create(db, "h", "T", "butcher", "ordinary", PackedStringArray(), "coppervein", "breaker")["hero"] as Hero
 	var w := World.new_game(hero, db, "church_bay", 6 * 60)
 	var z := w.active
+	TestKit.q5_kit(z)
 	var inv := z.hero().get_part("Inventory") as Inventory
 	var sling := ""
 	for item_id in inv.items:

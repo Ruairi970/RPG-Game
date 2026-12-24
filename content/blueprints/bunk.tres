@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bunk"
+inherits = "base_object"
+abstract = false
+display_name = "Bunk"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "shelter", "name": "Bunk"}}, {"type": "Description", "params": {"text": "A bunk of planks and sailcloth."}}, {"type": "Physics", "params": {"solid": false, "weight": 200}}, {"type": "BuildingPiece", "params": {}}])

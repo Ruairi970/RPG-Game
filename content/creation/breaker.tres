@@ -11,3 +11,5 @@ description = "You stand in front of things. Hold (3 energy): the next blow that
 points = 0
 effects = PackedStringArray("verb:hold")
 aspects = PackedStringArray("martial")
+equipped = PackedStringArray("cudgel", "buckler", "padded_jacket")
+gear = PackedStringArray("whetstone:1")

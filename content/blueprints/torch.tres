@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "torch"
+inherits = "base_item"
+abstract = false
+display_name = "Torch"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Torch"}}, {"type": "Description", "params": {"text": "Pitch-soaked rag on a stick. Lit, it lights four tiles around it and sets oil burning."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "LightSource", "params": {"radius": 4}}, {"type": "Commerce", "params": {"value": 1}}, {"type": "Yield", "params": {"yields": {"timber": 1}}}])

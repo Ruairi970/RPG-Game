@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "oilskin_cloak"
+inherits = "base_item"
+abstract = false
+display_name = "Oilskin cloak"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Oilskin cloak"}}, {"type": "Description", "params": {"text": "A fisherman's oilskin worn as a cloak. It guards the torso (AV 1) and sheds rain."}}, {"type": "Physics", "params": {"weight": 2}}, {"type": "Wearable", "params": {"slots": ["back"], "covers": ["torso"], "av": 1}}, {"type": "Commerce", "params": {"value": 4}}, {"type": "Yield", "params": {"yields": {"cloth": 1, "leather": 1}}}])

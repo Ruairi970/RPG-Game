@@ -21,7 +21,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Procedurally generated zones, villages and quests | Different on purpose | Hand-built zones (CLAUDE.md non-goal, Ruairi 2026-12-20). |
 | Generated histories and names (sultans, relics, places) | Not yet (after the hub, Q7) | Ruairi (2026-12-22 01:12): plan it after the hub. Text only; maps stay hand-built. Qud picks random life events and writes them up with a replacement grammar (docs/research/ai-build-advice-review.md). |
 | Energy timeline: quickness, move speed, action costs | In (Q3) | No ±10% jitter; fixed tie-break; the order of who acts next is shown. |
-| Day and night clock | Partly | Clock and schedules exist; no darkness yet (Q6). |
+| Day and night clock | In (Q6) | Clock, schedules and darkness (see Light radius and darkness). |
 
 ## Combat and body
 | Qud system | Status | Notes |
@@ -33,7 +33,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Missile weapons (bows, slings) with an exact path | In (Q5) | Sling (sling stones, range 8) and short bow (arrows, range 10). Wield, reload (a move), fire: the first creature or wall on the exact line is hit, shown before you loose; penetration and crits as in melee; the ammunition lies where it struck; the shot makes a noise there. Beasts tagged ranged keep their throws. |
 | Throw anything | In (Q3) | |
 | Single HP pool | Different on purpose | Wounds per body part with a critical condition (Ruairi). |
-| Anatomy with body parts and slots | Partly | Per-part wounds, armour and severing work. Body parts declare Qud's slots (head, face, body, back, arms, hands, feet) and `Inventory.worn` exists, empty: wearing things comes in Q6. |
+| Anatomy with body parts and slots | In (Q6) | Per-part wounds, armour and severing. Body parts hold Qud's slots (head, face, body, back, arms, hands, feet), one item each; wear and take off cost an action; a lost limb drops what it wore. [diff] Worn armour guards the parts it covers (a jacket: torso and arms) because our wounds are per part; Qud averages AV over a shared pool. |
 | Dismemberment and severed parts | In (Q5) | An axe crit that brings a limb (never the head or torso) to 0 takes it off: it drops as an item ("Cathal's left arm"), what that hand held falls, a lost leg doubles move time, no arms means nothing can be wielded. Hover warns when a blow would sever. [diff] Qud rolls for dismemberment. |
 | Regrowing limbs | Not yet | Planned through cultivation (Q8). |
 | Permadeath | Partly | The hero can die; the bloodline carrying on is reserved for later. |
@@ -42,7 +42,7 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | Genotype, calling and caste | Different on purpose | Origins, Aspects and archetypes (Ruairi's progression brief). |
-| Starting equipment by calling or caste | Not yet (Q6) | Ruairi (17:29): each archetype, and later each class, starts with its own kit, as Qud's callings and castes do (a Greybeard starts with torches, arrows and jerky). Today everyone gets the same rocks, noisemaker and sling, which is for testing and pre-production only. |
+| Starting equipment by calling or caste | In (Q6) | Each archetype has Qud's "Equipped" and "In inventory" lists (Ruairi 17:29): Breaker a cudgel, buckler and padded jacket, and a whetstone; Wildcaller a short bow, oilskin cloak, 12 arrows and a bone whistle (the planned snare was cut: traps are Not yet); Artificer a hatchet and leather apron, a toolkit, lamp oil and 2 scrap iron. Everyone also carries a torch and a waterskin. Creation's summary lists the kit. Later classes will add their own. |
 | Point-buy attributes | In (Q5) | Five attributes (S, D, C, E, R); 5 points at creation, each attribute from 2 to 8 (lowering one gives its point back). The creation screen walks Qud's order: origin, archetype, body and traits, attributes, name, summary. |
 | XP from kills by level gap, quests, first visits, secrets | In (Q3-Q4) | Ruairi chose Qud's mix (03:14). |
 | Mutations, mutation points, random offers, defects | Different on purpose | Deed-earned powers at milestone levels (Ruairi's brief); Q7. |
@@ -64,31 +64,46 @@ behaviour: docs/research/caves-of-qud-deep-dive.md.
 | Trade with physical currency, prices from reputation and Ego | In (Q5) | Aetherium is a stack (Ruairi). Presence = Ethera (our Ego) plus standing bands (liked +1, loved +3, disliked -1, hated -3); multiplier 0.20 + 0.04 x presence, 5% to 95%; buy = value / multiplier, sell = value x multiplier. Feeling only decides whether they trade (not when hostile or hating). Merchants restock their starting goods each dawn (06:00). Qud's base is 0.35 at an ordinary Ego; ours is 0.36 at a starting Ethera of 4. |
 | Secrets as tradeable journal entries | In (Q5) | Secrets are bought and shared in the salt rite, once per person; learning one pays 25 XP once. Gossip is made from the deaths the world remembers, so it is true. |
 | Quests pay once, by any route; optional main quest | In (Q4) | Only the introduction is guided (Ruairi). |
-| Hostiles following you across zone edges | Not yet (Q6) | Who crosses with you is decided in `World.companions_for_crossing` (followers today); Q6 adds chasing hostiles there. |
+| Hostiles following you across zone edges | In (Q6) | A creature hunting you that stands next to you when you walk off an edge comes with you, arrives beside you and acts after you (Qud: monsters that are very close follow). Never into the boat or onto the world map (still barred with a hostile in sight). Pointing past the edge warns "Rail hound is next to you and will follow." Followers busy fighting now cross too. |
 
 ## Items and the physical world
 | Qud system | Status | Notes |
 | --- | --- | --- |
-| Liquids: drams, pools, pouring, coating, mixing | Not yet | Q6. |
-| Temperature, fire, burning | Not yet | Q6. |
-| Electricity | Not yet | Q6, as lightning magic; mundane power barely works (Ruairi). |
+| Liquids: pools, pour, fill, coat, mix | In (Q6), small set | Water, seawater, lamp oil and blood, in drams (Qud). A tile holds 100; more spills north, east, south, west, then runs off. Sea and water tiles are endless seawater. Pour (P) and fill (G) cost an action; a thrown flask breaks and spills (a waterskin doesn't). Standing in a pool coats you wet, oily or bloody for 10 turns after you leave; water rinses oil off. Bleeding leaves 4 drams of blood a turn. A pool's properties come from whatever makes up a third of it. Waterskin 64 drams, flask 32. [diff] No fluidity spread over time, no wading depth, no mixing names. |
+| Temperature and fire | In (Q6) | Qud's model: 25 at rest, flame points (lamp oil 250, cloth and wood 300, flesh 400, stone never), cooling toward 25 by the larger of a fiftieth of the difference and 5. A lit torch applied (T, then click beside you) or thrown adds 400. Burning pools heat what stands in them and flammable neighbours by 150 a turn and use 4 drams. Burning creatures take 1 + degrees over / 200 to the torso, and 1 to each leg in fire. Oily x1.5 heat, wet x0.5, water puts you out. Burns are credited to whoever lit the fire. [diff] Fire spreads only through flammable pools and creatures, never terrain or items (Q6); no cold or freezing yet. |
+| Electricity and conduction | Different on purpose (Q6) | Electricity barely works since the System arrived, so the only source is a storm glass (a System relic: one charge, fills at dawn, range 6, in sight; Z). A dry tile takes 5; a conductive one (water, the sea, a wet creature) carries the bolt through every joined conductive tile up to 12 steps and hits everyone there for 4, the user too. The preview names everyone it would hit. [diff] Qud's arcs come from charge and jump at random; here they are fixed and shown. |
 | Gas | Not yet | Unplanned; it would need deterministic spread. |
-| Light radius and darkness | Not yet | Q6. |
-| Destructible walls, digging | Not yet | Q6. |
-| Containers, weight, carry limit | Not yet | Q6. |
-| Stealth and noticing | Partly (sneaking in Q6) | A creature is unaware of you until it sees you (its own sight radius; the seal bull sees 2) or you hurt it; unaware blows crit. Ruairi (17:29) wants sneaking. Qud has no player stealth, so this is [diff] on purpose, borrowed from Cataclysm: a sneak mode that slows and quiets you, sight cut by light and cover, noise that draws creatures. Deterministic and shown on hover. |
+| Light radius and darkness | In (Q6) | Day 06:00-20:59, dusk to 21:59, night to 05:59. Outside light nobody sees past 4 tiles at dusk or 2 at night; Night-eyed +2, Night-blind -1 (the hero's traits). A lit torch (an action to light, 300 turns) lights 4 tiles in its line of sight, carried or lying down (Qud's torch radius). The view dims and shades what you can't make out. |
+| Walls that break (digging) | In (Q6) | Stone walls AV 6, 30 HP; field walls AV 2, 8 HP. A blow (X, then click the wall) uses the penetration rule; axes and picks add 2 PV. A blow that can't penetrate is refused (no turn lost). Broken walls become rubble; blows are heard; damage is saved. [diff] Qud walls take any damage and you can dig with any weapon by auto-attacking; here the blow count is shown on hover. |
+| Containers, weight, carry limit | In (Q6) | Capacity is Qud's 15 x Strength (Pack mule +15); held and worn things count, and a stack weighs as one thing. Over it you can't move but can still act and drop (D). Chests hold things; take and put cost an action. Taking from an owned chest while the owner sees you is theft: their opinion -25 and -50 standing with their people, without making them hostile. Only the hero has a limit for now. |
+| Stealth and noticing | Different on purpose (Q6) | Qud has no player stealth; Ruairi wants sneaking (17:29), so it borrows Cataclysm's without dice. A creature notices you within its sight, capped by the light on your tile (Q6 light), and in its line of sight. Sneaking (C, free to toggle) cuts that by 2 (Loud: 1), never below 1, and each step takes twice as long. Attacks, shots and thrown noise still give you away. Hover: "Notices you within 6 tiles (4 while you sneak)" and "It hasn't noticed you." At night the view hides creatures you can't make out. The bone whistle (B) puts a sound up to 6 tiles away. Unaware blows still crit (Q5). |
 | Hidden things and searching | In (Q5), different on purpose | No roll: a hidden thing is found when you stand next to it and Dexterity + Ethera reaches its difficulty, or by Search (S, one turn, +2), or by learning the secret that names it. Hover beside one says "You sense something here." Qud rolls Intelligence. Siobhán's Boathouse cache (11) and a seafront cellar hatch (8). |
 | Artifact identification | Not yet | Unplanned; it would need to be roll-free. |
-| Tinkering: bits, disassembly, schematics, item mods | Not yet | Q6 (salvage, one recipe, mods). |
+| Tinkering: disassembly, recipes, mods | In (Q6), deterministic | Take apart (fixed yield per item; a toolkit adds 1 of the first material). Recipes (RecipeDef in content/recipes) come from the archetype kit or the salt rite (Cathal teaches the torch for 50). Mods: at most 3 per item, each once; sharp (+1 PV, scrap iron; blades, axes, spears; a whetstone lets anyone apply it), reinforced (+1 AV, leather; armour). Materials stack: scrap iron, timber, cloth, leather, System shard. [diff] Qud rolls for extra bits and a 25% chance to learn a recipe; data disks and bits tiers are not in. |
+| Traps and snares | Not yet | Cut from the Wildcaller kit in Q6 rather than ship an item with no rule (the no-placeholders rule). |
 | Cooking and meal effects | Not yet | Unplanned. |
 | Hunger and thirst | Different on purpose | Not now (CLAUDE.md non-goal, Ruairi 2026-12-20); possibly later. |
 | Water as currency | Different on purpose | Aetherium (Ruairi 10:05). |
+
+## The hub (Q7)
+Qud has no base building: its villages are found, not made. The hub is an addition Ruairi asked for
+(Loop Hero's camp and city builders, 2026-12-20 02:27), built on Qud's parts and rules.
+| Qud system | Status | Notes |
+| --- | --- | --- |
+| Building on tiles | Different on purpose (Q7, reworked 2026-12-24) | K opens the build panel in a zone whose heart you claimed. Five buildings to scale (Ruairi 2026-12-24): a 4x4 shelter with two bunks, a 2x2 stockpile (crate and log stack), a 3x2 workbench and forge lean-to, and a 4x3 infirmary with two cots. Their footprints are content (`#` timber wall, `+` doorway, `.` floor, letters for the furniture); pointing shows the whole footprint green or red, R turns it. Every tile must be open floor; the infirmary must stand wholly in the heart's glow (4 tiles), the forge wholly outside it. Timber walls block movement and sight and can be broken. Your pack and your stockpiles pay. Striking any tile of your building takes it down, gives half back and restores the ground. |
+| Healing over time and resting | In (Q7, reworked 2026-12-24) | Qud's regeneration (Ruairi 2026-12-24): every body heals (20 + 2 x (Con - 4 + Reg - 4)) hundredths of a point a turn, at least 5, into its most hurt part that is not bleeding, paused for 5 turns after being hurt and while anything hostile is in sight. Ctrl+Space sleeps anywhere, as Qud's rest: until healed, or until dawn when nothing needs healing, at most a day; you wake if hurt or if something hostile comes into sight, and can't fall asleep with one in sight, while burning, or unhurt in the morning. [diff] A crippled part comes back slowly, about a day of calm at the base rate (Ruairi's card, 2026-12-24), at 1 point with a scar; within 2 steps of an infirmary you heal twice as fast. NPCs regenerate at the base rate. |
+| Crafting stations | In (Q7, reworked 2026-12-24) | Tinker anywhere, as in Qud (Ruairi's card, 2026-12-24): recipes need only knowing them and the materials. Buildings unlock jobs instead: a worked workbench makes a torch and a worked forge 6 arrows each dawn from a stockpile. |
+| Salvage for building | In (Q7) | Driftwood, broken fences, a stove-in boat, fallen masts, a tumbled byre and a rusted gate lie on the island: 19 timber, 6 cloth, 4 scrap iron and 1 leather in all, exactly enough for every building and both jobs' first dawn. Standing beside one, the pack (I) offers to take it apart, as Qud's disassembly gives bits. |
+| Followers living and working at the hub | Different on purpose (Q7) | Qud followers only travel and fight. Here an islander you ask can move into a free bunk and work one building within 6 steps of it; their schedule moves to the hub. Asked to come along, or if their shelter comes down, they follow you again. Work reach is counted to the building's nearest tile. A workbench worker makes a torch and a forge worker 6 arrows each dawn from a stockpile; an infirmary worker mends crippled parts within 2 steps, without a scar. |
+| Cultivation at the place of power | Not yet (Q8) | The heart's glow does nothing yet but bound where buildings stand. |
+| Hub tiers, lookout, jetty, raids | Not yet | Raids are a possible future goal (Ruairi 2026-12-20). |
 
 ## Engine and presentation
 | Qud system | Status | Notes |
 | --- | --- | --- |
 | GameObject, Parts, Blueprints, Events | In (Q3) | |
-| Saves | In | A folder holding hero.json and world.json. A real Q4 save (test/fixtures/q4_save) loads and plays on in Q5. |
+| Keyboard movement and waiting | Partly (Q6) | Arrow keys and the number pad step in screen directions (Up is up the screen); Space waits a turn; Shift+Space waits up to an hour and stops when a hostile is in sight, you are hurt or anything happens. [diff] Qud's numpad is grid-aligned; here the grid is turned 45 degrees on screen. Not yet: auto-explore and travel to a clicked tile. |
+| Saves | In | A folder holding hero.json and world.json. A real Q4 save (test/fixtures/q4_save) loads and plays on in Q5, and a Q5 save in Q6. F5 saves, F9 loads, closing the window saves (as Qud saves on quit), and the first screen offers "Continue your saved survivor". |
 | Wander mode, Roleplay mode | Not yet | Unplanned. |
 | ASCII tiles, look mode | Different on purpose | HD-2D isometric view with hover explanations (Ruairi). |
 | Steep start | Different on purpose | A gentle first hour (pillar 5). |

@@ -159,6 +159,8 @@ func summary() -> PackedStringArray:
 	for id in traits:
 		body.append(_opt(id).display_name)
 	out.append("Body and blood: %s." % ", ".join(body))
+	if archetype != "":
+		out.append("Kit: %s." % Zones.kit_words(archetype, db))
 	return out
 
 

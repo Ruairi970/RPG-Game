@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "toolkit"
+inherits = "base_item"
+abstract = false
+display_name = "Toolkit"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "noisemaker", "name": "Toolkit"}}, {"type": "Description", "params": {"text": "Pliers, a hand drill and a roll of wire. Taking something apart with it yields one more of its first material."}}, {"type": "Physics", "params": {"weight": 2}}, {"type": "Commerce", "params": {"value": 6}}, {"type": "Yield", "params": {"yields": {"scrap_iron": 2}}}])

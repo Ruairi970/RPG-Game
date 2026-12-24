@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "storm_glass"
+inherits = "base_item"
+abstract = false
+display_name = "Storm glass"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "aetherium", "name": "Storm glass"}}, {"type": "Description", "params": {"text": "A fist of cloudy glass with a storm turning inside it, one of the System's relics. It holds one bolt of lightning and fills again at dawn. Fired at a dry tile it strikes whoever stands there for 5; fired into water it runs through all the water joined to it, up to 12 tiles, and strikes everyone in it for 4, you too."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "StormGlass", "params": {}}, {"type": "Yield", "params": {"yields": {"system_shard": 2}}}])

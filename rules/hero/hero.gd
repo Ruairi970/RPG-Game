@@ -40,6 +40,8 @@ var secrets: Dictionary = {}
 ## Where each skill's ranks came from beyond use: skill id -> ["trainer:<id>", "system", ...].
 ## Kept open so the System can grant skills later, as in Path of Dragons (Ruairi 11:27).
 var skill_sources: Dictionary = {}
+## Recipes and mods learned beyond the archetype's own (RecipeDef ids), e.g. taught in the rite.
+var recipes: PackedStringArray = []
 var level := 1
 
 ## Attributes (Attributes.ORDER). `unspent` points wait to be placed; `draft` holds
@@ -438,7 +440,7 @@ func to_dict() -> Dictionary:
 		"archetype_id": archetype_id, "class_id": class_id, "form": form, "journal": journal.to_dict(),
 		"reputation": reputation.duplicate(), "reputation_log": reputation_log.duplicate(true),
 		"quests": quests.duplicate(true), "flags": flags.duplicate(),
-		"rites": rites.duplicate(true), "secrets": secrets.duplicate(true), "skill_sources": skill_sources.duplicate(true),
+		"rites": rites.duplicate(true), "secrets": secrets.duplicate(true), "skill_sources": skill_sources.duplicate(true), "recipes": Array(recipes),
 	}
 
 
@@ -463,6 +465,7 @@ static func from_dict(data: Dictionary) -> Hero:
 	hero.rites = JsonUtil.decode(data.get("rites", {}))
 	hero.secrets = JsonUtil.decode(data.get("secrets", {}))
 	hero.skill_sources = JsonUtil.decode(data.get("skill_sources", {}))
+	hero.recipes = PackedStringArray(data.get("recipes", []))
 	hero.visited = PackedStringArray(data.get("visited", []))
 	hero.level = clampi(int(data.get("level", 1)), 1, LEVEL_CAP)
 	if not data.has("attrs"):

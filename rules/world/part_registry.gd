@@ -8,11 +8,11 @@ static var _scripts: Dictionary = {}
 static func _builtin() -> Dictionary:
 	return {
 		"Render": Render, "Description": Description, "Physics": Physics, "Speed": Speed,
-		"MeleeWeapon": MeleeWeapon, "Armor": Armor, "Inventory": Inventory, "Anatomy": Anatomy,
+		"MeleeWeapon": MeleeWeapon, "Armor": Armor, "Wearable": Wearable, "ItemContainer": ItemContainer, "LightSource": LightSource, "Stance": Stance, "Lure": Lure, "LiquidContainer": LiquidContainer, "Temperature": Temperature, "StormGlass": StormGlass, "Yield": Yield, "Mods": Mods, "Inventory": Inventory, "Anatomy": Anatomy,
 		"Brain": Brain, "CriticalCondition": CriticalCondition, "SystemPowers": SystemPowers,
 		"Schedule": Schedule, "Boat": Boat,
 		"Conversation": Conversation, "Secret": Secret, "Stack": Stack, "Commerce": Commerce,
-		"Sanctuary": Sanctuary, "Effects": Effects, "MissileWeapon": MissileWeapon, "Merchant": Merchant, "Hidden": Hidden,
+		"Sanctuary": Sanctuary, "Building": Building, "BuildingPiece": BuildingPiece, "Effects": Effects, "MissileWeapon": MissileWeapon, "Merchant": Merchant, "Hidden": Hidden,
 	}
 
 

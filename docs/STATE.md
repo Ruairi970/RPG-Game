@@ -1,39 +1,36 @@
 # STATE
 
-**Milestone:** Q5 Bones 3 (closing the Caves of Qud gaps), built 2026-12-20 from
-docs/plans/q5-bones-3.md after Ruairi's go-ahead (11:19) and scope call (11:23). Q4 Bones 2 and Q5
-are both on PR 7 (not merged). Waiting for Ruairi to look at Q5.
-**Last verified:** 2026-12-20, `scripts/test.sh` with Godot 4.7.1: 195 tests, 0 failures (after the review fixes). Scope report docs/plans/q5-scope-report.md.
+**Milestone:** Q7 The hub, built 2026-12-23 from docs/plans/q7-hub.md after Ruairi's go-ahead
+("Continue", 2026-12-23 21:45). Branch claude/q7-hub, stacked on Q6 (PR 9, claude/q6-bones-4, not yet
+merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
+**Reworked 2026-12-24** after Ruairi overruled the Q7 calls (00:19): Qud healing, sleep anywhere,
+buildings to scale; and his card (00:23): tinker anywhere. Plan docs/plans/q7-rework.md.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 351 tests, 0 failures, incl.
+test/rules/architecture_test.gd.
 
-## New in Bones 3 (docs/design/qud-parity.md tracks each against Qud)
-- **Goal stack** (`zone.gd` `_perceive`, `_goal_intent`): standing goals (follow, stay, guard,
-  wander, hunt) under reactive ones (flee, kill, investigate); a lost target is hunted for 5 turns;
-  a creature you hurt hunts you.
-- **Crits and riders** (`combat.gd`, `parts/effects.gd`): a blow on an unaware or flanked creature
-  crits (+1 PV, shown before you strike); weapon classes add bleed, cleave, daze or pierce.
-- **Slings and bows** (`parts/missile_weapon.gd`): F takes up and aims, L loads; the first creature
-  or wall on the line takes it; the hover says what it would hit. Every survivor starts with a sling.
-- **Severing:** a cleave on a ruined limb takes it off; no hand, no wielding; one leg, half speed.
-- **Salt rite** (`rite.gd`): Qud's water ritual. Rite balance buys secrets, skills and company;
-  true gossip from the world's dead; killing someone you shared salt with makes you an oathbreaker.
-- **Trade** (`trade.gd`): price multiplier from presence (Ethera plus standing bands),
-  0.20 + 0.04 x presence; feeling only gates trade; merchants restock at dawn. Start purse 20.
-- **Hidden things** (`parts/hidden.gd`): found by walking past (Dexterity + Ethera), Search (S, +2) or a
-  secret; Siobhán's Boathouse cache and a seafront cellar hatch.
-- **Travel by terrain:** road 20, grass 30, moor 40, cliff 60 turns per place passed into.
-- **Creation** (`rules/hero/creation_draft.gd`, `scenes/creation.tscn`, now the main scene): Qud's
-  order with point-buy (2 to 8).
-- **Hooks for Q6:** body slots, `Inventory.worn`, `turn_tick`, `World.companions_for_crossing`,
-  reserved event names. A real Q4 save loads (test/fixtures/q4_save).
+## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)
+- **Building** (`buildings.gd`, `parts/building.gd`, `parts/building_piece.gd`, content/buildings): K
+  opens the panel in a zone whose heart you claimed. Buildings to scale with timber walls, a doorway
+  and furniture: shelter 4x4 (two bunks), stockpile 2x2, workbench and forge 3x2, infirmary 4x3 (two
+  cots). Pointing shows the footprint green or red; R turns it. The glow (4 tiles) bounds the
+  infirmary (in) and the forge (out). Striking any tile takes it down for half its materials.
+- **Healing** (`healing.gd`): Qud's regeneration, (20 + 2 x (Con-4 + Reg-4)) hundredths a turn, paused
+  5 turns after a hurt and while anything hostile is in sight; twice as fast within 2 of an infirmary;
+  a crippled part takes about a day (Ruairi's card) and heals with a scar.
+- **Sleep** (`rest.gd`): Ctrl+Space anywhere, until healed or dawn, woken by a hurt or a hostile.
+- **Tinker anywhere:** no crafting stations. Workers make a torch (workbench) or 6 arrows (forge) at dawn.
+- **Salvage:** 19 timber, 6 cloth, 4 scrap iron, 1 leather on the island; take apart from the pack (I).
+- **People:** ask a follower to live here (a free bunk) and work a building within 6 steps; their
+  day moves to the hub; asked to come along, or if their shelter comes down, they follow you again. An infirmary worker mends crippled parts at dawn.
+- Saves keep buildings, walls, residents and workers; a Q6 save loads.
 
 ## Gates
-- [x] Q3 and Q4 gates (test/rules/q4_gate_test.gd still passes)
-- [x] Q5 gate run as an automated test (test/rules/q5_gate_test.gd): creation with point-buy, a sling
-      shot, the rite and a bought secret finding the cache, an unaware cleave severing a leg, an
-      unaware sling crit, terrain travel, a dawn restock
-- [ ] Ruairi looks at Q5 (stills and clip: docs/evidence/q5, /mnt/project-files/evidence/q5/)
+- [x] Q3 to Q6 gates still pass
+- [x] Q7 gate as an automated run (test/rules/q7_gate_test.gd): two layouts at Brockley; the one
+      with an infirmary and a workbench near Cathal's bunk heals the survivor in half the time and has
+      a torch at dawn; the other has none
+- [ ] Ruairi looks at Q6 (PR 9) and Q7 (stills: docs/evidence/q7, /mnt/project-files/evidence/q7/)
 
 ## Next action
-Ruairi answered the open Qud questions (17:29): sneaking yes (Q6), getting lost out of scope, and a
-starting kit per archetype like Qud's callings (Q6). With his go-ahead, plan Q6 Bones 4 (materials,
-equipment slots, hostiles following you, sneaking, archetype kits).
+Ruairi reviews the Q6 and Q7 pull requests. The next milestone (generated histories, or Q8) needs
+his go-ahead.

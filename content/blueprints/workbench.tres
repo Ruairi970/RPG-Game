@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "workbench"
+inherits = "base_object"
+abstract = false
+display_name = "Workbench"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "workbench", "name": "Workbench"}}, {"type": "Description", "params": {"text": "A heavy bench with a vice cut from a car jack, under a lean-to."}}, {"type": "Physics", "params": {"solid": true, "weight": 200}}, {"type": "Building", "params": {}}])

@@ -58,4 +58,10 @@ func describe() -> PackedStringArray:
 				out.append("Armour cleaved on the %s (-1 AV)." % str(fx["part"]).replace("_", " "))
 			"dazed":
 				out.append("Dazed: the next action takes twice as long.")
+			"wet":
+				out.append("Wet (%d turns): takes half heat; carries lightning." % int(fx["turns"]))
+			"oily":
+				out.append("Oily (%d turns): takes half again as much heat." % int(fx["turns"]))
+			"bloody":
+				out.append("Bloody (%d turns)." % int(fx["turns"]))
 	return out

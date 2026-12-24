@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "scrap_iron"
+inherits = "base_item"
+abstract = false
+display_name = "Scrap iron"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Scrap iron"}}, {"type": "Description", "params": {"text": "Bent iron: nails, brackets, a hinge. A material for mending and for putting an edge on things."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Stack", "params": {"count": 1}}, {"type": "Commerce", "params": {"value": 1}}])

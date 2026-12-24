@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "whetstone"
+inherits = "base_item"
+abstract = false
+display_name = "Whetstone"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "rock", "name": "Whetstone"}}, {"type": "Description", "params": {"text": "A grey honing stone. With it anyone can put an edge on a blade, axe or spear (the sharp mod)."}}, {"type": "Physics", "params": {"weight": 1}}, {"type": "Commerce", "params": {"value": 2}}])

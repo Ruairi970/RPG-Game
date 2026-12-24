@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rusted_gate"
+inherits = "base_object"
+abstract = false
+display_name = "Rusted gate"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "axe_mark", "name": "Rusted gate"}}, {"type": "Description", "params": {"text": "An iron field gate rusted off its hinges."}}, {"type": "Physics", "params": {"solid": true, "weight": 120}}, {"type": "Yield", "params": {"yields": {"scrap_iron": 2}}}])

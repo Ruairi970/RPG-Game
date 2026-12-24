@@ -23,8 +23,14 @@ const ASPECTS: PackedStringArray = ["wild", "learned", "martial", "craft"]
 ## For bodies: trait points it adds.
 @export var points: int = 0
 @export var effects: PackedStringArray = []
-## Origins: starting provisions ("item:count") and skill uses ("skill:uses").
+## Archetypes: the starting kit (Caves of Qud's callings). `equipped` are blueprint ids held or
+## worn from the start; `gear` is what goes in the pack, as "item:count".
+## (Origins carried gear in the retired side view; Q6 reads only archetypes' gear.)
+@export var equipped: PackedStringArray = []
 @export var gear: PackedStringArray = []
+## Archetypes: the recipes and mods (RecipeDef ids) the kit's owner knows from the start.
+@export var recipes: PackedStringArray = []
+## Origins: skill uses ("skill:uses").
 @export var skills: PackedStringArray = []
 ## Origins: the Aspects your history gives. Archetypes: the Aspects they need (all of them).
 @export var aspects: PackedStringArray = []

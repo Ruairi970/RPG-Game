@@ -196,10 +196,7 @@ static func sell(w: World, trader_id: String, item_id: String) -> Dictionary:
 
 
 static func _move(z: Zone, from: Entity, to: Entity, item_id: String) -> void:
-	var inv := from.get_part("Inventory") as Inventory
-	if inv.wielded == item_id:
-		inv.wielded = ""
-	inv.items.remove_at(inv.items.find(item_id))
+	(from.get_part("Inventory") as Inventory).take_out(item_id)
 	(to.get_part("Inventory") as Inventory).items.append(item_id)
 
 

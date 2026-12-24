@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pick"
+inherits = "base_item"
+abstract = false
+display_name = "Pick"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Pick"}}, {"type": "Description", "params": {"text": "A quarryman's pick. Clumsy in a fight, but it bites into stone: +2 PV against walls, enough to break a stone wall in ten blows."}}, {"type": "Physics", "params": {"weight": 3, "throw_damage": 1}}, {"type": "MeleeWeapon", "params": {"name": "Pick", "damage": 3, "pv": 4, "max_pv": 4, "weapon_class": "pick"}}, {"type": "Commerce", "params": {"value": 5}}, {"type": "Yield", "params": {"yields": {"scrap_iron": 2, "timber": 1}}}])

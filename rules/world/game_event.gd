@@ -2,7 +2,9 @@ class_name GameEvent
 extends RefCounted
 ## A message fired at an entity. Any part may veto it, which stops later parts (Qud's model).
 
-## Names kept for Q6's materials and interactions; nothing fires them yet.
+## Events Q5 reserved, fired since Q6: heat_applied {zone, amount, by} (Fire.heat; may change
+## the amount or veto), entered_cell {zone, at} (a step), coated {zone, liquid} (a pool),
+## discharged {zone, by, damage} (a bolt, before it hurts; may veto).
 const RESERVED: Array[StringName] = [&"heat_applied", &"entered_cell", &"coated", &"discharged"]
 
 var id: StringName

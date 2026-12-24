@@ -8,4 +8,4 @@ id = "short_bow"
 inherits = "base_item"
 abstract = false
 display_name = "Short bow"
-parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Short bow"}}, {"type": "Description", "params": {"text": "A yew bow from a museum wall, restrung. Wield it, nock an arrow, and loose it along an exact line."}}, {"type": "Physics", "params": {"weight": 2}}, {"type": "MissileWeapon", "params": {"name": "Short bow", "ammo": "arrow", "damage": 3, "pv": 3, "max_pv": 5, "range": 10}}, {"type": "Commerce", "params": {"value": 8}}])
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Short bow"}}, {"type": "Description", "params": {"text": "A yew bow from a museum wall, restrung. Wield it, nock an arrow, and loose it along an exact line."}}, {"type": "Physics", "params": {"weight": 2}}, {"type": "MissileWeapon", "params": {"name": "Short bow", "ammo": "arrow", "damage": 3, "pv": 3, "max_pv": 5, "range": 10}}, {"type": "Commerce", "params": {"value": 8}}, {"type": "Yield", "params": {"yields": {"timber": 1}}}])
