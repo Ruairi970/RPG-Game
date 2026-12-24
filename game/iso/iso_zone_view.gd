@@ -87,6 +87,13 @@ const REASONS := {
 	"out_of_missile_range": "that's beyond your sling or bow's range",
 	"no_clear_shot": "you can't see that tile, so you have no clear shot",
 	"not_in_sight": "you can't see it from here (walls block sight; low walls don't)",
+	"rooted_recently": "you rooted it not long ago; it shakes roots off for 20 turns",
+	"no_mark": "it carries no Mark of yours to burst; Mark it first",
+	"not_exposed": "it is squared up to you: flank it, daze it, or catch it unaware",
+	"no_room": "there is no free tile beside you",
+	"no_light": "a lens needs daylight, or a light where you stand",
+	"not_offered": "that class is not on offer yet",
+	"not_earned": "you have not earned that class yet",
 	"nothing_to_salvage": "there is nothing to strip from it (creatures must be wounded first)",
 	"already_salvaged": "you already took what you could",
 	"not_enough_energy": "not enough energy; it comes back each turn",
@@ -144,6 +151,8 @@ var legacy_save_path := "user://game.json"  # where Q3 kept its single-file save
 var streams := RngStreams.new(1)
 var world_seed := 0  # the next new game's seed; 0 picks a fresh one (--seed=N sets it)
 var journal_open := false  # the journal (J): what you know of the old world, oldest first
+var class_open := false  # the System panel (V at the level 5 gate): the classes on offer
+var class_shown := false  # the panel opened once by itself when the gate was reached
 var journal_page := 0
 var _confirm_strike := ""  # someone not hostile: a second click on them strikes
 
@@ -629,7 +638,7 @@ func _status_text() -> String:
 		parts.append("%s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, _wound_words(part)])
 	var powers := _powers()
 	var lines := PackedStringArray([
-		"%s    %s, level %d %s    XP %d (%s)" % [_clock(), hero.display_name, hero.level, db.options[hero.archetype_id].display_name, hero.xp, "held at level %d until classes come in a later build" % hero.level if hero.at_class_gate() else "next level at %d" % (hero.level * Hero.XP_PER_LEVEL)],
+		"%s    %s, level %d %s    XP %d (%s)" % [_clock(), hero.display_name, hero.level, ("%s (%s)" % [(db.classes[hero.class_id] as ClassDef).display_name, db.options[hero.archetype_id].display_name]) if db.classes.has(hero.class_id) else db.options[hero.archetype_id].display_name, hero.xp, "held at level %d: choose your class (V)" % hero.level if hero.at_class_gate() else "next level at %d" % (hero.level * Hero.XP_PER_LEVEL)],
 		"Energy %d/%d (+%d each turn)" % [powers.energy, powers.max_energy, powers.restored],
 		"Body: " + ", ".join(parts),
 		"Aiming at: %s    Carrying %d of %d lb%s    Aetherium %d    %s" % [aim_part.replace("_", " "), zone.carried_weight(h), zone.carry_capacity(h), " (too much to move)" if zone.overburdened(h) else "", Trade.aetherium(zone, h), _wielding_text(h)],
@@ -656,6 +665,66 @@ func _quest_line() -> String:
 	return ""
 
 
+const CLASS_AIM := {"root": "click a creature in sight.", "detonate": "click a creature you have Marked.",
+	"counter": "click a creature beside you.", "flurry": "click an exposed creature beside you.",
+	"burning_glass": "click a tile in sight within 5."}
+const CLASS_WORDS := {"root": "Root", "detonate": "Detonate", "counter": "Counter", "flurry": "Flurry", "lamp": "Lamp", "burning_glass": "Burning glass"}
+
+
+## The class action's id, or "" before a class.
+func _class_action() -> String:
+	var def: ClassDef = db.classes.get(hero.class_id)
+	return def.actions[0] if def != null and not def.actions.is_empty() else ""
+
+
+## The V key's words: the class action and its cost, or the gate.
+func _class_verb() -> String:
+	var action := _class_action()
+	if action != "":
+		return "%s (%d energy)" % [CLASS_WORDS.get(action, action), int(ClassPowers.COSTS[action])]
+	return "choose your class" if hero.at_class_gate() else "class at level %d" % Hero.CLASS_GATE
+
+
+## V: at the gate the System panel; with a class, its action (the lamp needs no target).
+func class_key() -> void:
+	if hero.at_class_gate():
+		class_open = not class_open
+		pack_open = false
+		journal_open = false
+		build_open = false
+		map_open = false
+		talk_view = {}
+		return
+	var action := _class_action()
+	if action == "":
+		_say("Classes come at level %d. What you do until then decides which are offered." % Hero.CLASS_GATE)
+	elif action == "lamp":
+		_do({"type": "lamp"})
+	else:
+		mode = "class"
+
+
+## The System panel: every class of your archetype, what each gives, and why it is or isn't yours.
+func _class_lines() -> Dictionary:
+	var parts := PackedStringArray(["The System: you have reached level %d. Choose your class. What you have done decides what it offers; levels wait until you choose." % hero.level])
+	var lines: Array = []
+	for o: Dictionary in hero.class_offers(db):
+		var g: PackedInt32Array = o["growth"]
+		var block := "%s. %s\nAlways: %s\nEach level from 6: Strength +%d, Dexterity +%d, Constitution +%d, Ethera +%d, Regeneration +%d.\nBut: %s" % [o["name"], o["description"], o["passive"], g[0], g[1], g[2], g[3], g[4], o["trade_off"]]
+		if bool(o["eligible"]):
+			var why: PackedStringArray = o["because"]
+			block += "\nEarned: " + (" ".join(why) if not why.is_empty() else "always offered.")
+			lines.append({"text": "Become a %s" % o["name"], "enabled": true, "class": o["id"]})
+		else:
+			var steps := PackedStringArray()
+			for p: Dictionary in o["progress"]:
+				steps.append("%s: %d of %d" % [p["label"], int(p["have"]), int(p["need"])])
+			block += "\nNot yet: %s %s." % [o["hint"], "; ".join(steps)]
+			lines.append({"text": "%s (not yet)" % o["name"], "enabled": false})
+		parts.append(block)
+	return {"text": "\n\n".join(parts), "lines": lines}
+
+
 func _actions_text() -> String:
 	var verb: String = {"breaker": "Hold (3 energy)", "wildcaller": "Mark (4 energy)", "artificer": "Salvage (2 energy)"}.get(hero.archetype_id, "-")
 	var now: String = {"": "Click a tile beside you or use the arrow keys to step (off an edge to travel), someone beside you to talk or strike, or your tile to pick up.",
@@ -668,9 +737,10 @@ func _actions_text() -> String:
 		"glass": "Storm glass: click a tile in sight within 6. Point first: it shows who the bolt would hit, you too if you stand in the water.",
 		"fire": "Fire: click a tile in sight and in range. The first creature or wall on the line takes it.",
 		"archetype": "%s: click a target." % verb,
+		"class": "%s: %s" % [_class_verb(), CLASS_AIM.get(_class_action(), "click a target.")],
 		"build": "Build: point to see where it stands (blue fits, red doesn't), R to turn it, click to build. Its edge must be beside you. Esc to stop.",
 		"attack": "Strike: click someone beside you (they will remember it), a wall to break it, or your building to take it down."}[mode]
-	return "%s\n[1-6] aim  [A] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [J] journal  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep\n[Esc] cancel  [F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb]
+	return "%s\n[1-6] aim  [A] %s  [V] %s  [X] strike or break a wall  [W] wield  [F] fire  [L] load  [I] pack  [J] journal  [K] build  [M] map  [S] search  [Space] wait  [Shift+Space] wait an hour  [Ctrl+Space] sleep\n[Esc] cancel  [F5] save  [F9] load  [C] sneak  [T] torch  [P] pour  [G] fill  [B] whistle  [Z] storm glass  [R] rock  [N] noisemaker" % [now, verb, _class_verb()]
 
 
 ## How someone feels about you, in one word.
@@ -683,6 +753,29 @@ func _throw_preview() -> Dictionary:
 	if (mode != "rock" and mode != "noisemaker") or not zone.grid.in_bounds(hover):
 		return {}
 	return zone.throw_preview(_carried_id(mode), hover)
+
+
+## What the class action would do on the pointed tile, or why it can't (checked by the rules).
+func _class_hover(p: Vector2i) -> String:
+	var kind := _class_action()
+	var creature := _creature_at(p)
+	var action := {"type": kind, "to": p} if kind == "burning_glass" else {"type": kind, "target": creature.id if creature != null else ""}
+	var why := _powers().check(zone, kind, str(action.get("target", "")), action)
+	var verb := _class_verb()
+	if why != "":
+		return "%s: can't here: %s." % [verb, REASONS.get(why, why.replace("_", " "))]
+	match kind:
+		"root":
+			return "%s: %s's next action waits one more turn." % [verb, _name(creature.id)]
+		"detonate":
+			return "%s: %s takes 3, and everyone beside it takes 1." % [verb, _name(creature.id)]
+		"counter":
+			return "%s: %s takes your blow plus %d held." % [verb, _name(creature.id), _powers().stored]
+		"flurry":
+			return "%s: two blows at %s while it is open to you." % [verb, _name(creature.id)]
+		"burning_glass":
+			return "%s: anything that burns here catches fire." % verb
+	return verb
 
 
 func _hover_text() -> String:
@@ -720,6 +813,8 @@ func _hover_text() -> String:
 				lines.append("Your %s would hit %s in the %s for %d%s." % [ammo, _name(str(shot["hit"])), str(shot["part"]).replace("_", " "), int(shot["damage"]), crit])
 			else:
 				lines.append("Your %s would land at %d,%d and hit no one." % [ammo, shot["land"].x, shot["land"].y])
+	if mode == "class" and zone.hero() != null:
+		lines.append(_class_hover(hover))
 	if mode == "build" and zone.hero() != null:
 		lines.append(_build_words(hover))
 	elif Buildings.in_glow(zone, hover):
@@ -1039,6 +1134,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				build_key()
 			KEY_J:
 				journal_key()
+			KEY_V:
+				class_key()
 			KEY_I:
 				pack_key()
 			KEY_B:
@@ -1063,6 +1160,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				map_open = false
 				pack_open = false
 				journal_open = false
+				class_open = false
 				build_open = false
 				build_kind = ""
 				build_turn = 0
@@ -1210,6 +1308,13 @@ func _click(p: Vector2i) -> void:
 		"fill":
 			_do({"type": "fill", "item": _fill_item(p), "from": p})
 			mode = ""
+		"class":
+			var action := _class_action()
+			if action == "burning_glass":
+				_do({"type": action, "to": p})
+			else:
+				_do({"type": action, "target": creature.id if creature != null else ""})
+			mode = ""
 		"archetype":
 			var verb: String = {"wildcaller": "mark", "artificer": "salvage"}.get(hero.archetype_id, "")
 			var target := creature.id if creature != null else (zone.at(p)[0] if not zone.at(p).is_empty() else "")
@@ -1278,6 +1383,10 @@ func _do(action: Dictionary) -> void:
 		talk_view = {}
 	if str(action["type"]) == "row":
 		_say("You row the currach across the Sound. It takes an hour and a half.")
+	if hero.at_class_gate() and not class_shown:
+		class_shown = true
+		class_open = true
+		_say("You have reached level %d. The System offers you a class: choose one (V)." % hero.level)
 	if str(action["type"]) == "search" and zone.deeds.entries.slice(before).filter(func(d: Dictionary) -> bool: return str(d.get("type", "")) == "found").is_empty():
 		_say("You search the ground around you and find nothing new.")
 	if str(action["type"]) in ["claim", "build", "take_down"]:
@@ -1346,6 +1455,14 @@ func _report(was: Zone, before: int) -> void:
 				_say("CRITICAL CONDITION. The next blow to a vital part kills you.")
 			"marked":
 				_say("You mark %s." % _name(str(d["target"])))
+			"rooted":
+				_say("Roots take %s: whatever it meant to do waits." % _name(str(d["target"])))
+			"detonated":
+				_say("Your Mark on %s bursts." % _name(str(d["target"])))
+			"countered":
+				_say("You hit %s back with all you have held (+%d)." % [_name(str(d["target"])), int(d.get("stored", 0))])
+			"lamp_set":
+				_say("You set a lamp beside you. It will burn for 60 turns.")
 			"lured":
 				_say("%s goes after the noise." % _name(str(d["target"])))
 			"salvaged":
@@ -1471,6 +1588,17 @@ func _open_talk(npc_id: String) -> void:
 
 ## Picks the n-th line of the open panel (talk choices or map places).
 func _pick(n: int) -> void:
+	if class_open:
+		var offers: Array = _class_lines()["lines"]
+		if n < offers.size() and bool(offers[n]["enabled"]):
+			var why := world.choose_class(str(offers[n]["class"]))
+			if why != "":
+				_say("Can't: %s." % REASONS.get(why, why.replace("_", " ")))
+				return
+			class_open = false
+			var def: ClassDef = db.classes[hero.class_id]
+			_say("The System accepts you: you are a %s. %s is yours on V. %s" % [def.display_name, CLASS_WORDS.get(def.actions[0], def.actions[0]), def.passive_text])
+		return
 	if journal_open:
 		var pages: Array = _journal_lines()["lines"]
 		if n < pages.size() and bool(pages[n]["enabled"]):
@@ -1896,6 +2024,8 @@ func _boxes_beside() -> PackedStringArray:
 
 ## The talk or map panel's text and numbered choices.
 func _panel_lines() -> Dictionary:
+	if class_open:
+		return _class_lines()
 	if journal_open:
 		return _journal_lines()
 	if build_open:
@@ -2047,6 +2177,9 @@ func _apply_dev_actions(spec: String) -> void:
 					"build": build_key()
 					"turn": build_turn = (build_turn + 1) % 4
 					"sleep": sleep_key()
+					"class": class_key()
+			"xp":  # staging for captures and play-throughs: experience as if earned
+				hero.gain_xp(int(bits[1]), db)
 			"wound":  # staging for captures: set one of the hero's parts to this many points
 				(zone.hero().get_part("Anatomy") as Anatomy).body.part(bits[1]).hp = int(bits[2])
 			"pick":

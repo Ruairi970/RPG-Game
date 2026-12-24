@@ -1,30 +1,28 @@
 # STATE
 
-**Milestone:** Generated histories and names, built 2026-12-24 from docs/plans/histories.md after
-Ruairi's "Move to the next step" (17:28), his steer (17:34: a sophisticated, sensible generated history,
-not tied to Rathlin, no hand-written names) and his card (17:36: only the history; maps stay).
-Branch claude/project-thread-ifz6jk from main. Q6 (PR 9) and Q7 (PR 10) are merged into main.
-**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 400 tests, 0 failures, incl.
+**Milestone:** Q8 LitRPG depth, part 1 of 3: classes on the grid. Started 2026-12-24 after Ruairi's
+"Go ahead" (18:50) and "Continue" (20:33). Plan docs/plans/q8-classes.md, design
+docs/superpowers/specs/2026-12-24-q8-classes-design.md. Branch claude/project-thread-ifz6jk.
+Generated histories (PR 11 and its fixes, PR 12) are merged into main.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 435 tests, 0 failures, incl.
 test/rules/architecture_test.gd.
 
-## New (docs/design/qud-parity.md, row "Generated histories and names")
-- **Naming languages** (`rules/history/naming_language.gd`): Martin O'Leary's method; each people has
-  its own sounds, syllable shape, spelling and morphemes tied to meanings ("the grey ford").
-- **Simulated legends** (`rules/history/history_sim.gd`): 3 peoples, 12 sites, notable figures, 400
-  years; founding, trade, disputes, raids, wars, peace, marriages, shrines, artifacts, succession and
-  usurpation, abandonment, the Integration. Every fight names its cause.
-- **Two accounts** (`history_writer.gd`, content/history/texts): a chronicle and a boastful carving.
-- **Finding it** (`rules/world/lore.gd`): 5 carved standing stones (Brockley 2, Church Bay, East
-  Light, Ballycastle seafront), one hidden relic (East Light south shore), the salt rite (Cathal,
-  Niamh). Each fragment is a secret (25 XP once). Journal: J.
-- A fresh world seed per game, shown in the journal; the history is saved in world.json; a Q7 save
-  writes one from its master seed.
+## New (docs/design/qud-parity.md, row "Classes earned by deeds at level 5")
+- **The path fills from the world** (`rules/progression/path_feed.gd`, `content/path`): kills by a
+  power or lightning, spoiled attacks, things crafted and mods, each once.
+- **Six classes** (`content/classes`): Rootbinder and Stormcaller (Wildcaller), Chain Guard and
+  Wake Duelist (Breaker), Lampwright and Glasswright (Artificer). Hidebound is held back.
+- **Grid actions** (`rules/world/class_powers.gd`): Root, Detonate, Counter, Flurry, Lamp,
+  Burning glass; passives as effect tags.
+- **On screen**: the System panel opens at level 5 (and on V), V uses the class action, hover
+  shows what it would do, the status line names the class.
 
 ## Gates
-- [x] Q3 to Q7 gates still pass
-- [x] Histories gate as an automated walk (test/rules/histories_gate_test.gd): two seeds, every stone
-      and the relic read, journal oldest first, different pasts and names
-- [ ] Ruairi reads a few generated pasts (stills: docs/evidence/histories)
+- [x] Q3 to Q7 and histories gates still pass
+- [x] Q8.1 gate (test/rules/q8_gate_test.gd): two Wildcallers from one start are offered different
+      classes; a Breaker earns Wake Duelist and an Artificer Glasswright through world actions
+- [ ] Ruairi tries the class choice (stills: docs/evidence/q8)
 
 ## Next action
-Ruairi reviews the histories pull request. Q8 (LitRPG depth) needs his go-ahead.
+Code review and a worker play-through of Q8.1, fix what they find. Then Q8.2 (cultivation at the
+heart) once Ruairi has seen it.
