@@ -5,7 +5,7 @@
 merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
 **Reworked 2026-12-24** after Ruairi overruled the Q7 calls (00:19): Qud healing, sleep anywhere,
 buildings to scale; and his card (00:23): tinker anywhere. Plan docs/plans/q7-rework.md.
-**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 349 tests, 0 failures, incl.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 351 tests, 0 failures, incl.
 test/rules/architecture_test.gd.
 
 ## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)
@@ -16,7 +16,7 @@ test/rules/architecture_test.gd.
   infirmary (in) and the forge (out). Striking any tile takes it down for half its materials.
 - **Healing** (`healing.gd`): Qud's regeneration, (20 + 2 x (Con-4 + Reg-4)) hundredths a turn, paused
   5 turns after a hurt and while anything hostile is in sight; twice as fast within 2 of an infirmary;
-  crippled parts heal with a scar.
+  a crippled part takes about a day (Ruairi's card) and heals with a scar.
 - **Sleep** (`rest.gd`): Ctrl+Space anywhere, until healed or dawn, woken by a hurt or a hostile.
 - **Tinker anywhere:** no crafting stations. Workers make a torch (workbench) or 6 arrows (forge) at dawn.
 - **Salvage:** 19 timber, 6 cloth, 4 scrap iron, 1 leather on the island; take apart from the pack (I).

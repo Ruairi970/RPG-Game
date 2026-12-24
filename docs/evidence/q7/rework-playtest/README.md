@@ -49,7 +49,7 @@ and then, in a new game, was woken and refused sleep by the ram. No SCRIPT ERROR
 | 7 | Sleeping unhurt at 06:00 slept 24 hours | Yes: unhurt, you can't sleep from 06:00 to noon ("you are rested"). test_unhurt_you_cannot_sleep_away_the_morning |
 | 8 | Waking to a hostile didn't say what, and the ram was under the key bar (worker_c88.png) | Yes: "wake to see a System ram to the south-east". test_waking_names_what_you_saw. The camera framing is unchanged |
 | 9 | F5 saved a dead survivor, and Continue loaded the corpse | Yes: a dead survivor is not saved (F5 says so; closing the window keeps the last save) and Continue is offered only for a living one. test_a_dead_survivor_is_not_saved |
-| 10 | Crippled parts regenerate in about 45 minutes, so the infirmary's dawn mend almost never matters | Not fixed: a design question for Ruairi |
+| 10 | Crippled parts regenerate in about 45 minutes, so the infirmary's dawn mend almost never matters | Decided by Ruairi (card, 17:20): a crippled part now takes about a day of calm, half by an infirmary. test_a_crippled_part_takes_about_a_day_and_heals_with_a_scar |
 | 11 | A long hover (Siobhán's feelings) ran under the key bar (worker_c70.png) | Yes: at most 3 reasons, "and N more", and the hover lifts above the bar. test_the_hover_fits_above_the_key_bar |
 | 12 | "Cathal falls." was told after the wake line | Yes: a death is told right after the blow. test_a_death_is_told_before_waking |
 | 13 | Creation summary says torso 8; the game shows 9/9 | Not fixed (Q5 creation, low) |

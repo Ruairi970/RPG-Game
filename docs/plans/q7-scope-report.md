@@ -54,12 +54,12 @@ anywhere, like Qud" on the stations card at 00:23. Done on the same branch (docs
 Qud's regeneration outside battle (healing.gd), sleep anywhere with Ctrl+Space (rest.gd), buildings to
 scale with timber walls, doorways and furniture, turnable (buildings.gd, building_piece.gd), no
 crafting stations, the forge's worker makes arrows, and more salvage to pay for the bigger buildings.
-349 tests pass after both play-throughs' fixes. The calls he overruled were: wounds heal only in a hub bed from 18:00; some recipes
+351 tests pass after both play-throughs' fixes and the crippling pace. The calls he overruled were: wounds heal only in a hub bed from 18:00; some recipes
 need a station; one-tile buildings.
 
 ## Qud calls Ruairi may overrule (after the rework)
 - Qud has no base building; the hub is an addition (Different on purpose).
-- A crippled part regenerates back with a scar, unless an infirmary's worker mends it at dawn.
+- A crippled part comes back with a scar after about a day (Ruairi chose the pace on 2026-12-24), unless an infirmary's worker mends it at dawn.
 - The infirmary doubles regeneration within 2 tiles; NPCs regenerate at the base rate.
 - Sleep fast-forwards when nothing in the zone is hostile, a turn at a time otherwise.
 - Followers can live and work at the hub; Qud's followers only travel and fight.
@@ -75,7 +75,7 @@ need a station; one-tile buildings.
 - zones.gd still holds the salvage table as a constant (the known tables-in-content debt).
 
 ## Evidence
-- Automated: 349 of 349 tests after the rework and both play-throughs' fixes (318 before it) (scripts/test.sh), including test/rules/q7_gate_test.gd and
+- Automated: 351 of 351 tests after the rework and both play-throughs' fixes (318 before it) (scripts/test.sh), including test/rules/q7_gate_test.gd and
   test/rules/q7_review_test.gd.
 - Direct observation of captures: docs/evidence/q7 (retaken after the rework: the build panel, a
   footprint that fits, one refused outside the glow, the built hub, sleeping healed in the infirmary). The captures use staged materials and remove the stone warden.

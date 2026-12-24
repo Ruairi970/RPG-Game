@@ -95,15 +95,38 @@ func test_nothing_regenerates_with_a_hostile_in_sight() -> void:
 	assert_int(torso.hp).is_equal(torso.max_hp - 2)
 
 
-func test_a_crippled_part_heals_with_a_scar() -> void:
+## Ruairi, 2026-12-24 (card): a crippled limb heals back slowly, about a day of calm at the base
+## rate, still anywhere. It comes back at 1 point with a scar; the rest of the body heals as usual.
+func test_a_crippled_part_takes_about_a_day_and_heals_with_a_scar() -> void:
 	var z := _zone()
-	var leg := (z.hero().get_part("Anatomy") as Anatomy).body.part("leg_l")
+	var body := (z.hero().get_part("Anatomy") as Anatomy).body
+	var leg := body.part("leg_l")
 	leg.hp = 0
 	leg.wounds.append("crippled")
-	Healing.tick(z, 5)
+	body.part("torso").hp -= 2
+	var day := ceili(float(Healing.MEND) / Healing.rate(z, z.hero()))
+	assert_int(day).is_between(Zone.TURNS_PER_DAY / 2, Zone.TURNS_PER_DAY * 2)
+	Healing.tick(z, 60)
+	assert_int(body.part("torso").hp).is_equal(body.part("torso").max_hp)  # the rest heals as usual
+	assert_bool(leg.is_crippled()).is_true()
+	Healing.tick(z, day - 61)
+	assert_bool(leg.is_crippled()).is_true()
+	assert_bool(Rest.needs_healing(z, z.hero())).is_true()
+	Healing.tick(z, 1)
 	assert_int(leg.hp).is_equal(1)
 	assert_bool(leg.wounds.has("scar")).is_true()
 	assert_bool(leg.wounds.has("crippled")).is_false()
+
+
+func test_mending_a_crippled_part_survives_a_save() -> void:
+	var z := _zone()
+	var anatomy := z.hero().get_part("Anatomy") as Anatomy
+	anatomy.body.part("leg_l").hp = 0
+	Healing.tick(z, 100)
+	var again := Anatomy.new()
+	again.load_dict(JSON.parse_string(JSON.stringify(anatomy.to_dict())))
+	assert_int(again.mend).is_equal(anatomy.mend)
+	assert_int(again.mend).is_greater(0)
 
 
 func test_a_frozen_zone_heals_while_you_are_away() -> void:

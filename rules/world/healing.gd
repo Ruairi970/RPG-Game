@@ -4,14 +4,16 @@ extends RefCounted
 ## turn; taking damage stops it for 5 turns). Ruairi, 2026-12-24: healing follows Qud, outside of
 ## battle, at a rate that varies. Our Toughness is Constitution and our Willpower Regeneration; their
 ## modifiers are how far each stands from the starting 4. Progress builds up in hundredths; each whole
-## point goes to the most hurt part that isn't bleeding. A crippled part (at 0) that heals keeps a
-## scar, unless an infirmary's worker mends it first (Hub). No dice.
+## point goes to the most hurt part that isn't bleeding or crippled. A crippled part (at 0) comes back
+## slowly, about a day of calm at the base rate (Ruairi, 2026-12-24, on the card), at 1 point and
+## with a scar, unless an infirmary's worker mends it first (Hub). No dice.
 
 const BASE := 20  # hundredths of a point a turn
 const PER_POINT := 2
 const SLOWEST := 5
 const CALM_TURNS := 5  # turns after being hurt before regeneration starts again
 const WHOLE := 100
+const MEND := Zone.TURNS_PER_DAY * BASE  # hundredths a crippled part needs: a day at the base rate
 
 
 ## Hundredths of a point a turn for `e`.
@@ -51,14 +53,21 @@ static func tick(zone: Zone, turns: int) -> void:
 		var calm := mini(turns, zone.turn() - anatomy.hurt_turn - CALM_TURNS)
 		if calm <= 0 or in_battle(zone, e):
 			continue
+		var crippled := _first_crippled(e, anatomy.body)
+		if crippled == null:
+			anatomy.mend = 0
+		else:
+			anatomy.mend += rate(zone, e) * calm
+			if anatomy.mend >= MEND:
+				anatomy.mend = 0
+				_mend(crippled, true)
+				crippled.hp = 1
 		anatomy.regen += rate(zone, e) * calm
 		while anatomy.regen >= WHOLE:
 			var part := _most_hurt(e, anatomy.body)
 			if part == null:
 				anatomy.regen = 0
 				break
-			if part.is_crippled():
-				_mend(part, true)
 			part.hp += 1
 			anatomy.regen -= WHOLE
 			if part.hp >= part.max_hp and part.wounds.has(CriticalCondition.WOUND):
@@ -71,18 +80,30 @@ static func turns_to_heal(zone: Zone, e: Entity) -> int:
 	if anatomy == null:
 		return 0
 	var points := 0
+	var crippled := 0
 	for part: BodyPart in anatomy.body.parts.values():
 		if not _bleeding(e, part.id):
-			points += maxi(0, part.max_hp - part.hp)
+			points += maxi(0, part.max_hp - maxi(part.hp, 1))
+			crippled += 1 if part.is_crippled() else 0
 	var wait := maxi(0, anatomy.hurt_turn + CALM_TURNS - zone.turn())
-	return wait + ceili(maxf(0.0, points * WHOLE - anatomy.regen) / rate(zone, e))
+	var r := float(rate(zone, e))
+	# Crippled parts mend in their own pool, alongside the rest; take the longer of the two.
+	return wait + ceili(maxf(maxf(0.0, points * WHOLE - anatomy.regen), maxf(0.0, crippled * MEND - anatomy.mend)) / r)
 
 
 ## The part with the lowest share of its maximum that can heal, in body order on a tie; or null.
+## The first crippled part that isn't bleeding, in body order, or null.
+static func _first_crippled(e: Entity, body: Body) -> BodyPart:
+	for part: BodyPart in body.parts.values():
+		if part.is_crippled() and not _bleeding(e, part.id):
+			return part
+	return null
+
+
 static func _most_hurt(e: Entity, body: Body) -> BodyPart:
 	var best: BodyPart = null
 	for part: BodyPart in body.parts.values():
-		if part.hp >= part.max_hp or _bleeding(e, part.id):
+		if part.hp >= part.max_hp or part.is_crippled() or _bleeding(e, part.id):
 			continue
 		if best == null or float(part.hp) / part.max_hp < float(best.hp) / best.max_hp:
 			best = part

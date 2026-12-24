@@ -84,3 +84,23 @@ func test_an_infirmary_nearby_doubles_the_rate() -> void:
 	assert_int(Healing.rate(z, z.hero())).is_equal(alone * 2)
 	z.hero().pos = Vector2i(0, 6)
 	assert_int(Healing.rate(z, z.hero())).is_equal(alone)
+
+
+## Ruairi's card (2026-12-24): a crippled limb takes about a day at the base rate; by an infirmary,
+## half its own time. Sleep
+## carries you through it and you wake healed, with a scar.
+func test_sleeping_off_a_crippled_leg_by_the_infirmary_takes_half_a_day() -> void:
+	var z := _zone(12 * 60)
+	Buildings.raise(z, z.hero_id, "infirmary", Vector2i(3, 4))
+	z.hero().pos = Vector2i(2, 6)
+	var leg := (z.hero().get_part("Anatomy") as Anatomy).body.part("leg_l")
+	leg.hp = 0
+	leg.wounds.append("crippled")
+	var doubled := Healing.rate(z, z.hero())
+	z.hero().pos = Vector2i(0, 6)
+	assert_int(Healing.rate(z, z.hero()) * 2).is_equal(doubled)  # the infirmary halves the time
+	z.hero().pos = Vector2i(2, 6)
+	var v := Rest.sleep(z)
+	assert_str(str(v["woke"])).is_equal("healed")
+	assert_int(int(v["turns"])).is_between(Healing.MEND / doubled, Healing.MEND / doubled + 60)
+	assert_bool(leg.wounds.has("scar")).is_true()

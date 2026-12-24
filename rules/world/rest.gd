@@ -34,7 +34,7 @@ static func _anything_hostile(zone: Zone, who: Entity) -> bool:
 ## Whether any part of `who` can still regenerate.
 static func needs_healing(zone: Zone, who: Entity) -> bool:
 	var anatomy := who.get_part("Anatomy") as Anatomy
-	return anatomy != null and Healing._most_hurt(who, anatomy.body) != null
+	return anatomy != null and (Healing._most_hurt(who, anatomy.body) != null or Healing._first_crippled(who, anatomy.body) != null)
 
 
 ## Sleeps the hero. {ok, reason, turns, woke}: woke is "healed", "dawn", "hostile_in_sight", "hurt"
