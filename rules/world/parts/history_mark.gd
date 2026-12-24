@@ -5,3 +5,4 @@ extends Part
 ## that people's own boastful voice (Caves of Qud's sultan murals and engravings). See Lore.
 
 var slot := 0
+var event := ""  # the one carving this stone holds, set when first read (Qud: one gospel an engraving)

@@ -629,7 +629,7 @@ func _status_text() -> String:
 		parts.append("%s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, _wound_words(part)])
 	var powers := _powers()
 	var lines := PackedStringArray([
-		"%s    %s, level %d %s    XP %d (next level at %d)" % [_clock(), hero.display_name, hero.level, db.options[hero.archetype_id].display_name, hero.xp, hero.level * Hero.XP_PER_LEVEL],
+		"%s    %s, level %d %s    XP %d (%s)" % [_clock(), hero.display_name, hero.level, db.options[hero.archetype_id].display_name, hero.xp, "held at level %d until classes come in a later build" % hero.level if hero.at_class_gate() else "next level at %d" % (hero.level * Hero.XP_PER_LEVEL)],
 		"Energy %d/%d (+%d each turn)" % [powers.energy, powers.max_energy, powers.restored],
 		"Body: " + ", ".join(parts),
 		"Aiming at: %s    Carrying %d of %d lb%s    Aetherium %d    %s" % [aim_part.replace("_", " "), zone.carried_weight(h), zone.carry_capacity(h), " (too much to move)" if zone.overburdened(h) else "", Trade.aetherium(zone, h), _wielding_text(h)],
@@ -1093,7 +1093,8 @@ const WAIT_A_WHILE := 60  # Shift+Space waits up to this many turns
 
 ## A step key does what clicking the tile that way does with no mode on: step, talk, row, travel.
 func _step_key(code: int) -> void:
-	if zone.hero() == null or not STEP_KEYS.has(code):
+	# A conversation holds you, as in Qud: leave it (Esc or a choice) before you walk.
+	if zone.hero() == null or not STEP_KEYS.has(code) or not talk_view.is_empty():
 		return
 	mode = ""
 	_click(zone.hero().pos + STEP_KEYS[code])
@@ -1277,6 +1278,8 @@ func _do(action: Dictionary) -> void:
 		talk_view = {}
 	if str(action["type"]) == "row":
 		_say("You row the currach across the Sound. It takes an hour and a half.")
+	if str(action["type"]) == "search" and zone.deeds.entries.slice(before).filter(func(d: Dictionary) -> bool: return str(d.get("type", "")) == "found").is_empty():
+		_say("You search the ground around you and find nothing new.")
 	if str(action["type"]) in ["claim", "build", "take_down"]:
 		_rebuild()  # the heart's glow, or a building's walls and doorway, change the ground
 	if str(action["type"]) == "smash" and zone.grid.terrain(action["to"]) == TileGrid.RUBBLE:
@@ -1422,6 +1425,8 @@ func _report(was: Zone, before: int) -> void:
 			"carving_read", "relic_read":
 				for sid: String in d.get("told", []):
 					_say("The System gives you the words. %s" % str(hero.secrets.get(sid, {}).get("text", "")))
+			"carving_again":
+				_say("You read the stone again. %s You know this already." % str(d.get("text", "")))
 			"carving_known":
 				_say("The stone holds nothing you haven't read: the System has given you all it says of the %s." % str(d.get("people", "")))
 

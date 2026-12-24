@@ -104,8 +104,8 @@ func validate_history() -> PackedStringArray:
 			if (a.get("materials", {}).get(terrain, []) as Array).is_empty():
 				out.append("history: artifact %s has no material for %s" % [kind, terrain])
 	for t: String in history.temperaments:
-		if (history.temperaments[t].get("weights", {}) as Dictionary).is_empty() or (history.temperaments[t].get("roles", {}) as Dictionary).is_empty():
-			out.append("history: temperament %s needs weights and roles" % t)
+		if (history.temperaments[t].get("weights", {}) as Dictionary).is_empty() or (history.temperaments[t].get("roles", {}) as Dictionary).is_empty() or not history.temperaments[t].has("usurp"):
+			out.append("history: temperament %s needs weights, roles and usurp" % t)
 	for key: String in HistoryWriter.SLOTS:
 		if not history_texts.has(key):
 			out.append("history: no text for %s" % key)

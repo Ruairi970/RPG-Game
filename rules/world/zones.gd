@@ -221,7 +221,7 @@ const LORE := {
 	"church_bay": [{"blueprint": "old_carving", "id": "church_bay_carving", "at": Vector2i(24, 1), "slot": 2, "since": 8}],
 	"east_light": [
 		{"blueprint": "old_carving", "id": "east_light_carving", "at": Vector2i(10, 4), "slot": 3, "since": 8},
-		{"blueprint": "relic_cache", "id": "east_light_relic", "at": Vector2i(6, 15), "difficulty": 10, "since": 8},
+		{"blueprint": "relic_cache", "id": "east_light_relic", "at": Vector2i(6, 15), "difficulty": 8, "since": 8},
 	],
 	"ballycastle_seafront": [{"blueprint": "old_carving", "id": "seafront_carving", "at": Vector2i(16, 17), "slot": 4, "since": 8}],
 }
@@ -410,7 +410,9 @@ static func _place_things(z: Zone, zone_id: String, db: ContentDB, after: int) -
 		var cache := lore.get_part("RelicCache") as RelicCache
 		if cache != null:
 			cache.difficulty = int(thing.get("difficulty", cache.difficulty))
-		z.add(lore, thing["at"])
+		# A saved zone may have someone or something on the spot; stand on the nearest free tile.
+		if not z.add(lore, thing["at"]):
+			z.add(lore, z.place_near(lore, thing["at"]))
 	for box: Dictionary in CONTAINERS.get(zone_id, []):
 		if int(box.get("since", 0)) <= after or z.entities.has(str(box["id"])):
 			continue

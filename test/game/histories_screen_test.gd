@@ -107,3 +107,47 @@ func test_the_integration_chronicle_starts_with_a_capital() -> void:
 	var view := _view("brockley", 5)
 	var e: Dictionary = view.world.history.events[-1]
 	assert_str(str(e["chronicle"])).contains(". The ")
+
+
+
+## Play-through: a search that finds nothing said nothing.
+func test_a_search_that_finds_nothing_says_so() -> void:
+	var view := _view("brockley", 5)
+	view.zone.hero().pos = view.zone.place_near(view.zone.hero(), Vector2i(20, 15))
+	view._do({"type": "search"})
+	assert_str(view.log_lines[-1]).contains("find nothing")
+
+
+## Play-through: at the class gate the line read "XP 1425 (next level at 500)".
+func test_the_xp_line_says_when_levels_wait_for_a_class() -> void:
+	var view := _view("brockley", 5)
+	view.hero.gain_xp(1400, view.db)
+	assert_bool(view.hero.at_class_gate()).is_true()
+	assert_str(view._status_text()).contains("held at level")
+
+
+## Play-through: with the salt rite open, the arrow keys walked the hero away mid-talk.
+func test_arrow_keys_do_not_walk_while_someone_is_talking() -> void:
+	var view := _view("church_bay", 5)
+	var npc: Entity = view.zone.entities["cathal"]
+	var h: Entity = view.zone.hero()
+	h.pos = Zone.CARRIED
+	h.pos = view.zone.place_near(h, npc.pos)
+	view.zone.plan_all()
+	# Find a key that walks the hero when nobody is talking, and step back.
+	var walk := -1
+	for key in [KEY_DOWN, KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_KP_1, KEY_KP_3, KEY_KP_7, KEY_KP_9]:
+		var from: Vector2i = view.zone.hero().pos
+		view._step_key(key)
+		_key(view, KEY_ESCAPE)  # a key toward Cathal opens a talk instead; close it
+		if view.zone.hero().pos != from:
+			walk = key
+			view.zone.hero().pos = from
+			break
+	assert_int(walk).is_not_equal(-1)
+	view._open_talk("cathal")
+	assert_bool(view.talk_view.is_empty()).is_false()
+	var at: Vector2i = view.zone.hero().pos
+	view._step_key(walk)
+	assert_that(view.zone.hero().pos).is_equal(at)
+	assert_bool(view.talk_view.is_empty()).is_false()
