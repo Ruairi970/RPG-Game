@@ -18,5 +18,11 @@ extends Resource
 ## Strength, Dexterity, Constitution, Ethera, Regeneration per level from 6. Sums to 5.
 @export var growth: PackedInt32Array = [1, 1, 1, 1, 1]
 @export var actions: PackedStringArray = []
+## What the class always does for you, in words, and as effect tags the systems read
+## ("mark_range:8"). Tags are content: code acts on the tag, never on the class.
+@export_multiline var passive_text: String = ""
+@export var passive: PackedStringArray = []
+## false keeps a class out of the gate's offers until its deeds exist in the world (Hidebound).
+@export var offered: bool = true
 @export_multiline var hint: String = ""
 @export_multiline var trade_off: String = ""

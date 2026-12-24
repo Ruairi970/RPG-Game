@@ -26,6 +26,7 @@ var ticked_turn := -1  # the last turn turn_tick went out for (-1: not yet)
 var next_at: Dictionary = {}  # entity id -> ticks
 var arrival: Dictionary = {}  # entity id -> int
 var deeds := DeedLog.new()
+var means := ""  # how the current harm is done ("power:mark", "lightning"); "" means a strike
 var lure := NO_LURE  # the last noise that sound hunters go to
 var pools: Dictionary = {}  # Vector2i -> {liquid id: drams} (see Liquids)
 var built_for := 0  # the milestone whose zone tables built this zone (see Zones.upgrade); 0 before Q6
@@ -319,6 +320,13 @@ func minute_of_day() -> int:
 ## Returns {"ok", "reason"}.
 ## Parts may veto it first through before_action; a veto spends no time.
 func act(action: Dictionary) -> Dictionary:
+	var deeds_before := deeds.entries.size()
+	var result := _act(action)
+	PathFeed.observe(self, deeds_before)
+	return result
+
+
+func _act(action: Dictionary) -> Dictionary:
 	advance()
 	var h := hero()
 	if h == null or not _alive(h):
@@ -673,7 +681,9 @@ func _use_power(h: Entity, kind: String, target_id: String) -> void:
 		"mark":
 			var target: Entity = entities[target_id]
 			powers.marks[target_id] = true
+			means = "power:mark"
 			hurt(target, "torso", 1, h)
+			means = ""
 			deeds.record("marked", turn(), {"actor": hero_id, "target": target_id, "target_kind": target.blueprint, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 			if not is_alive(target):
 				powers.marks.erase(target_id)
@@ -1073,6 +1083,8 @@ func _act_out(e: Entity) -> int:
 	match str(it.get("kind", "")):
 		"melee":
 			var target: Entity = entities.get(str(it["target"]))
+			if target != null and target.id == hero_id and _alive(target) and not TileGrid.is_adjacent(e.pos, target.pos):
+				deeds.record("spoiled", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "how": "stepped_away", "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 			if target != null and _alive(target) and TileGrid.is_adjacent(e.pos, target.pos):
 				brain.attacks_made += 1
 				var blow := Combat.strike(self, e, target, str(it["part"]), 0)
@@ -1089,6 +1101,8 @@ func _act_out(e: Entity) -> int:
 					deeds.record("enemy_struck", turn(), {"actor": e.id, "target": victim.id, "target_kind": victim.blueprint, "part": blow["part"], "pens": blow["pens"], "damage": blow["damage"], "credit": DeedLog.CREDIT_NONE})
 				else:
 					deeds.record("enemy_missed", turn(), {"actor": e.id, "target": str(tile), "credit": DeedLog.CREDIT_NONE})
+					if str(it.get("target", "")) == hero_id:
+						deeds.record("spoiled", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "how": "stepped_away", "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 		"move", "flee":
 			var step: Vector2i = it.get("step", e.pos)
 			var cost := delay(e, ACTION_COST)
@@ -1356,10 +1370,23 @@ func _step_toward(e: Entity, goal: Vector2i) -> int:
 	return delay(e, ACTION_COST)
 
 
+## A creature whose attack on the hero was on show, and will now never land: the hero spoiled it.
+func _spoil_if_aimed_at_hero(e: Entity, how: String) -> void:
+	var it := intent_of(e.id)
+	if not bool(it.get("ready", false)) or not ["melee", "ranged"].has(str(it.get("kind", ""))):
+		return
+	var at_hero := str(it.get("target", "")) == hero_id
+	if not at_hero and it.has("tiles") and hero() != null:
+		at_hero = (it["tiles"] as Array).has(hero().pos)
+	if at_hero:
+		deeds.record("spoiled", turn(), {"actor": hero_id, "target": e.id, "target_kind": e.blueprint, "how": how, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+
+
 func _on_killed(victim: Entity, killer: Entity) -> void:
 	var by := killer.id if killer != null else ""
 	var credit := DeedLog.CREDIT_PLAYER if by == hero_id else DeedLog.CREDIT_NONE
-	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "credit": credit})
+	deeds.record("killed", turn(), {"actor": by, "target": victim.id, "target_kind": victim.blueprint, "means": means if means != "" else "strike", "credit": credit})
+	_spoil_if_aimed_at_hero(victim, "killed")
 	Hub.move_out(self, victim.id)
 	fallen[victim.id] = {"name": name_of(victim.id), "by": by, "by_name": name_of(by) if by != "" else "", "zone": id, "turn": turn()}
 	var faction := Factions.faction_of(self, victim)

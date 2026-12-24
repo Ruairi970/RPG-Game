@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PathRuleDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/path_rule_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crafted"
+deed = "crafted"
+where = {}
+kind = "crafted"
+key_fields = PackedStringArray("recipe")
+fields = PackedStringArray("recipe")
+name_field = "recipe"
+text = "You made your first {name}."

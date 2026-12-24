@@ -225,6 +225,8 @@ func choose_class(db: ContentDB, chosen: String) -> String:
 	var def: ClassDef = db.classes.get(chosen)
 	if def == null or def.archetype != archetype_id:
 		return "not_your_archetype"
+	if not def.offered:
+		return "not_offered"
 	var check := ClassRules.check(def, journal)
 	if not check["eligible"]:
 		return "not_earned"
@@ -232,6 +234,22 @@ func choose_class(db: ContentDB, chosen: String) -> String:
 	class_id = chosen
 	gain_xp(0, db)
 	return ""
+
+
+## The gate's offers for this archetype, baseline first: each with whether it is earned, the
+## progress toward it, the path entries that earned it, and what it gives.
+func class_offers(db: ContentDB) -> Array:
+	var out: Array = []
+	for cid in db.classes_of(archetype_id):
+		var def: ClassDef = db.classes[cid]
+		if not def.offered:
+			continue
+		var check := ClassRules.check(def, journal)
+		out.append({"id": cid, "name": def.display_name, "baseline": def.baseline, "eligible": check["eligible"],
+			"progress": check["progress"], "because": check["because"], "growth": def.growth,
+			"action": def.actions[0] if not def.actions.is_empty() else "", "description": def.description,
+			"passive": def.passive_text, "hint": def.hint, "trade_off": def.trade_off})
+	return out
 
 
 ## Every effect tag this hero carries: creator choices, awakening and skill techniques.
@@ -249,6 +267,11 @@ func effects(db: ContentDB) -> PackedStringArray:
 				var bits := entry.split("|")
 				if bits[0] == awakening:
 					out.append(bits[3])
+	var cls: ClassDef = db.classes.get(class_id)
+	if cls != null:
+		out.append_array(cls.passive)
+		for action in cls.actions:
+			out.append("verb:" + action)
 	if skill_rank("melee") >= 2:
 		out.append("long_reach")
 	if skill_rank("throwing") >= 2:
