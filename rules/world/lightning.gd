@@ -54,6 +54,9 @@ static func discharge(zone: Zone, user: Entity, item_id: String, to: Vector2i) -
 			zone.means = "lightning"
 			zone.hurt(victim, "torso", int(ev.data["damage"]), user)
 			zone.means = ""
+	var powers := user.get_part("SystemPowers") as SystemPowers
+	if powers != null and powers.discharge_energy > 0:
+		powers.energy = mini(powers.max_energy, powers.energy + powers.discharge_energy)
 	zone.deeds.record("discharged", zone.turn(), {"actor": user.id, "target": str(to), "hits": (shot["hits"] as Array).duplicate(), "credit": DeedLog.CREDIT_PLAYER if user.id == zone.hero_id else DeedLog.CREDIT_NONE, "intent": "deliberate"})
 	return ""
 

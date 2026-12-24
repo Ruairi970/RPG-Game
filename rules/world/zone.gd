@@ -534,6 +534,9 @@ func _act(action: Dictionary) -> Dictionary:
 		"mark", "hold", "salvage":
 			_use_power(h, str(action["type"]), str(action.get("target", "")))
 			cost = delay(h, ACTION_COST)
+		"root", "detonate", "counter", "flurry", "lamp", "burning_glass":
+			ClassPowers.use(self, h, action)
+			cost = delay(h, ACTION_COST)
 		"wait":
 			cost = delay(h, ACTION_COST)
 		"search":

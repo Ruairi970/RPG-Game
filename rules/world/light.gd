@@ -47,7 +47,12 @@ static func sources(zone: Zone) -> Array:
 		if flame != null and flame.lit:
 			var at := where(zone, e)
 			if at != Zone.CARRIED:
-				out.append([at, flame.radius])
+				var radius := flame.radius
+				# Glasswright (carried_light tag): what the hero carries lights further.
+				var hero := zone.hero()
+				if e.pos == Zone.CARRIED and hero != null and zone.hero_data != null and (hero.get_part("Inventory") as Inventory) != null and (hero.get_part("Inventory") as Inventory).items.has(e.id):
+					radius += zone.hero_data.mod(zone.db, "carried_light")
+				out.append([at, radius])
 	return out
 
 

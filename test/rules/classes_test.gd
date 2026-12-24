@@ -84,3 +84,15 @@ func test_choosing_at_the_gate_applies_held_levels_and_growth() -> void:
 	assert_int(int(hero.attrs["str"])).is_equal(int(before["str"]) + growth[0])
 	assert_int(int(hero.attrs["con"])).is_equal(int(before["con"]) + growth[2])
 	assert_bool(hero.available_actions(db).has("counter")).is_true()
+
+
+## Choosing in a running world gives the hero on the map the class action and passive at once.
+func test_choosing_in_the_world_gives_the_action_on_the_map() -> void:
+	var hero := _hero("wildcaller")
+	var w := World.new_game(hero, db, "church_bay", 12 * 60)
+	hero.gain_xp(4 * Hero.XP_PER_LEVEL, db)
+	assert_str(w.choose_class("rootbinder")).is_empty()
+	var powers := w.active.hero().get_part("SystemPowers") as SystemPowers
+	assert_bool(powers.verbs.has("root")).is_true()
+	assert_int(powers.mark_range).is_equal(SystemPowers.MARK_RANGE + 2)
+	assert_str(w.choose_class("rootbinder")).is_equal("not_at_gate")
