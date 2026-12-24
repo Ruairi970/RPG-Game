@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PathRuleDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/path_rule_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "modded"
+deed = "modded"
+where = {}
+kind = "modded"
+key_fields = PackedStringArray("mod", "item")
+fields = PackedStringArray("mod", "item")
+name_field = "mod"
+text = "You put a {name} mod on something you carry."

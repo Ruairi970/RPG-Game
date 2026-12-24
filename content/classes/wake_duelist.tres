@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wake_duelist"
+archetype = "breaker"
+display_name = "Wake Duelist"
+description = "You strike where they are open. Flurry (4 energy): two strikes at a creature beside you that is exposed: flanked, dazed, or not hunting you."
+baseline = false
+requirements = PackedStringArray("spoiled|2|target||Spoil the shown attack of two different creatures: step out of reach, or kill them before it lands")
+growth = PackedInt32Array(2, 2, 0, 0, 1)
+actions = PackedStringArray("flurry")
+passive_text = "Your blows get +1 penetration against an exposed creature."
+passive = PackedStringArray("exposed_pv:1")
+offered = true
+hint = "Read what a creature will do, then make sure it never lands."
+trade_off = "Flurry does nothing to a creature squared up to you alone: set it up first."

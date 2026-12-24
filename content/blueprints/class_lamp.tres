@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "class_lamp"
+inherits = "base_object"
+display_name = "Lamp"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "spear", "name": "Lamp"}}, {"type": "Description", "params": {"text": "A lamp of scrap and System light. It lights four tiles around it, and every five turns it either scorches the nearest hostile creature or eases its maker's worst wound."}}, {"type": "Physics", "params": {"solid": true, "weight": 5}}, {"type": "LightSource", "params": {"radius": 4}}, {"type": "Lamp", "params": {}}])

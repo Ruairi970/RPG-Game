@@ -53,6 +53,22 @@ text. A new event kind needs a function in the sim, its key in HistoryWriter.SLO
 `rules/world/lore.gd` brings the history into play (examine, the relic, the journal list); World
 gives every zone its history (`dress_zone`).
 
+## Classes and the path (Q8.1)
+- A deed the hero earns (credit "player") lands in the zone's DeedLog. After each hero action,
+  `PathFeed.observe` (rules/progression/path_feed.gd) matches it against content/path rules and
+  notes it on `Hero.journal` once per key. Class requirements (`ClassDef.requirements`) read only
+  that journal, through `ClassRules.check`.
+- `Hero.class_offers` lists the gate's classes; `World.choose_class` takes one and refreshes the
+  hero's SystemPowers (actions, passives, maxima).
+- Class actions live in rules/world/class_powers.gd; zone.gd only routes them. Passives are effect
+  tags on the class (`mark_range:2`, `exposed_pv:1`) that SystemPowers, Combat, Lightning and
+  Light read through `Hero.mod`; no code names a class.
+- `Zone.means` says how a hurt is being dealt ("strike", "power:mark", "lightning", "fire"); a
+  system that sets it saves the old value and puts it back. The killed deed carries it.
+- Spoiled blows (a shown attack on the hero that never lands) are recorded by rules/world/spoils.gd.
+- To add a class: a ClassDef file, any new path rule it needs, and (only if it brings a new
+  action) a case in ClassPowers.
+
 ## Adding a system
 1. Name the Qud behaviour it copies (docs/research/caves-of-qud-deep-dive.md) and its parity row.
 2. List the systems it should meet (water, fire, light, noise, wounds, factions, the hub) in the plan.

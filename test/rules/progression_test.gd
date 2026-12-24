@@ -23,7 +23,7 @@ func _place_all(hero: Hero, key: String) -> void:
 
 func test_content_validates() -> void:
 	assert_array(Array(db.errors)).is_empty()
-	assert_int(db.classes.size()).is_equal(5)
+	assert_int(db.classes.size()).is_equal(7)  # six on offer (Q8.1) and Hidebound held back
 
 
 func test_every_origin_opens_two_archetypes() -> void:
@@ -89,7 +89,7 @@ func test_no_special_deeds_still_get_the_baseline() -> void:
 	for class_id in db.classes_of("wildcaller"):
 		var check := ClassRules.check(db.classes[class_id], hero.journal)
 		assert_bool(check["eligible"]).override_failure_message(class_id).is_equal(class_id == "rootbinder")
-	assert_str(hero.choose_class(db, "hidebound")).is_equal("not_earned")
+	assert_str(hero.choose_class(db, "stormcaller")).is_equal("not_earned")
 	assert_str(hero.choose_class(db, "rootbinder")).is_equal("")
 	assert_bool(hero.available_actions(db).has("root")).is_true()
 
@@ -99,8 +99,8 @@ func test_same_start_different_deeds_open_different_classes() -> void:
 	protector.note("bond_created", "seal_pup", {"site": "platform", "target": "seal_pup", "text": "You calmed the stranded seal pup."})
 	protector.note("ally_protected", "platform:seal_pup", {"site": "platform", "target": "seal_pup", "text": "You took the seal bull's blow for the pup."})
 	var caster := _wildcaller()
-	caster.note("spell_victory", "platform", {"site": "platform", "source": "mark", "text": "A Mark ended the fight on Platform 2."})
-	caster.note("spell_victory", "patrol_hall", {"site": "patrol_hall", "source": "mark", "text": "A Mark ended the fight in the Maintenance Hall."})
+	caster.note("power_kill", "power_kill|foe1", {"target_kind": "system_ram", "text": "You killed a System ram with the System's power."})
+	caster.note("power_kill", "power_kill|foe2", {"target_kind": "rail_hound", "text": "You killed a rail hound with the System's power."})
 	var hidebound: ClassDef = db.classes["hidebound"]
 	var stormcaller: ClassDef = db.classes["stormcaller"]
 	assert_bool(ClassRules.check(hidebound, protector.journal)["eligible"]).is_true()
@@ -122,8 +122,8 @@ func test_protection_before_the_bond_does_not_count() -> void:
 
 func test_repeated_deeds_never_add_credit() -> void:
 	var hero := _wildcaller()
-	assert_bool(hero.note("spell_victory", "platform", {"site": "platform"})).is_true()
-	assert_bool(hero.note("spell_victory", "platform", {"site": "platform"})).is_false()
+	assert_bool(hero.note("power_kill", "power_kill|foe1", {"target_kind": "system_ram"})).is_true()
+	assert_bool(hero.note("power_kill", "power_kill|foe1", {"target_kind": "system_ram"})).is_false()
 	var check := ClassRules.check(db.classes["stormcaller"], hero.journal)
 	assert_int(int(check["progress"][0]["have"])).is_equal(1)
 
@@ -132,8 +132,8 @@ func test_deeds_after_the_class_do_not_count_for_classes() -> void:
 	var hero := _wildcaller()
 	hero.gain_xp(4 * Hero.XP_PER_LEVEL, db)
 	hero.choose_class(db, "rootbinder")
-	hero.note("spell_victory", "platform", {"site": "platform"})
-	hero.note("spell_victory", "patrol_hall", {"site": "patrol_hall"})
+	hero.note("power_kill", "power_kill|foe1", {"target_kind": "system_ram"})
+	hero.note("power_kill", "power_kill|foe2", {"target_kind": "rail_hound"})
 	assert_bool(ClassRules.check(db.classes["stormcaller"], hero.journal)["eligible"]).is_false()
 
 

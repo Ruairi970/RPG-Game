@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ClassDef" format=3]
+
+[ext_resource type="Script" path="res://rules/progression/class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "glasswright"
+archetype = "artificer"
+display_name = "Glasswright"
+description = "You bend light to your will. Burning glass (5 energy): in daylight, or standing in light, focus a lens on a tile you can see within 5: anything that burns there catches fire."
+baseline = false
+requirements = PackedStringArray("crafted|2|target||Craft two different things", "modded|1|||Put a mod on an item")
+growth = PackedInt32Array(0, 2, 0, 2, 1)
+actions = PackedStringArray("burning_glass")
+passive_text = "Torches and lamps you carry light 1 tile further."
+passive = PackedStringArray("carried_light:1")
+offered = true
+hint = "Make things with your hands: two different recipes and one mod."
+trade_off = "Burning glass needs light and something that burns."

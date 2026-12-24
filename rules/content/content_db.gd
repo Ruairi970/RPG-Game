@@ -9,6 +9,7 @@ const BLUEPRINTS_DIR := "res://content/blueprints"
 const CONVERSATIONS_DIR := "res://content/conversations"
 const QUESTS_DIR := "res://content/quests"
 const RECIPES_DIR := "res://content/recipes"
+const PATH_DIR := "res://content/path"
 const BUILDINGS_DIR := "res://content/buildings"
 const HISTORY_FILE := "res://content/history/history.tres"
 const HISTORY_TEXTS_DIR := "res://content/history/texts"
@@ -20,6 +21,7 @@ var blueprints := Blueprints.new()
 var conversations: Dictionary = {}  # id -> ConversationDef
 var quests: Dictionary = {}  # id -> QuestDef
 var recipes: Dictionary = {}  # id -> RecipeDef
+var path_rules: Dictionary = {}  # id -> PathRuleDef (deeds that fill the hero's path)
 var buildings: Dictionary = {}  # id -> BuildingDef
 var history: HistoryDef  # what generated histories are built from
 var history_texts: Dictionary = {}  # text key -> HistoryTextDef
@@ -49,7 +51,27 @@ static func load_default() -> ContentDB:
 		if def is HistoryTextDef:
 			db.add_history_text(def)
 	db.errors.append_array(db.validate_history())
+	for def: Resource in _load_resources(PATH_DIR):
+		if def is PathRuleDef:
+			if db.path_rules.has(def.id):
+				db.errors.append("duplicate path rule: %s" % def.id)
+			else:
+				db.path_rules[def.id] = def
+	db.errors.append_array(db.validate_path_rules())
 	return db
+
+
+## Every path rule reads a deed, writes a kind, says something, and keys on at least one field.
+func validate_path_rules() -> PackedStringArray:
+	var out := PackedStringArray()
+	for rid: String in path_rules:
+		var r: PathRuleDef = path_rules[rid]
+		if r.id == "" or r.deed == "" or r.kind == "" or r.text == "" or r.key_fields.is_empty():
+			out.append("path rule %s needs an id, deed, kind, text and key fields" % rid)
+		for field: String in r.where:
+			if not (r.where[field] is Array) or (r.where[field] as Array).is_empty():
+				out.append("path rule %s: where.%s needs a list of patterns" % [rid, field])
+	return out
 
 
 static func _load_resources(dir_path: String) -> Array:

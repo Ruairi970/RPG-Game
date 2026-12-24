@@ -305,6 +305,20 @@ func dress_zone(z: Zone) -> void:
 	Lore.dress(z)
 
 
+## Takes a class at the level 5 gate and gives the hero on the map its action and passive now.
+## Returns "" or the reason (Hero.choose_class).
+func choose_class(class_id: String) -> String:
+	var why := hero_data.choose_class(db, class_id)
+	if why != "":
+		return why
+	hero_data.refresh_body(db)
+	var h := active.hero() if active != null else null
+	var powers := h.get_part("SystemPowers") as SystemPowers if h != null else null
+	if powers != null:
+		powers.refresh(hero_data, db)
+	return ""
+
+
 func to_dict() -> Dictionary:
 	var out := {"active": active.to_dict(), "frozen": frozen.duplicate(true), "dead": dead.duplicate(true)}
 	if history != null:

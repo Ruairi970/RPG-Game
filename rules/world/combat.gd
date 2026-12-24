@@ -84,6 +84,9 @@ static func preview(attacker: Entity, victim: Entity, part: String, bonus: int =
 		pv += 1
 		if str(w["rider"]) == "pierce":
 			pv += 1
+	# Wake Duelist (exposed_pv tag): deeper into a creature that is open to you.
+	if zone != null and attacker.id == zone.hero_id and zone.hero_data != null and ClassPowers.exposed(zone, attacker, victim):
+		pv += zone.hero_data.mod(zone.db, "exposed_pv")
 	var av := armor_value(victim, hit, zone)
 	var pens := penetrations(pv, av)
 	var damage := pens * int(w["damage"]) + (bonus if pens > 0 else 0)

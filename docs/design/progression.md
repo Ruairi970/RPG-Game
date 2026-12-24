@@ -57,6 +57,11 @@ Raising a maximum never heals: current hp and energy are clamped, never topped u
 Origin verbs (arc, stabilise, shove, hamstring) stay once a fight with no energy cost: they are
 what you could do before the System.
 
+## Archetypes and classes on the grid (Q8.1)
+The table below is the first pass from the side-view build. Q8.1 rewrote the classes for the grid:
+see docs/superpowers/specs/2026-12-24-q8-classes-design.md for the six on offer (Rootbinder,
+Stormcaller, Chain Guard, Wake Duelist, Lampwright, Glasswright). Hidebound waits for befriending.
+
 ## Archetypes and classes (first pass; names are placeholders for Ruairi)
 | Archetype, start action | Class | Qualification (from the journal) | Growth S/D/C/E/R |
 | --- | --- | --- | --- |
