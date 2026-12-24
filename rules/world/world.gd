@@ -13,14 +13,19 @@ var dead: Dictionary = {}  # entity id -> {"name", "by", "zone", "turn"}
 var hero_data: Hero  # not saved here: the hero file holds it
 var talking: Dictionary = {}  # the open conversation {"npc", "node"}; not saved
 var db: ContentDB  # not saved
+var history: History  # the generated past of the realm the System laid over Earth
 
 
 ## A new world with the hero in `zone_id` at `minute` of the first day.
-static func new_game(hero: Hero, content: ContentDB, zone_id: String, minute: int) -> World:
+## A new game in `zone_id` at `minute`, its history written from `seed_value` (the save's
+## master seed; the creation screen picks a new one each game).
+static func new_game(hero: Hero, content: ContentDB, zone_id: String, minute: int, seed_value := 1) -> World:
 	var w := World.new()
 	w.db = content
 	w.hero_data = hero
+	w.history = History.generate(content, seed_value)
 	w.active = Zones.build(zone_id, hero, content, minute)
+	w.dress_zone(w.active)
 	if zone_id == Zones.START_ZONE:
 		Quests.start(hero, Zones.INTRO_QUEST)
 		w.active.deeds.record("the_light", w.active.turn(), {"actor": "", "target": "brockley", "credit": DeedLog.CREDIT_NONE, "text": "The System speaks in every head at once. Across the Sound, a green-gold light rises over the west of Rathlin."})
@@ -248,6 +253,7 @@ func enter(zone_id: String, at: Vector2i, t: int, max_followers := 99, walking :
 		members.assign(group)
 		z.bring_in(members, z.hero().pos)
 	z.attach_hero(hero_data)
+	dress_zone(z)
 	active = z
 	hero_data.visit(zone_id, db)
 	if Quests.started(hero_data, Zones.INTRO_QUEST) and Zones.INTRO_STEPS.has("enter:" + zone_id):
@@ -293,17 +299,30 @@ func followers_near() -> PackedStringArray:
 	return out
 
 
+## Gives a zone the world's history and turns its relic cache into the relic.
+func dress_zone(z: Zone) -> void:
+	z.history = history
+	Lore.dress(z)
+
+
 func to_dict() -> Dictionary:
-	return {"active": active.to_dict(), "frozen": frozen.duplicate(true), "dead": dead.duplicate(true)}
+	var out := {"active": active.to_dict(), "frozen": frozen.duplicate(true), "dead": dead.duplicate(true)}
+	if history != null:
+		out["history"] = history.to_dict()
+	return out
 
 
-static func from_dict(d: Dictionary, content: ContentDB, hero: Hero) -> World:
+## A saved world. One saved before histories (Q7 and earlier) writes its history from the save's
+## master seed, `seed_value`.
+static func from_dict(d: Dictionary, content: ContentDB, hero: Hero, seed_value := 1) -> World:
 	var w := World.new()
 	w.db = content
 	w.hero_data = hero
+	w.history = History.from_dict(d["history"]) if d.has("history") else History.generate(content, seed_value)
 	w.active = Zone.from_dict(d["active"], content)
 	Zones.upgrade(w.active, content)
 	w.active.attach_hero(hero)
+	w.dress_zone(w.active)
 	for zid: String in d.get("frozen", {}):
 		w.frozen[zid] = JsonUtil.decode(d["frozen"][zid])
 	for eid: String in d.get("dead", {}):

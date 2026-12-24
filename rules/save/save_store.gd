@@ -70,7 +70,9 @@ static func load_world(path: String, db: ContentDB) -> Dictionary:
 		var w := World.new()
 		w.db = db
 		w.hero_data = old["hero"]
+		w.history = History.generate(db, (old["rng"] as RngStreams).master_seed)
 		w.active = old["zone"]
+		w.dress_zone(w.active)
 		return {"ok": true, "hero": old["hero"], "rng": old["rng"], "world": w}
 	var raw := read_json(path + "/hero.json")
 	if not raw["ok"]:
@@ -83,8 +85,9 @@ static func load_world(path: String, db: ContentDB) -> Dictionary:
 	var version := int((json.data as Dictionary).get("version", 0))
 	if version < 1 or version > VERSION:
 		return {"ok": false, "error": "unsupported_version_%d" % version}
-	var world := World.from_dict(json.data["world"], db, hero)
-	return {"ok": true, "hero": hero, "rng": RngStreams.from_dict(raw["data"]["rng"]), "world": world}
+	var rng := RngStreams.from_dict(raw["data"]["rng"])
+	var world := World.from_dict(json.data["world"], db, hero, rng.master_seed)
+	return {"ok": true, "hero": hero, "rng": rng, "world": world}
 
 
 static func _write_temp(tmp_path: String, payload: Dictionary) -> Error:

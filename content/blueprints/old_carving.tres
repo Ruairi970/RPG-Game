@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlueprintDef" format=3]
+
+[ext_resource type="Script" path="res://rules/world/blueprint_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "old_carving"
+inherits = "base_object"
+abstract = false
+display_name = "Carved standing stone"
+parts = Array[Dictionary]([{"type": "Render", "params": {"sprite": "axe_mark", "name": "Carved standing stone"}}, {"type": "Description", "params": {"text": "A standing stone that was not here before the System came, cut with lines in no tongue anyone on Earth speaks. Examine it and the System gives you the words, the way it gives you everything else."}}, {"type": "Physics", "params": {"solid": true, "weight": 400}}, {"type": "HistoryMark", "params": {}}])

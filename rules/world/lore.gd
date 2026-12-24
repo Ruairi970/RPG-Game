@@ -1,0 +1,122 @@
+class_name Lore
+extends RefCounted
+## How the generated history reaches the player (docs/superpowers/specs/2026-12-24-histories-design.md),
+## the way Caves of Qud scatters sultan gospels on engravings, relics and the water ritual:
+## - examining a thing with a Secret tells its note; with a HistoryMark, the next untold carving of
+##   its people; with a Relic, the chronicle of the artifact's making;
+## - dress() turns a RelicCache into the history's relic, hidden where the cache was;
+## - the salt rite tells the next untold chronicle (Rite).
+## Every fragment is a secret ("history:<event>:carving" or ":chronicle"): 25 XP the first time,
+## shareable in the rite. Rules here name no place, person or event: all comes from the history.
+
+const PREFIX := "history:"
+
+
+## Examines `thing` for the hero entity `h`.
+static func examine(zone: Zone, h: Entity, thing: Entity) -> void:
+	var hero := zone.hero_data
+	if hero == null:
+		return
+	var secret := thing.get_part("Secret") as Secret
+	if secret != null and hero.note("secret", thing.id, {"target": thing.id, "site": zone.id, "text": secret.note}):
+		hero.gain_xp(Secret.XP, zone.db)
+		zone.deeds.record("secret_found", zone.turn(), {"actor": h.id, "target": thing.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	if zone.history == null:
+		return
+	if thing.has_part("HistoryMark"):
+		var e := next_carving(zone, thing)
+		if not e.is_empty():
+			Rite.learn_secret(zone, hero, secret_id(e, "carving"), fragment(zone.history, e, "carving"), thing.id)
+			zone.deeds.record("carving_read", zone.turn(), {"actor": h.id, "target": thing.id, "event": str(e["id"]), "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
+	var relic := thing.get_part("Relic") as Relic
+	if relic != null and zone.history.artifacts.has(relic.artifact):
+		for e: Dictionary in artifact_events(zone.history, relic.artifact):
+			Rite.learn_secret(zone, hero, secret_id(e, "chronicle"), fragment(zone.history, e, "chronicle"), thing.id)
+
+
+static func secret_id(e: Dictionary, kind: String) -> String:
+	return "%s%s:%s" % [PREFIX, e["id"], kind]
+
+
+## The people a carving speaks for.
+static func people_of(history: History, thing: Entity) -> String:
+	var ids := history.people_ids()
+	var mark := thing.get_part("HistoryMark") as HistoryMark
+	return ids[mark.slot % ids.size()] if mark != null and not ids.is_empty() else ""
+
+
+## The next untold carving `thing` holds for the hero: its people's most notable event not yet
+## known, or {} when none is left (review focus 3 and 4).
+static func next_carving(zone: Zone, thing: Entity) -> Dictionary:
+	var people := people_of(zone.history, thing)
+	for e: Dictionary in zone.history.notable(people):
+		if not zone.hero_data.secrets.has(secret_id(e, "carving")):
+			return e
+	return {}
+
+
+static func untold(zone: Zone, thing: Entity) -> bool:
+	return zone.history != null and zone.hero_data != null and not next_carving(zone, thing).is_empty()
+
+
+## The next chronicle someone who knows old stories can tell: the most notable event of all whose
+## chronicle the hero lacks, or {}.
+static func next_chronicle(history: History, hero: Hero) -> Dictionary:
+	if history == null:
+		return {}
+	for e: Dictionary in history.notable():
+		if not hero.secrets.has(secret_id(e, "chronicle")):
+			return e
+	return {}
+
+
+## The making of an artifact, then whatever else happened to it, in order.
+static func artifact_events(history: History, aid: String) -> Array:
+	var out: Array = []
+	for e: Dictionary in history.events:
+		if str(e["artifact"]) == aid:
+			out.append(e)
+	return out
+
+
+## A fragment as the journal and the log show it: who tells it, the year, the words.
+static func fragment(history: History, e: Dictionary, kind: String) -> String:
+	if kind == "carving":
+		var peoples: Array = e["peoples"]
+		var voice := str(history.peoples[peoples[0]]["name"]) if not peoples.is_empty() else ""
+		return "Carved by the %s, year %d of their count: %s" % [voice, int(e["year"]), str(e["carving"])]
+	return "Year %d: %s" % [int(e["year"]), str(e["chronicle"])]
+
+
+## Turns each RelicCache in the zone into the history's relic: the artifact kind's blueprint, its
+## generated name and story, the kind's mods, hidden as the cache was. Does nothing twice.
+static func dress(zone: Zone) -> void:
+	if zone.history == null:
+		return
+	var aid := zone.history.relic()
+	if aid == "":
+		return
+	var caches := PackedStringArray()
+	for eid: String in zone.entities:
+		if (zone.entities[eid] as Entity).has_part("RelicCache"):
+			caches.append(eid)
+	caches.sort()
+	for eid in caches:
+		var cache: Entity = zone.entities[eid]
+		var at := cache.pos
+		var difficulty := (cache.get_part("RelicCache") as RelicCache).difficulty
+		zone.remove_entity(eid)
+		var a: Dictionary = zone.history.artifacts[aid]
+		var kind: Dictionary = zone.db.history.artifacts[a["kind"]]
+		var item := zone.db.blueprints.spawn(str(kind["blueprint"]), eid)
+		var maker := zone.history.full_name(str(a["maker"]))
+		var people := str(zone.history.peoples[a["people"]]["name"]) if zone.history.peoples.has(str(a["people"])) else ""
+		(item.get_part("Render") as Render).name = str(a["name"])
+		(item.get_part("Description") as Description).text = "%s (%s), %s of %s made by %s of the %s, in a world that met ours at the Integration. Examine it to learn its story." % [a["name"], a["meaning"], kind["gloss"], a["material"], maker, people]
+		for mod: String in kind.get("mods", []):
+			Crafting.apply_mod(zone, item, mod)
+		var relic := PartRegistry.create("Relic") as Relic
+		relic.artifact = aid
+		item.add_part(relic)
+		Zone.hide_thing(item, difficulty)
+		zone.add(item, at)

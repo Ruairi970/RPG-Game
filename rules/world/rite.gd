@@ -116,6 +116,8 @@ static func view(w: World, npc: Entity) -> Dictionary:
 	var talk := npc.get_part("Conversation") as Conversation
 	if talk != null and talk.secret_id != "" and not hero.secrets.has(talk.secret_id):
 		choices.append(_costed("rite_buy_secret", "Ask what they know that no one else does. (-%d)" % SECRET_COST, SECRET_COST, bal))
+	if talk != null and talk.lore and not Lore.next_chronicle(w.history, hero).is_empty():
+		choices.append(_costed("rite_lore", "Ask about the stones and stories that came with the System. (-%d)" % SECRET_COST, SECRET_COST, bal))
 	if talk != null and talk.teaches != "" and hero.skill_rank(talk.teaches) < Hero.SKILL_RANKS.size():
 		choices.append(_costed("rite_learn", "Ask them to teach you %s. (-%d)" % [talk.teaches.replace("_", " "), LEARN_COST], LEARN_COST, bal))
 	if talk != null and talk.teaches_recipe != "" and not Crafting.knows(hero, z.db, talk.teaches_recipe):
@@ -150,6 +152,11 @@ static func choose(w: World, npc: Entity, choice_id: String) -> String:
 		var talk := npc.get_part("Conversation") as Conversation
 		_add(rite, -SECRET_COST)
 		learn_secret(z, hero, talk.secret_id, talk.secret_text, npc.id)
+	elif choice_id == "rite_lore":
+		var e := Lore.next_chronicle(w.history, hero)
+		if not e.is_empty():
+			_add(rite, -SECRET_COST)
+			learn_secret(z, hero, Lore.secret_id(e, "chronicle"), Lore.fragment(w.history, e, "chronicle"), npc.id)
 	elif choice_id == "rite_learn":
 		_add(rite, -LEARN_COST)
 		hero.teach(teaches(npc), "trainer:" + npc.id)

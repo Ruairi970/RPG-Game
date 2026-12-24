@@ -142,7 +142,7 @@ const LAYOUTS := {
 }
 
 ## The milestone the zone tables below are written for; saved zones older than it are upgraded.
-const BUILT_FOR := 7
+const BUILT_FOR := 8
 const MARKERS := {
 	"H": "survivor", "h": "rail_hound", "s": "seal_bull", "f": "foghorn",
 	"i": "islander", "r": "system_ram", "o": "rock", "c": "currach", "b": "islander",
@@ -210,6 +210,21 @@ const SALVAGE := {
 		{"blueprint": "fallen_mast", "id": "east_light_mast", "at": Vector2i(14, 14), "since": 7},
 	],
 }
+## Things that came through from the generated past (histories, after Q7): carved standing stones,
+## each speaking for one people of the history (slot, counted round them), and the place the
+## history's relic lies hidden (World dresses it as the relic).
+const LORE := {
+	"brockley": [
+		{"blueprint": "old_carving", "id": "brockley_carving", "at": Vector2i(26, 2), "slot": 0, "since": 8},
+		{"blueprint": "old_carving", "id": "brockley_carving_2", "at": Vector2i(6, 8), "slot": 1, "since": 8},
+	],
+	"church_bay": [{"blueprint": "old_carving", "id": "church_bay_carving", "at": Vector2i(24, 1), "slot": 2, "since": 8}],
+	"east_light": [
+		{"blueprint": "old_carving", "id": "east_light_carving", "at": Vector2i(10, 4), "slot": 3, "since": 8},
+		{"blueprint": "relic_cache", "id": "east_light_relic", "at": Vector2i(6, 15), "difficulty": 10, "since": 8},
+	],
+	"ballycastle_seafront": [{"blueprint": "old_carving", "id": "seafront_carving", "at": Vector2i(16, 17), "slot": 4, "since": 8}],
+}
 ## Chests (Q6): where they stand, who owns them, and what is in them. "since" is the milestone a
 ## thing first appeared in, so a zone saved before it gains it on load (see upgrade).
 const CONTAINERS := {
@@ -227,10 +242,10 @@ const NAMED := {
 }
 ## The people, all invented: name, description, conversation, and what they carry to trade.
 const PEOPLE := {
-	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal", "teaches": "throwing", "recipe": "torch"},
+	"cathal": {"name": "Cathal", "text": "Cathal, who mends nets on the slip most mornings and knows every rock in the bay.", "conversation": "cathal", "teaches": "throwing", "recipe": "torch", "lore": true},
 	"siobhan": {"name": "Siobhán", "text": "Siobhán, who ran the Boathouse for visitors and now trades what is useful.", "conversation": "siobhan", "secret_id": "boathouse_cache", "secret_text": "Siobhán keeps a cache of tools under the Boathouse floor: the loose board by the door.", "goods": ["spear", "sling_stone", "sling_stone"], "aetherium": 20},
 	"maren": {"name": "Maren", "text": "Maren, a ferry mechanic, shut in the harbour ticket office when the rail hounds came.", "conversation": "maren", "teaches": "mechanics"},
-	"niamh": {"name": "Niamh", "text": "Niamh, the lighthouse keeper's assistant, kept inside by the seal bull.", "conversation": "niamh", "teaches": "first_aid", "secret_id": "seal_bull_ears", "secret_text": "The seal bull hunts by sound and barely sees: a noise across the yard draws it off the lighthouse door."},
+	"niamh": {"name": "Niamh", "text": "Niamh, the lighthouse keeper's assistant, kept inside by the seal bull.", "conversation": "niamh", "teaches": "first_aid", "lore": true, "secret_id": "seal_bull_ears", "secret_text": "The seal bull hunts by sound and barely sees: a noise across the yard draws it off the lighthouse door."},
 }
 ## Where and when a new game starts: Ballycastle harbour at 07:50, the morning the System came.
 const START_ZONE := "ballycastle_harbour"
@@ -385,6 +400,17 @@ static func _place_things(z: Zone, zone_id: String, db: ContentDB, after: int) -
 	for thing: Dictionary in SALVAGE.get(zone_id, []):
 		if int(thing.get("since", 0)) > after and not z.entities.has(str(thing["id"])):
 			z.add(db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"])), thing["at"])
+	for thing: Dictionary in LORE.get(zone_id, []):
+		if int(thing.get("since", 0)) <= after or z.entities.has(str(thing["id"])):
+			continue
+		var lore := db.blueprints.spawn(str(thing["blueprint"]), str(thing["id"]))
+		var mark := lore.get_part("HistoryMark") as HistoryMark
+		if mark != null:
+			mark.slot = int(thing.get("slot", 0))
+		var cache := lore.get_part("RelicCache") as RelicCache
+		if cache != null:
+			cache.difficulty = int(thing.get("difficulty", cache.difficulty))
+		z.add(lore, thing["at"])
 	for box: Dictionary in CONTAINERS.get(zone_id, []):
 		if int(box.get("since", 0)) <= after or z.entities.has(str(box["id"])):
 			continue
@@ -407,6 +433,7 @@ static func _dress(z: Zone, e: Entity, person: Dictionary, db: ContentDB) -> voi
 	talk.secret_text = str(person.get("secret_text", ""))
 	talk.teaches = str(person.get("teaches", ""))
 	talk.teaches_recipe = str(person.get("recipe", ""))
+	talk.lore = bool(person.get("lore", false))
 	e.add_part(talk)
 	if not (person.get("goods", []) as Array).is_empty():
 		Trade.stock(z, e, PackedStringArray(person["goods"]))
