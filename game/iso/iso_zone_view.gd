@@ -18,6 +18,7 @@ const TILE_TOP := 0.2
 const WALL_H := 1.4
 const LOW_WALL_H := 0.55
 const TIMBER_WALL_H := 0.8
+const HOVER_REASONS := 3  # reasons for a feeling shown on hover; the rest are counted
 const VIEW_REACH := 15.0  # tiles framed around the hero
 const TERRAIN_HELP := {
 	TileGrid.FLOOR: "Ground. One move to cross.",
@@ -580,13 +581,28 @@ func _carried_count(blueprint: String) -> int:
 	return n
 
 
+## " (crippled)", " (scarred)" or "" after a body part's points.
+func _wound_words(part: BodyPart) -> String:
+	if part.is_crippled():
+		return " (crippled)"
+	return " (scarred)" if part.wounds.has("scar") else ""
+
+
+## A compass word for `to` seen from `from` on the grid (north is up the map's left side).
+func _direction(from: Vector2i, to: Vector2i) -> String:
+	var d := to - from
+	var ns := "north" if d.y < 0 else ("south" if d.y > 0 else "")
+	var ew := "west" if d.x < 0 else ("east" if d.x > 0 else "")
+	return "to the " + (ns + "-" + ew if ns != "" and ew != "" else ns + ew) if ns != "" or ew != "" else "beside you"
+
+
 func _status_text() -> String:
 	var h := zone.hero()
 	var body := (h.get_part("Anatomy") as Anatomy).body
 	var parts := PackedStringArray()
 	for part_id: String in body.parts:
 		var part: BodyPart = body.parts[part_id]
-		parts.append("%s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, " (crippled)" if part.is_crippled() else ""])
+		parts.append("%s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, _wound_words(part)])
 	var powers := _powers()
 	var lines := PackedStringArray([
 		"%s    %s, level %d %s    XP %d (next level at %d)" % [_clock(), hero.display_name, hero.level, db.options[hero.archetype_id].display_name, hero.xp, hero.level * Hero.XP_PER_LEVEL],
@@ -746,14 +762,17 @@ func _hover_text() -> String:
 			var faction := Factions.faction_of(zone, e)
 			lines.append("%s: %s (feeling %d)" % [FACTION_NAMES.get(faction, faction.capitalize()), _attitude(e), Factions.feeling(zone, e, zone.hero())])
 			if Factions.REPUTATION_FACTIONS.has(faction) or not (e.get_part("Brain") as Brain).opinions.is_empty():
-				for why in Factions.reasons(zone, e, zone.hero()):
+				var whys := Factions.reasons(zone, e, zone.hero())
+				for why in whys.slice(0, HOVER_REASONS):
 					lines.append("  " + why)
+				if whys.size() > HOVER_REASONS:
+					lines.append("  and %d more" % (whys.size() - HOVER_REASONS))
 			if Talk.can_talk(zone, e):
 				lines.append("Click them from beside them to talk; press X first to strike.")
 		for part_id: String in anatomy.body.parts:
 			var part: BodyPart = anatomy.body.parts[part_id]
 			var av := Combat.armor_value(e, part_id, zone)
-			lines.append("  %s %d/%d%s" % [part_id.replace("_", " "), part.hp, part.max_hp, "  AV %d" % av if av > 0 else ""])
+			lines.append("  %s %d/%d%s%s" % [part_id.replace("_", " "), part.hp, part.max_hp, _wound_words(part), "  AV %d" % av if av > 0 else ""])
 		if not anatomy.body.severed.is_empty():
 			var lost := PackedStringArray()
 			for part_id in anatomy.body.severed:
@@ -762,8 +781,8 @@ func _hover_text() -> String:
 		var fx := e.get_part("Effects") as Effects
 		if fx != null:
 			lines.append_array(fx.describe())
-		if Fire.describe(e) != "":
-			lines.append(Fire.describe(e) + ". Step into water to put it out.")
+		if Fire.describe(e, zone) != "":
+			lines.append(Fire.describe(e, zone) + ". Step into water to put it out.")
 		if eid == zone.hero_id:
 			continue
 		lines.append("Next: " + zone.describe_intent(eid))
@@ -938,6 +957,10 @@ func _say(line: String) -> void:
 func _process(_delta: float) -> void:
 	if _ui_panel != null and _ui_panel.visible:
 		_ui_panel.position.y = clampf(630.0 - _ui_panel.size.y, 16.0, 250.0)
+	if _ui_hover != null:
+		var box := _ui_hover.get_parent() as Control
+		box.reset_size()
+		box.position.y = clampf(624.0 - box.size.y, 16.0, 120.0)
 
 
 # --- input -------------------------------------------------------------------------------
@@ -950,8 +973,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(_tile_under(event.position))
 	elif event is InputEventKey and event.pressed:
-		if _ui_panel.visible and event.keycode >= KEY_1 and event.keycode <= KEY_9:
-			_pick(event.keycode - KEY_1)
+		if _ui_panel.visible and ((event.keycode >= KEY_1 and event.keycode <= KEY_9) or event.keycode == KEY_0):
+			_pick(9 if event.keycode == KEY_0 else event.keycode - KEY_1)
 			_refresh()
 			return
 		match event.keycode:
@@ -1018,7 +1041,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				build_turn = 0
 				world.talking = {}
 			KEY_F5:
-				_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
+				if zone.hero() == null or not zone.is_alive(zone.hero()):
+					_say("Can't save: you have died. The last save is untouched; F9 loads it.")
+				else:
+					_say("Saved." if save_game(save_path) == OK else "Can't: the save failed; the old save is untouched.")
 			KEY_F9:
 				if not load_game(save_path):
 					_say("Can't: there is no save to load, or it is damaged.")
@@ -1261,7 +1287,12 @@ func _report(was: Zone, before: int) -> void:
 	var order: Array = []
 	var deaths: Array = []
 	for i in range(before, was.deeds.entries.size()):
-		(deaths if str(was.deeds.entries[i]["type"]) == "killed" else order).append(i)
+		if str(was.deeds.entries[i]["type"]) == "killed":
+			deaths.append(i)
+		else:
+			order.append(i)
+			order.append_array(deaths)
+			deaths.clear()
 	order.append_array(deaths)
 	for i: int in order:
 		var d: Dictionary = was.deeds.entries[i]
@@ -1276,6 +1307,9 @@ func _report(was: Zone, before: int) -> void:
 				_say("%s hits %s in the %s for %d." % [_name(str(d["actor"])), whom, str(d["part"]).replace("_", " "), int(d["damage"])])
 			"enemy_missed":
 				_say("%s strikes at an empty tile." % _name(str(d["actor"])))
+			"burned":
+				if int(d["damage"]) > 0:
+					_say("%s for %d." % ["You burn" if str(d["target"]) == zone.hero_id else "%s burns" % _name(str(d["target"])), int(d["damage"])])
 			"killed":
 				_say("%s %s." % [whom.capitalize() if whom == "you" else whom, "die" if whom == "you" else "falls"])
 			"critical":
@@ -1312,10 +1346,19 @@ func _report(was: Zone, before: int) -> void:
 			"taken_down":
 				var back: Dictionary = d.get("back", {})
 				_say("You take the %s down: %s%s." % [(db.buildings[str(d["kind"])] as BuildingDef).display_name.to_lower(), (_needs_words(back) + " comes back") if not back.is_empty() else "nothing comes back", "; what it held is on the ground" if bool(d.get("spilled", false)) else ""])
+				var homeless := PackedStringArray()
+				for person: String in d.get("moved_out", []):
+					homeless.append(_name(person))
+				if not homeless.is_empty():
+					_say("%s %s their bed%s and %s with you again." % [" and ".join(homeless), "loses" if homeless.size() == 1 else "lose", "" if homeless.size() == 1 else "s", "comes" if homeless.size() == 1 else "come"])
 			"slept":
 				var hours := int(d["turns"]) / 60
 				var span := ("%d hour%s %d minutes" % [hours, "" if hours == 1 else "s", int(d["turns"]) % 60]) if hours > 0 else "%d minutes" % int(d["turns"])
-				_say("You sleep for %s and wake %s." % [span, {"healed": "healed", "dawn": "at dawn", "hurt": "hurt", "hostile_in_sight": "to something hostile in sight", "long_enough": "after a long sleep"}.get(str(d["woke"]), "")])
+				var woke: String = {"healed": "healed", "dawn": "at dawn", "hurt": "hurt", "hostile_in_sight": "to something hostile in sight", "long_enough": "after a long sleep"}.get(str(d["woke"]), "")
+				var seen := str(d.get("by", ""))
+				if seen != "" and zone.entities.has(seen):
+					woke = "to see %s %s" % [_a(zone.name_of(seen)), _direction(zone.hero().pos, (zone.entities[seen] as Entity).pos)]
+				_say("You sleep for %s and wake %s." % [span, woke])
 			"moved_in":
 				_say("%s moves into the shelter." % _name(str(d["target"])))
 			"work_done":
@@ -1354,6 +1397,8 @@ func _report(was: Zone, before: int) -> void:
 ## Saves the hero and the world (a folder: hero.json and world.json). Returns OK or the
 ## error; a failed write keeps the old save.
 func save_game(path: String) -> Error:
+	if world == null or zone.hero() == null or not zone.is_alive(zone.hero()):
+		return ERR_UNAVAILABLE  # a dead survivor is not saved over the last good save
 	return SaveStore.save_world(path, hero, streams, world)
 
 
@@ -1538,7 +1583,7 @@ func sleep_key() -> void:
 	mode = ""
 	var v := Rest.sleep(zone)
 	if not bool(v["ok"]):
-		_say("Can't sleep: %s." % {"hostile_in_sight": "something hostile is in sight"}.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
+		_say("Can't sleep: %s." % {"hostile_in_sight": "something hostile is in sight", "on_fire": "you are burning; step into water to put it out", "rested": "you are rested, and it is still morning"}.get(str(v["reason"]), str(v["reason"]).replace("_", " ")))
 		return
 	_report(was, before)
 	_after(quests_before, xp_before)

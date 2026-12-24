@@ -39,7 +39,8 @@ var _buttons: Array[Button] = []
 func _ready() -> void:
 	db = ContentDB.load_default()
 	draft = CreationDraft.new(db)
-	_has_save = SaveStore.load_world(save_path, db)["ok"]
+	var saved := SaveStore.load_world(save_path, db)
+	_has_save = bool(saved["ok"]) and (saved["world"] as World).active.hero() != null and (saved["world"] as World).active.is_alive((saved["world"] as World).active.hero())
 	_build_ui()
 	var shot := ""
 	for arg in OS.get_cmdline_user_args():

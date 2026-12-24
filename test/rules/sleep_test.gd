@@ -72,6 +72,8 @@ func test_you_wake_when_something_hostile_comes_into_sight() -> void:
 	var v := Rest.sleep(zone)
 	assert_str(str(v["woke"])).is_equal("hostile_in_sight")
 	assert_bool(_torso(zone).hp < _torso(zone).max_hp).is_true()
+	assert_str(str(v["by"])).is_equal("test_hound")  # the play-through: say what woke you
+	assert_str(str(zone.deeds.of_type("slept")[-1]["by"])).is_equal("test_hound")
 
 
 func test_an_infirmary_nearby_doubles_the_rate() -> void:

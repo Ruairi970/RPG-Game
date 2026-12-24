@@ -25,11 +25,16 @@ static func rate(zone: Zone, e: Entity) -> int:
 
 ## Something hostile to `e` stands in its sight: no regeneration.
 static func in_battle(zone: Zone, e: Entity) -> bool:
+	return foe_in_sight(zone, e) != ""
+
+
+## The first actor hostile to `e` within sight of it, or "".
+static func foe_in_sight(zone: Zone, e: Entity) -> String:
 	for eid in zone.actors():
 		var other: Entity = zone.entities[eid]
 		if other != e and Factions.hostile(zone, other, e) and TileGrid.distance(other.pos, e.pos) <= Zone.SIGHT_RADIUS and zone.grid.can_see(e.pos, other.pos):
-			return true
-	return false
+			return eid
+	return ""
 
 
 ## `turns` turns pass for every body in the zone.

@@ -68,14 +68,13 @@ static func choices(w: World, npc: Entity) -> Array:
 			"why": "" if shelter != null else "There is no free bed in a shelter here. Build one, or make room."})
 	if home == null:
 		return out
-	out.append({"id": "hub_move_out", "text": "Move out of the shelter and go back to your own day.", "enabled": true, "why": ""})
 	var working := work_of(z, npc.id)
 	for e in Buildings.owned_by(z, z.hero_id):
 		var def := Buildings.def_of(z, e)
 		if def == null or def.job.is_empty() or e == working:
 			continue
 		var b := e.get_part("Building") as Building
-		var steps := TileGrid.distance(home.pos, e.pos)
+		var steps := Buildings.distance_to(z, e, home.pos)  # to its nearest tile
 		var why := ""
 		if b.worker != "":
 			why = "%s works it already." % z.name_of(b.worker)
@@ -107,11 +106,6 @@ static func choose(w: World, npc: Entity, choice_id: String) -> bool:
 		_stop_work(z, npc.id)
 		(target.get_part("Building") as Building).worker = npc.id
 		_write_day(z, npc)
-		z.plan_all()
-		return true
-	if choice_id == "hub_move_out":
-		move_out(z, npc.id)
-		z.deeds.record("moved_out", z.turn(), {"actor": z.hero_id, "target": npc.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 		z.plan_all()
 		return true
 	if choice_id == "hub_stop_work":

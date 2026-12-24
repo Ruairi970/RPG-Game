@@ -5,7 +5,7 @@
 merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
 **Reworked 2026-12-24** after Ruairi overruled the Q7 calls (00:19): Qud healing, sleep anywhere,
 buildings to scale; and his card (00:23): tinker anywhere. Plan docs/plans/q7-rework.md.
-**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 335 tests, 0 failures, incl.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 349 tests, 0 failures, incl.
 test/rules/architecture_test.gd.
 
 ## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)
@@ -21,7 +21,7 @@ test/rules/architecture_test.gd.
 - **Tinker anywhere:** no crafting stations. Workers make a torch (workbench) or 6 arrows (forge) at dawn.
 - **Salvage:** 19 timber, 6 cloth, 4 scrap iron, 1 leather on the island; take apart from the pack (I).
 - **People:** ask a follower to live here (a free bunk) and work a building within 6 steps; their
-  day moves to the hub; they can move out. An infirmary worker mends crippled parts at dawn.
+  day moves to the hub; asked to come along, or if their shelter comes down, they follow you again. An infirmary worker mends crippled parts at dawn.
 - Saves keep buildings, walls, residents and workers; a Q6 save loads.
 
 ## Gates

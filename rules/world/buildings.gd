@@ -271,10 +271,21 @@ static func take_down(zone: Zone, who: Entity, eid: String) -> String:
 			inv.take_out(item_id)
 			(zone.entities[item_id] as Entity).pos = e.pos
 	var at_tile := e.pos
-	for resident in b.residents.duplicate():
-		Hub.move_out(zone, resident)
+	# Whoever lived or worked here has no bed at the hub now: they follow you again (they came
+	# with you, and their own day belongs to their own zone).
+	var moved := PackedStringArray()
+	var people := Array(b.residents)
 	if b.worker != "":
-		Hub.move_out(zone, b.worker)
+		people.append(b.worker)
+	for person: String in people:
+		if moved.has(person):
+			continue
+		moved.append(person)
+		Hub.move_out(zone, person)
+		var brain := (zone.entities[person] as Entity).get_part("Brain") as Brain if zone.entities.has(person) else null
+		if brain != null and zone.is_alive(zone.entities[person]) and Hub.home_of(zone, person) == null:
+			brain.clear_goals()
+			brain.push_goal({"kind": "follow", "leader": who.id})
 	for g: Dictionary in b.ground:
 		zone.grid.set_terrain(g["at"], str(g["was"]))
 		zone.grid.wall_damage.erase(g["at"])
@@ -287,5 +298,5 @@ static func take_down(zone: Zone, who: Entity, eid: String) -> String:
 		if int(def.cost[bp_id]) / GIVE_BACK > 0:
 			back[bp_id] = int(def.cost[bp_id]) / GIVE_BACK
 	Crafting.give_made(zone, who, back)
-	zone.deeds.record("taken_down", zone.turn(), {"actor": who.id, "target": e.id, "kind": def.id, "at": str(at_tile), "back": back.duplicate(), "spilled": spilled, "credit": DeedLog.CREDIT_PLAYER if who.id == zone.hero_id else DeedLog.CREDIT_NONE, "intent": "deliberate"})
+	zone.deeds.record("taken_down", zone.turn(), {"actor": who.id, "target": e.id, "kind": def.id, "at": str(at_tile), "back": back.duplicate(), "spilled": spilled, "moved_out": Array(moved), "credit": DeedLog.CREDIT_PLAYER if who.id == zone.hero_id else DeedLog.CREDIT_NONE, "intent": "deliberate"})
 	return ""

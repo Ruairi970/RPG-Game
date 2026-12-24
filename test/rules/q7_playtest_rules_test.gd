@@ -60,12 +60,14 @@ func _choice(w: World, id: String) -> Dictionary:
 
 
 func test_someone_living_here_can_move_out() -> void:
+	# Reworked after the worker's play-through (2026-12-24): moving out means coming with you, since
+	# their own day belongs to their own zone, not the hub's.
 	var w := _world()
 	var cathal: Entity = w.active.entities["cathal"]
 	assert_object(Hub.home_of(w.active, "cathal")).is_not_null()
 	Talk.open(w, "cathal")
-	assert_bool(bool(_choice(w, "hub_move_out").get("enabled", false))).is_true()
-	Talk.choose(w, "hub_move_out")
+	assert_bool(bool(_choice(w, "base_follow").get("enabled", false))).is_true()
+	Talk.choose(w, "base_follow")
 	assert_object(Hub.home_of(w.active, "cathal")).is_null()
 	assert_str(str((cathal.get_part("Schedule") as Schedule).entry_at(7 * 60)["activity"])).is_equal("mending nets")
 	assert_int(w.active.deeds.of_type("moved_out").size()).is_equal(1)

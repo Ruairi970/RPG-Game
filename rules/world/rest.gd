@@ -8,12 +8,18 @@ extends RefCounted
 
 const LONGEST := Zone.TURNS_PER_DAY  # turns: a day at most, so an unhurt sleep always reaches dawn
 const DAWN := 6 * 60
+const NOON := 12 * 60
 
 
 ## Why `who` can't sleep now, or "".
+## Unhurt, you can't sleep the morning away (the play-through slept 24 hours from 06:00).
 static func refusal(zone: Zone, who: Entity) -> String:
 	if Healing.in_battle(zone, who):
 		return "hostile_in_sight"
+	if Fire.is_burning(who):
+		return "on_fire"
+	if not needs_healing(zone, who) and zone.minute_of_day() >= DAWN and zone.minute_of_day() < NOON:
+		return "rested"
 	return ""
 
 
@@ -37,14 +43,15 @@ static func sleep(zone: Zone) -> Dictionary:
 	var h := zone.hero()
 	var why := refusal(zone, h)
 	if why != "":
-		return {"ok": false, "reason": why, "turns": 0, "woke": ""}
+		return {"ok": false, "reason": why, "turns": 0, "woke": "", "by": ""}
 	var anatomy := h.get_part("Anatomy") as Anatomy
 	var healing := needs_healing(zone, h)
 	var start := zone.turn()
 	var hurt := anatomy.hurt_turn
 	var woke := "long_enough"
+	var by := ""
 	while zone.turn() - start < LONGEST:
-		if _anything_hostile(zone, h):
+		if _anything_hostile(zone, h) or not zone.heat.is_empty():
 			zone.act({"type": "wait"})
 		else:
 			var step := LONGEST - (zone.turn() - start)
@@ -59,6 +66,7 @@ static func sleep(zone: Zone) -> Dictionary:
 			break
 		if Healing.in_battle(zone, h):
 			woke = "hostile_in_sight"
+			by = Healing.foe_in_sight(zone, h)
 			break
 		if healing and not needs_healing(zone, h):
 			woke = "healed"
@@ -67,5 +75,5 @@ static func sleep(zone: Zone) -> Dictionary:
 			woke = "dawn"
 			break
 	var turns := zone.turn() - start
-	zone.deeds.record("slept", zone.turn(), {"actor": h.id, "turns": turns, "woke": woke, "credit": DeedLog.CREDIT_PLAYER})
-	return {"ok": true, "reason": "", "turns": turns, "woke": woke}
+	zone.deeds.record("slept", zone.turn(), {"actor": h.id, "turns": turns, "woke": woke, "by": by, "credit": DeedLog.CREDIT_PLAYER})
+	return {"ok": true, "reason": "", "turns": turns, "woke": woke, "by": by}

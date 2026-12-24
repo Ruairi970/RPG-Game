@@ -191,6 +191,8 @@ static func _do(w: World, npc: Entity, choice_id: String) -> String:
 		"base_rite_again":
 			return Rite.NODE
 		"base_follow":
+			if Hub.home_of(z, npc.id) != null:
+				z.deeds.record("moved_out", z.turn(), {"actor": z.hero_id, "target": npc.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 			Hub.move_out(z, npc.id)
 			brain.push_goal({"kind": "follow", "leader": z.hero_id})
 			z.deeds.record("recruited", z.turn(), {"actor": z.hero_id, "target": npc.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
