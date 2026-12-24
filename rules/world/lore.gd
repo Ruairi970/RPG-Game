@@ -30,7 +30,7 @@ static func examine(zone: Zone, h: Entity, thing: Entity) -> void:
 			zone.deeds.record("carving_known", zone.turn(), {"actor": h.id, "target": thing.id, "people": str(zone.history.peoples.get(people, {}).get("name", "")), "credit": DeedLog.CREDIT_PLAYER})
 		else:
 			var sid := secret_id(e, "carving")
-			Rite.learn_secret(zone, hero, sid, fragment(zone.history, e, "carving"), thing.id)
+			Rite.learn_secret(zone, hero, sid, fragment(zone.history, e, "carving", people_of(zone.history, thing)), thing.id)
 			zone.deeds.record("carving_read", zone.turn(), {"actor": h.id, "target": thing.id, "event": str(e["id"]), "told": [sid], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	read_relic(zone, h, thing)
 
@@ -84,7 +84,7 @@ static func people_of(history: History, thing: Entity) -> String:
 ## known, or {} when none is left (review focus 3 and 4).
 static func next_carving(zone: Zone, thing: Entity) -> Dictionary:
 	var people := people_of(zone.history, thing)
-	for e: Dictionary in zone.history.notable(people):
+	for e: Dictionary in zone.history.carvings_of(people):
 		if not zone.hero_data.secrets.has(secret_id(e, "carving")):
 			return e
 	return {}
@@ -114,13 +114,14 @@ static func artifact_events(history: History, aid: String) -> Array:
 	return out
 
 
-## A fragment as the journal and the log show it: who tells it, the year, the words.
-static func fragment(history: History, e: Dictionary, kind: String) -> String:
+## A fragment as the journal and the log show it: who tells it, the year, the words. A carving is
+## in its people's voice (`by`, or the event's own voice).
+static func fragment(history: History, e: Dictionary, kind: String, by := "") -> String:
 	if kind == "carving":
-		var peoples: Array = e["peoples"]
-		var voice := str(history.peoples[peoples[0]]["name"]) if not peoples.is_empty() else ""
-		return "Carved by the %s, year %d of their count: %s" % [voice, int(e["year"]), str(e["carving"])]
-	return "Year %d: %s" % [int(e["year"]), str(e["chronicle"])]
+		var voice := by if by != "" else history.voice_of(e)
+		var name := str(history.peoples[voice]["name"]) if history.peoples.has(voice) else ""
+		return "Carved by the %s (year %d of the old count): %s" % [name, int(e["year"]), str(e["carving"])]
+	return "Year %d of the old count: %s" % [int(e["year"]), str(e["chronicle"])]
 
 
 ## Turns each RelicCache in the zone into the history's relic: the artifact kind's blueprint, its

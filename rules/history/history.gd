@@ -79,6 +79,23 @@ func notable(people := "") -> Array:
 	return out
 
 
+## Whose voice an event's carving is in: the side that came out well. A held battle is the
+## defenders' (named second); the end of the old world is anyone's (""); otherwise the first named.
+func voice_of(e: Dictionary) -> String:
+	var peoples: Array = e["peoples"]
+	if str(e["type"]) == "integration" or peoples.is_empty():
+		return ""
+	if str(e["type"]) == "battle" and peoples.size() > 1:
+		return str(peoples[1])
+	return str(peoples[0])
+
+
+## The events a people would carve: their own boasts and the end of the old world, most important
+## first.
+func carvings_of(people: String) -> Array:
+	return notable().filter(func(e: Dictionary) -> bool: return voice_of(e) == people or voice_of(e) == "")
+
+
 func people_ids() -> PackedStringArray:
 	var ids := PackedStringArray(peoples.keys())
 	ids.sort()

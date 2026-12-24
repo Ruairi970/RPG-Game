@@ -2,8 +2,16 @@
 
 > For agentic workers: execute with superpowers:executing-plans, task by task, test first.
 
-**Goal:** each new game writes five invented keepers of the heart across Rathlin's real eras, and the
-player finds their lives as carvings, a relic and salt-rite gossip, read in order in a journal.
+**Goal:** each new game writes its own past (peoples, sites, figures, artifacts and the events
+between them), and the player finds it as carvings, a relic and salt-rite stories, read in order in a
+journal.
+
+> Ruling (2026-12-24 17:34, Ruairi): the first draft below Tasks 3 and 4 (five keepers across
+> Rathlin's real eras) was replaced: the history is a Dwarf Fortress-style simulation with naming
+> languages and no written names, not tied to Rathlin. Tasks 3 and 4 were built as: content in
+> content/history (sounds, meanings, kinds, temperaments; texts per event key), NamingLanguage,
+> HistorySim, HistoryWriter, History. See the spec. Task 5's carvings tell their own people's
+> boasts (HistoryMark.slot counts round the peoples).
 **Spec:** docs/superpowers/specs/2026-12-24-histories-design.md
 **Architecture:** content/history holds eras, domains and event types (Resources, validated on load).
 rules/world/history_grammar.gd expands templates; rules/world/history.gd generates and saves the

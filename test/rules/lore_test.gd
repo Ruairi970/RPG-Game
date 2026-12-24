@@ -55,7 +55,7 @@ func test_a_carving_tells_its_people_s_most_notable_event_for_xp_once() -> void:
 	var stone := _carvings(z)[0]
 	var mark := stone.get_part("HistoryMark") as HistoryMark
 	var people := w.history.people_ids()[mark.slot % w.history.people_ids().size()]
-	var first: Dictionary = w.history.notable(people)[0]
+	var first: Dictionary = w.history.carvings_of(people)[0]
 	var xp := w.hero_data.xp
 	_examine(z, stone)
 	var told := _history_secrets(w.hero_data)
@@ -72,7 +72,7 @@ func test_reading_again_tells_the_next_untold_event_not_a_repeat() -> void:
 	var people := w.history.people_ids()[(stone.get_part("HistoryMark") as HistoryMark).slot % 3]
 	_examine(z, stone)
 	_examine(z, stone)
-	var notable := w.history.notable(people)
+	var notable := w.history.carvings_of(people)
 	assert_array(Array(_history_secrets(w.hero_data))).contains_exactly_in_any_order(["history:%s:carving" % notable[0]["id"], "history:%s:carving" % notable[1]["id"]])
 
 
@@ -82,7 +82,7 @@ func test_a_carving_with_nothing_untold_gives_nothing() -> void:
 	var z := w.active
 	var stone := _carvings(z)[0]
 	var people := w.history.people_ids()[(stone.get_part("HistoryMark") as HistoryMark).slot % 3]
-	for e: Dictionary in w.history.notable(people):
+	for e: Dictionary in w.history.carvings_of(people):
 		w.hero_data.secrets["history:%s:carving" % e["id"]] = {"text": "", "from": ""}
 	var before := w.hero_data.secrets.size()
 	var xp := w.hero_data.xp
@@ -176,3 +176,23 @@ func test_the_salt_rite_tells_an_old_story_for_rite_balance() -> void:
 	assert_int(_history_secrets(w.hero_data).size()).is_equal(1)
 	assert_str(_history_secrets(w.hero_data)[0]).ends_with(":chronicle")
 	assert_int(w.hero_data.xp).is_equal(xp + Secret.XP)
+
+
+## Seen in the first captures: a stone told another people's boast. A carving speaks for the side
+## that came out well (the defender of a held battle, otherwise the first named), and the end of
+## the old world for anyone; each stone tells only its own people's.
+func test_a_stone_tells_only_its_own_people_s_boasts_in_their_voice() -> void:
+	var w := _world("brockley", 5)
+	var z := w.active
+	for stone in _carvings(z):
+		var people := Lore.people_of(w.history, stone)
+		var name := str(w.history.peoples[people]["name"])
+		for i in 4:
+			var before := _history_secrets(w.hero_data)
+			_examine(z, stone)
+			for sid in _history_secrets(w.hero_data):
+				if before.has(sid):
+					continue
+				var e := w.history.event(sid.trim_prefix(Lore.PREFIX).split(":")[0])
+				assert_array([people, ""]).contains([w.history.voice_of(e)])
+				assert_str(str(w.hero_data.secrets[sid]["text"])).starts_with("Carved by the %s" % name)

@@ -44,14 +44,14 @@ func test_clicking_a_carved_stone_reads_it_into_the_log() -> void:
 	var view := _view("brockley", 5)
 	var stone := _beside(view, "brockley_carving")
 	view._click(stone.pos)
-	var e: Dictionary = view.world.history.notable(Lore.people_of(view.world.history, stone))[0]
+	var e: Dictionary = view.world.history.carvings_of(Lore.people_of(view.world.history, stone))[0]
 	assert_str("\n".join(view.log_lines)).contains(str(e["carving"]))
 
 
 func test_a_stone_with_nothing_new_says_so() -> void:
 	var view := _view("brockley", 5)
 	var stone := _beside(view, "brockley_carving")
-	for e: Dictionary in view.world.history.notable(Lore.people_of(view.world.history, stone)):
+	for e: Dictionary in view.world.history.carvings_of(Lore.people_of(view.world.history, stone)):
 		view.hero.secrets[Lore.secret_id(e, "carving")] = {"text": "", "from": ""}
 	view._click(stone.pos)
 	assert_str(view.log_lines[-1]).contains("nothing you haven't read")
@@ -86,3 +86,24 @@ func test_the_journal_lists_what_you_know_oldest_first_with_the_seed() -> void:
 func test_the_key_bar_names_the_journal() -> void:
 	var view := _view("brockley", 5)
 	assert_str(view._actions_text()).contains("[J] journal")
+
+
+## Seen in the captures: the relic's name, a proper noun, was lowercased ("You find a yuychuiy").
+func test_the_relic_keeps_its_capital_when_found_and_picked_up() -> void:
+	var view := _view("east_light", 5)
+	var relic: Entity = view.zone.entities["east_light_relic"]
+	var name := (relic.get_part("Render") as Render).name
+	_beside(view, "east_light_relic")
+	for i in 4:
+		view._do({"type": "search"})
+	view._click(relic.pos)
+	var text := "\n".join(view.log_lines)
+	assert_str(text).contains("You find %s" % name)
+	assert_str(text).contains("You pick up %s" % name)
+
+
+## Seen in the captures: the end of the old world's chronicle began a sentence in lower case.
+func test_the_integration_chronicle_starts_with_a_capital() -> void:
+	var view := _view("brockley", 5)
+	var e: Dictionary = view.world.history.events[-1]
+	assert_str(str(e["chronicle"])).contains(". The ")

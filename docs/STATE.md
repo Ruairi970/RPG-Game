@@ -1,36 +1,30 @@
 # STATE
 
-**Milestone:** Q7 The hub, built 2026-12-23 from docs/plans/q7-hub.md after Ruairi's go-ahead
-("Continue", 2026-12-23 21:45). Branch claude/q7-hub, stacked on Q6 (PR 9, claude/q6-bones-4, not yet
-merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
-**Reworked 2026-12-24** after Ruairi overruled the Q7 calls (00:19): Qud healing, sleep anywhere,
-buildings to scale; and his card (00:23): tinker anywhere. Plan docs/plans/q7-rework.md.
-**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 351 tests, 0 failures, incl.
+**Milestone:** Generated histories and names, built 2026-12-24 from docs/plans/histories.md after
+Ruairi's "Move to the next step" (17:28), his steer (17:34: a sophisticated, sensible generated history,
+not tied to Rathlin, no hand-written names) and his card (17:36: only the history; maps stay).
+Branch claude/project-thread-ifz6jk from main. Q6 (PR 9) and Q7 (PR 10) are merged into main.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 390 tests, 0 failures, incl.
 test/rules/architecture_test.gd.
 
-## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)
-- **Building** (`buildings.gd`, `parts/building.gd`, `parts/building_piece.gd`, content/buildings): K
-  opens the panel in a zone whose heart you claimed. Buildings to scale with timber walls, a doorway
-  and furniture: shelter 4x4 (two bunks), stockpile 2x2, workbench and forge 3x2, infirmary 4x3 (two
-  cots). Pointing shows the footprint green or red; R turns it. The glow (4 tiles) bounds the
-  infirmary (in) and the forge (out). Striking any tile takes it down for half its materials.
-- **Healing** (`healing.gd`): Qud's regeneration, (20 + 2 x (Con-4 + Reg-4)) hundredths a turn, paused
-  5 turns after a hurt and while anything hostile is in sight; twice as fast within 2 of an infirmary;
-  a crippled part takes about a day (Ruairi's card) and heals with a scar.
-- **Sleep** (`rest.gd`): Ctrl+Space anywhere, until healed or dawn, woken by a hurt or a hostile.
-- **Tinker anywhere:** no crafting stations. Workers make a torch (workbench) or 6 arrows (forge) at dawn.
-- **Salvage:** 19 timber, 6 cloth, 4 scrap iron, 1 leather on the island; take apart from the pack (I).
-- **People:** ask a follower to live here (a free bunk) and work a building within 6 steps; their
-  day moves to the hub; asked to come along, or if their shelter comes down, they follow you again. An infirmary worker mends crippled parts at dawn.
-- Saves keep buildings, walls, residents and workers; a Q6 save loads.
+## New (docs/design/qud-parity.md, row "Generated histories and names")
+- **Naming languages** (`rules/history/naming_language.gd`): Martin O'Leary's method; each people has
+  its own sounds, syllable shape, spelling and morphemes tied to meanings ("the grey ford").
+- **Simulated legends** (`rules/history/history_sim.gd`): 3 peoples, 12 sites, notable figures, 400
+  years; founding, trade, disputes, raids, wars, peace, marriages, shrines, artifacts, succession and
+  usurpation, abandonment, the Integration. Every fight names its cause.
+- **Two accounts** (`history_writer.gd`, content/history/texts): a chronicle and a boastful carving.
+- **Finding it** (`rules/world/lore.gd`): 5 carved standing stones (Brockley 2, Church Bay, East
+  Light, Ballycastle seafront), one hidden relic (East Light south shore), the salt rite (Cathal,
+  Niamh). Each fragment is a secret (25 XP once). Journal: J.
+- A fresh world seed per game, shown in the journal; the history is saved in world.json; a Q7 save
+  writes one from its master seed.
 
 ## Gates
-- [x] Q3 to Q6 gates still pass
-- [x] Q7 gate as an automated run (test/rules/q7_gate_test.gd): two layouts at Brockley; the one
-      with an infirmary and a workbench near Cathal's bunk heals the survivor in half the time and has
-      a torch at dawn; the other has none
-- [ ] Ruairi looks at Q6 (PR 9) and Q7 (stills: docs/evidence/q7, /mnt/project-files/evidence/q7/)
+- [x] Q3 to Q7 gates still pass
+- [x] Histories gate as an automated walk (test/rules/histories_gate_test.gd): two seeds, every stone
+      and the relic read, journal oldest first, different pasts and names
+- [ ] Ruairi reads a few generated pasts (stills: docs/evidence/histories)
 
 ## Next action
-Ruairi reviews the Q6 and Q7 pull requests. The next milestone (generated histories, or Q8) needs
-his go-ahead.
+Ruairi reviews the histories pull request. Q8 (LitRPG depth) needs his go-ahead.

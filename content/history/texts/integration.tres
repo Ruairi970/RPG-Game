@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 key = "integration"
-chronicle = PackedStringArray("The sky opened and the old world met another. #peoples# were scattered into it, and their places, their dead and their things with them.")
+chronicle = PackedStringArray("The sky opened and the old world met another. #peoples.cap# were scattered into it, and their places, their dead and their things with them.")
 chronicle_caused = PackedStringArray()
 carving = PackedStringArray("The world ends. Whoever reads this: we were here, #peoples#. We were here.")
 gist = PackedStringArray("the Integration")

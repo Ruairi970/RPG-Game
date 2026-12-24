@@ -242,6 +242,16 @@ func start_with(survivor: Hero, zone_id: String, minute: int) -> void:
 	_refresh()
 
 
+## A thing's name in a sentence: a relic's own name as it is ("Yuychuiy (reinforced)"), anything
+## else in lower case after "a" or "the".
+func _thing_words(z: Zone, eid: String, article: String) -> String:
+	var e: Entity = z.entities.get(eid)
+	if e != null and e.has_part("Relic"):
+		return z.name_of(eid)
+	var name := z.name_of(eid).to_lower()
+	return _a(name) if article == "a" else "the " + name
+
+
 ## A new world seed: the clock's seconds and microseconds, mixed, kept positive and non-zero.
 static func fresh_seed() -> int:
 	var mixed := hash("%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()])
@@ -1258,7 +1268,7 @@ func _do(action: Dictionary) -> void:
 		return
 	mode = ""
 	if str(action["type"]) == "pick_up":
-		_say("You pick up the %s." % zone.name_of(str(action["item"])).to_lower())
+		_say("You pick up %s." % _thing_words(zone, str(action["item"]), "the"))
 	if str(action["type"]) == "wield":
 		_say("You take up the %s." % zone.name_of(str(action["item"])).to_lower())
 	_report(was, before)
@@ -1389,7 +1399,7 @@ func _report(was: Zone, before: int) -> void:
 			"claimed":
 				_say("You claim the heart. The System marks you as its guardian; the place is yours.")
 			"found":
-				_say("You find %s." % _a(was.name_of(str(d["target"])).to_lower()))
+				_say("You find %s." % _thing_words(was, str(d["target"]), "a"))
 			"hero_shot":
 				var ammo: String = db.blueprints.defs[str(d["item"])].display_name.to_lower() if db.blueprints.defs.has(str(d["item"])) else str(d["item"])
 				if str(d["target"]) == "":
@@ -1963,7 +1973,7 @@ func _thing_at(p: Vector2i) -> Entity:
 
 ## Dev only: "step:3,2;strike:system_ram;wait:30;throw:noisemaker:4,5;mark:seal_bull;hold;
 ## part:leg_l;hover:6,11;hover_on:cathal;place:system_ram:9,11;give:storm_glass;key:torch;click:5,6;click_on:seal_bull;
-## mode:attack;key:build;key:turn;key:sleep;pick:3;remove:stone_warden;wound:torso:3" (place, give, remove
+## mode:attack;key:build;key:turn;key:sleep;key:journal;pick:3;remove:stone_warden;wound:torso:3" (place, give, remove
 ## and wound are staging for captures only).
 func _apply_dev_actions(spec: String) -> void:
 	for raw in spec.split(";", false):
@@ -2026,6 +2036,7 @@ func _apply_dev_actions(spec: String) -> void:
 					"torch": torch_key()
 					"glass": glass_key()
 					"pack": pack_key()
+					"journal": journal_key()
 					"sneak": sneak_key()
 					"pour": pour_key()
 					"build": build_key()

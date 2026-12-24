@@ -43,6 +43,16 @@ for each piece with a BuildingPiece part. ContentDB checks the footprint on load
 residents, dawn work) and `healing.gd` (the infirmary's faster healing) read those properties; none
 names a building.
 
+## Generated histories
+`rules/history/` makes the world's past once per game from the "history" stream: `naming_language.gd`
+(names), `history_sim.gd` (the simulation; one function per event kind), `history_writer.gd` (texts,
+with the slots each kind may use), `history.gd` (the saved result). Content in content/history:
+`history.tres` (sounds, meanings, site and artifact kinds, temperaments, epithets) and one
+HistoryTextDef per event key in texts/. ContentDB refuses an empty list, an unknown slot or a missing
+text. A new event kind needs a function in the sim, its key in HistoryWriter.SLOTS and a text file.
+`rules/world/lore.gd` brings the history into play (examine, the relic, the journal list); World
+gives every zone its history (`dress_zone`).
+
 ## Adding a system
 1. Name the Qud behaviour it copies (docs/research/caves-of-qud-deep-dive.md) and its parity row.
 2. List the systems it should meet (water, fire, light, noise, wounds, factions, the hub) in the plan.
