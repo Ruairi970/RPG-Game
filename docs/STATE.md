@@ -4,7 +4,7 @@
 Ruairi's "Move to the next step" (17:28), his steer (17:34: a sophisticated, sensible generated history,
 not tied to Rathlin, no hand-written names) and his card (17:36: only the history; maps stay).
 Branch claude/project-thread-ifz6jk from main. Q6 (PR 9) and Q7 (PR 10) are merged into main.
-**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 390 tests, 0 failures, incl.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 400 tests, 0 failures, incl.
 test/rules/architecture_test.gd.
 
 ## New (docs/design/qud-parity.md, row "Generated histories and names")

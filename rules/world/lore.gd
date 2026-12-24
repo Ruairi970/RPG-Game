@@ -23,13 +23,19 @@ static func examine(zone: Zone, h: Entity, thing: Entity) -> void:
 		zone.deeds.record("secret_found", zone.turn(), {"actor": h.id, "target": thing.id, "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	if zone.history == null:
 		return
-	if thing.has_part("HistoryMark"):
+	var mark := thing.get_part("HistoryMark") as HistoryMark
+	if mark != null and mark.event != "":
+		# Read before: the same words again, and nothing more to learn.
+		var known := zone.history.event(mark.event)
+		zone.deeds.record("carving_again", zone.turn(), {"actor": h.id, "target": thing.id, "text": fragment(zone.history, known, "carving", people_of(zone.history, thing)) if not known.is_empty() else "", "credit": DeedLog.CREDIT_PLAYER})
+	elif mark != null:
 		var e := next_carving(zone, thing)
 		if e.is_empty():
 			var people := people_of(zone.history, thing)
 			zone.deeds.record("carving_known", zone.turn(), {"actor": h.id, "target": thing.id, "people": str(zone.history.peoples.get(people, {}).get("name", "")), "credit": DeedLog.CREDIT_PLAYER})
 		else:
 			var sid := secret_id(e, "carving")
+			mark.event = str(e["id"])
 			Rite.learn_secret(zone, hero, sid, fragment(zone.history, e, "carving", people_of(zone.history, thing)), thing.id)
 			zone.deeds.record("carving_read", zone.turn(), {"actor": h.id, "target": thing.id, "event": str(e["id"]), "told": [sid], "credit": DeedLog.CREDIT_PLAYER, "intent": "deliberate"})
 	read_relic(zone, h, thing)
@@ -80,8 +86,8 @@ static func people_of(history: History, thing: Entity) -> String:
 	return ids[mark.slot % ids.size()] if mark != null and not ids.is_empty() else ""
 
 
-## The next untold carving `thing` holds for the hero: its people's most notable event not yet
-## known, or {} when none is left (review focus 3 and 4).
+## The carving an unread stone will tell: its people's most notable event that neither the hero
+## knows nor another stone already holds, or {} when none is left (review focus 3 and 4).
 static func next_carving(zone: Zone, thing: Entity) -> Dictionary:
 	var people := people_of(zone.history, thing)
 	for e: Dictionary in zone.history.carvings_of(people):
@@ -90,8 +96,12 @@ static func next_carving(zone: Zone, thing: Entity) -> Dictionary:
 	return {}
 
 
+## Whether reading `thing` would teach the hero something.
 static func untold(zone: Zone, thing: Entity) -> bool:
-	return zone.history != null and zone.hero_data != null and not next_carving(zone, thing).is_empty()
+	if zone.history == null or zone.hero_data == null:
+		return false
+	var mark := thing.get_part("HistoryMark") as HistoryMark
+	return mark != null and mark.event == "" and not next_carving(zone, thing).is_empty()
 
 
 ## The next chronicle someone who knows old stories can tell: the most notable event of all whose

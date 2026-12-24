@@ -203,3 +203,30 @@ func test_a_history_survives_a_save() -> void:
 	var h := _history(21)
 	var again := History.from_dict(JSON.parse_string(JSON.stringify(h.to_dict())))
 	assert_str(JSON.stringify(again.to_dict())).is_equal(JSON.stringify(h.to_dict()))
+
+
+
+## Review finding: an artifact name's retries reused one meaning, so two artifacts could share a name.
+func test_artifact_names_never_repeat() -> void:
+	for s in 60:
+		var h := _history(s)
+		var seen := {}
+		for aid: String in h.artifacts:
+			var n := str(h.artifacts[aid]["name"])
+			assert_bool(seen.has(n)).override_failure_message("seed %d repeats %s" % [s, n]).is_false()
+			seen[n] = true
+
+
+## Review finding: the usurping chance named a temperament in code; it is content now.
+func test_each_temperament_sets_its_own_usurping_chance() -> void:
+	for t: String in db.history.temperaments:
+		assert_bool((db.history.temperaments[t] as Dictionary).has("usurp")).is_true()
+	assert_bool(FileAccess.get_file_as_string("res://rules/history/history_sim.gd").contains("\"raiders\"")).is_false()
+
+
+## Play-through: "For Zedo Gušu the Maker made Mélu" read as one person. A comma parts them.
+func test_a_made_for_carving_parts_the_two_names() -> void:
+	var def: HistoryTextDef = db.history_texts["craft:for"]
+	for t in def.carving:
+		if t.begins_with("For #whom#"):
+			assert_str(t).starts_with("For #whom#,")

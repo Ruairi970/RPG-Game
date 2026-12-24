@@ -233,10 +233,10 @@ func _succeed(pid: String, year: int, cause: String) -> void:
 		if str(h.figures[fid]["parent"]) == old:
 			heirs.append(fid)
 	var champions := _living(pid, year, "champion")
-	var raiders := str(h.peoples[pid]["temperament"]) == "raiders"
-	# A champion pushes the heirs aside now and then (more often among raiders); with no heir
-	# the people simply choose someone.
-	if not champions.is_empty() and not heirs.is_empty() and RngStreams.unit(rng) < (0.35 if raiders else 0.12):
+	var usurp := float(def.temperaments[h.peoples[pid]["temperament"]].get("usurp", 0.0))
+	# A champion pushes the heirs aside now and then (as often as the temperament says); with no
+	# heir the people simply choose someone.
+	if not champions.is_empty() and not heirs.is_empty() and RngStreams.unit(rng) < usurp:
 		var usurper := champions[RngStreams.range_in(rng, 0, champions.size() - 1)]
 		leaders[pid] = usurper
 		h.figures[usurper]["role"] = "leader"
@@ -639,12 +639,16 @@ func _craft(pid: String, year: int, maker: String) -> void:
 	var mats: Array = def.artifacts[kind]["materials"][h.sites[sid]["terrain"]]
 	var material := str(mats[RngStreams.range_in(rng, 0, mats.size() - 1)])
 	var lang: NamingLanguage = langs[pid]
-	var adj := _gloss("adjective")
 	var gloss := str(def.artifacts[kind]["gloss"])
 	var aid := "a%d" % h.artifacts.size()
 	var leader := str(leaders[pid])
 	var holder := leader if _alive(leader, year) else maker
-	var name := _unique(func() -> String: return lang.word(PackedStringArray([adj, gloss])))
+	# Each retry draws a new meaning, so a name already taken is never built again.
+	var picked := {"adj": ""}
+	var name := _unique(func() -> String:
+		picked["adj"] = _gloss("adjective")
+		return lang.word(PackedStringArray([picked["adj"], gloss])))
+	var adj := str(picked["adj"])
 	h.artifacts[aid] = {"name": name, "meaning": "the %s %s" % [adj, gloss], "kind": kind, "material": material, "maker": maker, "made": "", "holder": holder, "people": pid, "lost": false, "site": sid}
 	var e := _event(year, "craft", [pid], [sid], [maker, holder] if holder != maker else [maker], aid, _latest(pid, ["conquest", "battle", "succession", "usurpation", "shrine", "founding"]), "for" if holder != maker else "")
 	h.artifacts[aid]["made"] = str(e["id"])

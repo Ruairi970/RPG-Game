@@ -18,6 +18,9 @@ const LEARN_COST := 50
 const FOLLOW_COST := 100
 const OATHBREAKER_COST := 150
 const LEAST_FEELING := -25  # below this they won't share salt with you
+const LORE_STORIES := 3  # old stories one person who knows them will tell
+const SHARES_SHOWN := 4  # secrets offered to share at once, newest first, so the list fits
+const SHARE_WORDS := 60  # letters of a secret shown in its share choice
 
 
 static func shared(hero: Hero, npc_id: String) -> bool:
@@ -106,17 +109,30 @@ static func view(w: World, npc: Entity) -> Dictionary:
 	var bal := balance(hero, npc.id)
 	var rite: Dictionary = hero.rites.get(npc.id, {})
 	var choices: Array = []
-	for secret_id: String in hero.secrets:
+	var talk_part := npc.get_part("Conversation") as Conversation
+	var keys := hero.secrets.keys()
+	keys.reverse()
+	var offered := 0
+	var full := bal >= MAX_BALANCE
+	for secret_id: String in keys:
 		var from := str((hero.secrets[secret_id] as Dictionary).get("from", ""))
-		if from != npc.id and not (rite.get("shared", []) as Array).has(secret_id):
-			choices.append({"id": "rite_share:" + secret_id, "text": "Share a secret: %s (+%d)" % [str(hero.secrets[secret_id]["text"]), SECRET_GAIN], "enabled": true, "why": ""})
+		# Someone who knows the old stories already knows them; telling them gains nothing.
+		if from == npc.id or (rite.get("shared", []) as Array).has(secret_id) or (talk_part != null and talk_part.lore and secret_id.begins_with(Lore.PREFIX)):
+			continue
+		if offered >= SHARES_SHOWN:
+			break
+		offered += 1
+		var text := str(hero.secrets[secret_id]["text"])
+		if text.length() > SHARE_WORDS:
+			text = text.substr(0, SHARE_WORDS).strip_edges() + "..."
+		choices.append({"id": "rite_share:" + secret_id, "text": "Share a secret: %s (+%d)" % [text, SECRET_GAIN], "enabled": not full, "why": "" if not full else "Their rite balance is full (%d)." % MAX_BALANCE})
 	var gossip := gossip_for(w, npc.id)
 	if gossip != "":
 		choices.append({"id": "rite_gossip", "text": "Tell them: %s (+%d)" % [gossip, GOSSIP_GAIN], "enabled": true, "why": ""})
 	var talk := npc.get_part("Conversation") as Conversation
 	if talk != null and talk.secret_id != "" and not hero.secrets.has(talk.secret_id):
 		choices.append(_costed("rite_buy_secret", "Ask what they know that no one else does. (-%d)" % SECRET_COST, SECRET_COST, bal))
-	if talk != null and talk.lore and not Lore.next_chronicle(w.history, hero).is_empty():
+	if talk != null and talk.lore and int(rite.get("stories", 0)) < LORE_STORIES and not Lore.next_chronicle(w.history, hero).is_empty():
 		choices.append(_costed("rite_lore", "Ask about the stones and stories that came with the System. (-%d)" % SECRET_COST, SECRET_COST, bal))
 	if talk != null and talk.teaches != "" and hero.skill_rank(talk.teaches) < Hero.SKILL_RANKS.size():
 		choices.append(_costed("rite_learn", "Ask them to teach you %s. (-%d)" % [talk.teaches.replace("_", " "), LEARN_COST], LEARN_COST, bal))
@@ -154,7 +170,8 @@ static func choose(w: World, npc: Entity, choice_id: String) -> String:
 		learn_secret(z, hero, talk.secret_id, talk.secret_text, npc.id)
 	elif choice_id == "rite_lore":
 		var e := Lore.next_chronicle(w.history, hero)
-		if not e.is_empty():
+		if not e.is_empty() and int(rite.get("stories", 0)) < LORE_STORIES and int(rite["balance"]) >= SECRET_COST:
+			rite["stories"] = int(rite.get("stories", 0)) + 1
 			_add(rite, -SECRET_COST)
 			learn_secret(z, hero, Lore.secret_id(e, "chronicle"), Lore.fragment(w.history, e, "chronicle"), npc.id)
 	elif choice_id == "rite_learn":

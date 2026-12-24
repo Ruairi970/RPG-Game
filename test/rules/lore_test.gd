@@ -64,16 +64,34 @@ func test_a_carving_tells_its_people_s_most_notable_event_for_xp_once() -> void:
 	assert_int(w.hero_data.xp).is_equal(xp + Secret.XP)
 
 
-## Review focus 3: reading the same people's carvings again tells the next untold event.
-func test_reading_again_tells_the_next_untold_event_not_a_repeat() -> void:
+## Review focus 3, as the review and the play-through found (2026-12-24): a stone read again
+## told the next event and paid 25 XP each time, so one stone gave levels. Now each stone holds one
+## carving, as each Qud engraving holds one gospel: read again, it repeats it and pays nothing.
+func test_reading_a_stone_again_repeats_its_one_carving_and_pays_nothing() -> void:
 	var w := _world("brockley")
 	var z := w.active
 	var stone := _carvings(z)[0]
-	var people := w.history.people_ids()[(stone.get_part("HistoryMark") as HistoryMark).slot % 3]
 	_examine(z, stone)
-	_examine(z, stone)
-	var notable := w.history.carvings_of(people)
-	assert_array(Array(_history_secrets(w.hero_data))).contains_exactly_in_any_order(["history:%s:carving" % notable[0]["id"], "history:%s:carving" % notable[1]["id"]])
+	var told := _history_secrets(w.hero_data)
+	var xp := w.hero_data.xp
+	for i in 5:
+		_examine(z, stone)
+	assert_array(Array(_history_secrets(w.hero_data))).contains_exactly(Array(told))
+	assert_int(w.hero_data.xp).is_equal(xp)
+	assert_str((stone.get_part("HistoryMark") as HistoryMark).event).is_not_empty()
+
+
+## Two stones of one people tell two different carvings.
+func test_two_stones_of_one_people_tell_different_carvings() -> void:
+	var w := _world("brockley")
+	var z := w.active
+	var stones := _carvings(z)
+	var other := db.blueprints.spawn("old_carving", "test_carving")
+	(other.get_part("HistoryMark") as HistoryMark).slot = (stones[0].get_part("HistoryMark") as HistoryMark).slot + 3
+	z.add(other, z.place_near(other, Vector2i(20, 15)))
+	_examine(z, stones[0])
+	_examine(z, other)
+	assert_int(_history_secrets(w.hero_data).size()).is_equal(2)
 
 
 ## Review focus 4: when a people has nothing left untold, a carving gives nothing and no XP.
@@ -196,3 +214,65 @@ func test_a_stone_tells_only_its_own_people_s_boasts_in_their_voice() -> void:
 				var e := w.history.event(sid.trim_prefix(Lore.PREFIX).split(":")[0])
 				assert_array([people, ""]).contains([w.history.voice_of(e)])
 				assert_str(str(w.hero_data.secrets[sid]["text"])).starts_with("Carved by the %s" % name)
+
+
+## Review finding: a Q7 save whose tile for a new stone was taken lost the stone for good. It now
+## stands on the nearest free tile.
+func test_a_q7_save_with_the_stone_s_tile_taken_still_gets_the_stone() -> void:
+	var w := _world("church_bay", 31)
+	var z := w.active
+	z.remove_entity("church_bay_carving")
+	z.built_for = 7
+	var h := z.hero()
+	h.pos = Zone.CARRIED
+	h.pos = z.place_near(h, Vector2i(24, 1))
+	assert_that(h.pos).is_equal(Vector2i(24, 1))
+	var d := w.to_dict()
+	var again := World.from_dict(d, db, w.hero_data, 31)
+	assert_bool(again.active.entities.has("church_bay_carving")).is_true()
+
+
+## Review finding: each person who knows old stories tells a few, not all of them (the rite loop
+## between Cathal and Niamh paid 25 XP a story, about 88 times).
+func test_a_storyteller_tells_only_a_few_old_stories() -> void:
+	var w := _world("church_bay")
+	var z := w.active
+	var npc: Entity = z.entities["cathal"]
+	var h := z.hero()
+	h.pos = Zone.CARRIED
+	h.pos = z.place_near(h, npc.pos)
+	z.plan_all()
+	Talk.open(w, "cathal")
+	Talk.choose(w, "base_rite")
+	for i in Rite.LORE_STORIES + 2:
+		(w.hero_data.rites["cathal"] as Dictionary)["balance"] = Rite.MAX_BALANCE
+		Talk.choose(w, "rite_lore")
+	assert_int(_history_secrets(w.hero_data).size()).is_equal(Rite.LORE_STORIES)
+	var ids := PackedStringArray()
+	for c: Dictionary in Rite.view(w, npc)["choices"]:
+		ids.append(str(c["id"]))
+	assert_bool(ids.has("rite_lore")).is_false()
+
+
+## Play-through: with many secrets the rite list ran off the screen, and shares at a full balance
+## were wasted. At most a few shares show, each short, and none when their balance is full.
+func test_the_rite_shows_a_few_short_shares_and_none_at_a_full_balance() -> void:
+	var w := _world("church_bay")
+	var z := w.active
+	var npc: Entity = z.entities["cathal"]
+	var h := z.hero()
+	h.pos = Zone.CARRIED
+	h.pos = z.place_near(h, npc.pos)
+	z.plan_all()
+	for e: Dictionary in w.history.notable().slice(0, 20):
+		w.hero_data.secrets[Lore.secret_id(e, "carving")] = {"text": Lore.fragment(w.history, e, "carving"), "from": "stone"}
+	Talk.open(w, "cathal")
+	Talk.choose(w, "base_rite")
+	var shares: Array = Rite.view(w, npc)["choices"].filter(func(c: Dictionary) -> bool: return str(c["id"]).begins_with("rite_share:"))
+	assert_int(shares.size()).is_less_equal(Rite.SHARES_SHOWN)
+	for c: Dictionary in shares:
+		assert_int(str(c["text"]).length()).is_less_equal(Rite.SHARE_WORDS + 40)
+	(w.hero_data.rites["cathal"] as Dictionary)["balance"] = Rite.MAX_BALANCE
+	shares = Rite.view(w, npc)["choices"].filter(func(c: Dictionary) -> bool: return str(c["id"]).begins_with("rite_share:"))
+	for c: Dictionary in shares:
+		assert_bool(c["enabled"]).is_false()
