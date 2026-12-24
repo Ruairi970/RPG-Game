@@ -5,7 +5,7 @@
 merged). Q4 + Q5 (PR 7) and the development rules (PR 8) are merged into main.
 **Reworked 2026-12-24** after Ruairi overruled the Q7 calls (00:19): Qud healing, sleep anywhere,
 buildings to scale; and his card (00:23): tinker anywhere. Plan docs/plans/q7-rework.md.
-**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 329 tests, 0 failures, incl.
+**Last verified:** 2026-12-24, `scripts/test.sh` with Godot 4.7.1: 335 tests, 0 failures, incl.
 test/rules/architecture_test.gd.
 
 ## New in Q7 (docs/design/qud-parity.md, section "The hub", tracks each against Qud)

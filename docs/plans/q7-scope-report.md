@@ -54,7 +54,7 @@ anywhere, like Qud" on the stations card at 00:23. Done on the same branch (docs
 Qud's regeneration outside battle (healing.gd), sleep anywhere with Ctrl+Space (rest.gd), buildings to
 scale with timber walls, doorways and furniture, turnable (buildings.gd, building_piece.gd), no
 crafting stations, the forge's worker makes arrows, and more salvage to pay for the bigger buildings.
-329 tests pass. The calls he overruled were: wounds heal only in a hub bed from 18:00; some recipes
+335 tests pass after the play-through fixes. The calls he overruled were: wounds heal only in a hub bed from 18:00; some recipes
 need a station; one-tile buildings.
 
 ## Qud calls Ruairi may overrule (after the rework)
@@ -75,11 +75,14 @@ need a station; one-tile buildings.
 - zones.gd still holds the salvage table as a constant (the known tables-in-content debt).
 
 ## Evidence
-- Automated: 329 of 329 tests after the rework (318 before it) (scripts/test.sh), including test/rules/q7_gate_test.gd and
+- Automated: 335 of 335 tests after the rework and its play-through fixes (318 before it) (scripts/test.sh), including test/rules/q7_gate_test.gd and
   test/rules/q7_review_test.gd.
 - Direct observation of captures: docs/evidence/q7 (retaken after the rework: the build panel, a
   footprint that fits, one refused outside the glow, the built hub, sleeping healed in the infirmary). The captures use staged materials and remove the stone warden.
 - Human feedback: none yet. Agents cannot judge fun; Ruairi should build a hub and sleep in it.
+
+- Play-through of the rework in the real window (docs/evidence/q7/rework-playtest/README.md): 8
+  findings, 7 fixed with tests. The infirmary and forge were not reached in that pass.
 
 ## Agent consults
 1 of 4 (the whole-branch review), plus the worker play-through Ruairi asked for (docs/evidence/q7/playtest/README.md).
